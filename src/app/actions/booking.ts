@@ -99,7 +99,8 @@ export async function bookAction(
       return { errors: { form: t.errors[err.code] }, values: raw };
     throw err;
   }
-  redirect(`${managePath(token)}?booked=1`);
+  // C4 shows what was entered here, not the merged returning-client record.
+  redirect(`${managePath(token)}?booked=${parsed.data.contact}`);
 }
 
 /**

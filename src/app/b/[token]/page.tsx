@@ -18,9 +18,9 @@ import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
 import { appUrl, bookingEvent } from "./booking-event";
 import { ReminderForm } from "./reminder-form";
-import { Ticket } from "./ticket";
+import { type Contact, Ticket } from "./ticket";
 
-/** `/b/{token}`: C4 right after booking (`?booked=1`), C6 my booking later, or the cancelled state. */
+/** `/b/{token}`: C4 right after booking (`?booked=email|instagram`), C6 my booking later, or the cancelled state. */
 export default function BookingRoute(props: PageProps<"/b/[token]">) {
   return (
     <Suspense>
@@ -66,7 +66,16 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
     time(booking.endsAt),
   );
 
-  if (one(sp.booked)) {
+  const booked = one(sp.booked);
+  if (booked) {
+    // How the client booked at C3 (`?booked=email|instagram`). A returning client's record
+    // may hold both; old links without it fall back to the record.
+    const contact: Contact =
+      booked === "email" || booked === "instagram"
+        ? booked
+        : client.instagramHandle
+          ? "instagram"
+          : "email";
     const inApp = isInAppBrowser((await headers()).get("user-agent"));
     const event = bookingEvent(view, deps.now);
     const url = `${appUrl()}${managePath(booking.manageToken)}`;
@@ -79,6 +88,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
           booking={booking}
           stylist={stylist}
           client={client}
+          contact={contact}
           address={salon.address}
           cutoff={view.cutoff}
         />
@@ -128,12 +138,12 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
             </details>
           )}
         </div>
-        {client.email ? (
+        {contact === "email" && client.email ? (
           <p className="m-0 text-small">{t.booked.sentTo(client.email)}</p>
         ) : (
           <ReminderForm token={booking.manageToken} />
         )}
-        {client.instagramHandle && stylist.instagramHandle && (
+        {contact === "instagram" && stylist.instagramHandle && (
           <p className="-mt-3 text-small text-muted">
             {t.booked.dmToo(stylist.displayName)}
           </p>

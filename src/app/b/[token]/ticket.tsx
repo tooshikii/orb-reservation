@@ -5,6 +5,9 @@ import { qrSvg } from "@/lib/qr";
 import { t } from "@/messages/en";
 import { appUrl } from "./booking-event";
 
+/** How the client booked at C3. */
+export type Contact = "email" | "instagram";
+
 type Props = {
   booking: {
     serviceName: string;
@@ -17,6 +20,7 @@ type Props = {
   };
   stylist: { displayName: string };
   client: { name: string; instagramHandle: string | null };
+  contact: Contact;
   address: string;
   cutoff: Date;
 };
@@ -29,6 +33,7 @@ export async function Ticket({
   booking,
   stylist,
   client,
+  contact,
   address,
   cutoff,
 }: Props) {
@@ -37,9 +42,10 @@ export async function Ticket({
   const host = new URL(appUrl()).host;
   const [prefix, code] = [`${host}/b/`, path.slice("/b/".length)];
   const pending = booking.status === "pending";
-  const who = client.instagramHandle
-    ? `@${client.instagramHandle}`
-    : client.name.split(" ")[0];
+  const who =
+    contact === "instagram" && client.instagramHandle
+      ? `@${client.instagramHandle}`
+      : client.name.split(" ")[0];
   const qr = await qrSvg(url, 92);
 
   return (

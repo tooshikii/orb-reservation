@@ -53,7 +53,7 @@ test("client books with an Instagram handle, changes the time, then cancels", as
     .getByRole("note")
     .evaluate((n) => n.getBoundingClientRect().bottom + window.scrollY);
   expect(noteBottom).toBeLessThanOrEqual(600);
-  const manageUrl = page.url().replace("?booked=1", "");
+  const manageUrl = page.url().split("?")[0];
 
   await page.goto(manageUrl);
   await page.getByRole("link", { name: "Change time" }).click();
@@ -138,12 +138,13 @@ async function book(
   if ("handle" in opts) {
     await page.getByLabel("Your Instagram").fill(opts.handle);
   } else {
-    await page.getByRole("radio", { name: "Email" }).check();
+    await page.getByText("Email", { exact: true }).click(); // radio is sr-only
     await page.getByLabel("Your email").fill(opts.email);
   }
   await page.getByRole("button", { name: /Book it/ }).click();
-  await page.waitForURL(/\?booked=1/);
-  return page.url().replace("?booked=1", "");
+  await page.waitForURL(/\?booked=/);
+  const url = new URL(page.url());
+  return `${url.origin}${url.pathname}`;
 }
 
 test("a code swapped into the cancel form is refused, not used", async ({
@@ -171,4 +172,47 @@ test("a code swapped into the cancel form is refused, not used", async ({
   await expect(
     page.getByRole("link", { name: "Cancel booking" }),
   ).toBeVisible();
+});
+
+test("a returning client sees C4 for what they entered at C3", async ({
+  page,
+}) => {
+  // First booking by handle, then an email for the reminder: the client now has both.
+  await book(page, {
+    service: /^Cut/,
+    daysAhead: 14,
+    name: "Ret Client",
+    handle: "ret.client",
+  });
+  await page.getByRole("button", { name: /Remind me by email/ }).click();
+  await page.getByLabel("Your email").fill("ret@example.com");
+  await page.getByRole("button", { name: "Add" }).click();
+  await expect(page.getByText(/We'll email you the day before/)).toBeVisible();
+
+  // Handle again: still the handle-only ticket.
+  await book(page, {
+    service: /^Cut/,
+    daysAhead: 16,
+    name: "Ret Client",
+    handle: "ret.client",
+  });
+  await expect(
+    page.getByRole("heading", { name: /You're booked,\s*@ret\.client\./ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Remind me by email/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/Details sent to/)).toHaveCount(0);
+
+  // Email this time: first name, and the sent-to line.
+  await book(page, {
+    service: /^Cut/,
+    daysAhead: 25, // past the seeded week off
+    name: "Ret Client",
+    email: "ret@example.com",
+  });
+  await expect(
+    page.getByRole("heading", { name: /You're booked,\s*Ret\./ }),
+  ).toBeVisible();
+  await expect(page.getByText("Details sent to ret@example.com")).toBeVisible();
 });
