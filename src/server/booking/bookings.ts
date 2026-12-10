@@ -294,6 +294,7 @@ export async function createOnlineBooking(
           clientId: client.id,
           serviceName: service.name,
           priceCents: service.priceCents,
+          priceFrom: service.priceFrom,
           startsAt: args.startsAt,
           endsAt: parts[parts.length - 1].end,
           status: pending ? "pending" : "confirmed",

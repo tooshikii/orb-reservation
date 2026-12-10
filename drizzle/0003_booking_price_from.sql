@@ -1,0 +1,1 @@
+ALTER TABLE "booking" ADD COLUMN "price_from" boolean DEFAULT false NOT NULL;

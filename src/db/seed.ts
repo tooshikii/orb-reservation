@@ -157,6 +157,7 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
           clientId: b.client.id,
           serviceName: b.service.name,
           priceCents: b.service.priceCents,
+          priceFrom: b.service.priceFrom,
           startsAt,
           endsAt: parts[parts.length - 1].end,
           status: "confirmed",

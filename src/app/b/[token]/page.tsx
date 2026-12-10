@@ -93,7 +93,8 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
             <br />
             {when}
             <br />
-            {price(booking.priceCents)}, {t.common.payAtSalon}
+            {price(booking.priceCents, booking.priceFrom)},{" "}
+            {t.common.payAtSalon}
           </p>
         </SummaryCard>
         {pending && (
@@ -148,7 +149,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
         <b>{what}</b>
         <span className="text-small">{when}</span>
         <span className="text-small">
-          {price(booking.priceCents)} · {salon.address}
+          {price(booking.priceCents, booking.priceFrom)} · {salon.address}
         </span>
       </SummaryCard>
       <p className="m-0">{t.myBooking.bookedFor(client.name)}</p>

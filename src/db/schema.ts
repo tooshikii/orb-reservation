@@ -286,9 +286,10 @@ export const booking = pgTable(
     clientId: uuid("client_id")
       .notNull()
       .references(() => client.id, { onDelete: "restrict" }),
-    /** Copied at booking time so later service edits don't change old bookings. */
+    /** Name and price ("from" too) copied at booking time so later service edits don't change old bookings. */
     serviceName: text("service_name").notNull(),
     priceCents: integer("price_cents").notNull(),
+    priceFrom: boolean("price_from").notNull().default(false),
     startsAt: tstz("starts_at").notNull(),
     endsAt: tstz("ends_at").notNull(),
     status: bookingStatus("status").notNull(),

@@ -117,6 +117,17 @@ describe("createOnlineBooking", () => {
     expect(blocks).toHaveLength(1);
   });
 
+  it("copies the 'from' price flag so later service edits don't change it", async () => {
+    const b = await createOnlineBooking(deps(), {
+      slug: "sei",
+      serviceId: seeded.services.bleach.id,
+      startsAt: tue("10:00"),
+      details: asHandle(),
+    });
+    expect(b).toMatchObject({ priceCents: 18000, priceFrom: true });
+    expect((await book(tue("14:00"), asHandle("x"))).priceFrom).toBe(false);
+  });
+
   it("stores two blocks for a service with a gap", async () => {
     const b = await createOnlineBooking(deps(), {
       slug: "sei",
