@@ -26,6 +26,9 @@ export default defineConfig({
       CALENDAR_DRIVER: "fake",
       EMAIL_DRIVER: "smtp",
       APP_URL: `http://localhost:${PORT}`,
+      E2E_LOGIN: "1",
+      AUTH_SECRET: "e2e-only-secret-not-for-production-use",
+      TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     },
   },
 });

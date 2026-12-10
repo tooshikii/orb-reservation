@@ -148,6 +148,24 @@ export const en = {
       "Less than 24 h to go. Please message your stylist on Instagram.",
     already_cancelled: "This booking is already cancelled.",
   },
+  auth: {
+    signInTitle: "Stylists",
+    signInLead: "Sign in with the Google account the salon invited.",
+    signInGoogle: "Sign in with Google",
+    errors: {
+      signup_disabled:
+        "This Google account isn't invited. Ask the salon admin.",
+      default: "Sign-in didn't work. Please try again.",
+    },
+    signedInAs: (email: string) => `Signed in as ${email}`,
+    calendar: {
+      connected: "Google Calendar connected",
+      needs_reconnect: "Google Calendar needs reconnecting. Sign in again.",
+      none: "Google Calendar not connected",
+    },
+    signOut: "Sign out",
+    meLater: "Your home screen comes next.",
+  },
   privacy: {
     title: "What we keep",
     placeholder: "[Placeholder privacy notice. Final text pending (OQ-11).]",

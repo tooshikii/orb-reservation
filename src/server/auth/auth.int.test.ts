@@ -34,11 +34,14 @@ describe("no self sign-up", () => {
   it("refuses to create a user the admin did not invite", async () => {
     const ctx = await auth().$context;
     await expect(
-      ctx.internalAdapter.createUser({
-        email: "stranger@example.com",
-        name: "Stranger",
-        emailVerified: true,
-      }),
+      ctx.internalAdapter.createUser(
+        {
+          email: "stranger@example.com",
+          name: "Stranger",
+          emailVerified: true,
+        },
+        { method: "oauth" },
+      ),
     ).rejects.toThrow();
     const rows = await db
       .select()
@@ -124,7 +127,9 @@ describe("test login", () => {
     const a = auth();
     const cookies = await testSessionCookies(a, db, "sei@orb.test");
     expect(cookies).not.toBeNull();
-    const header = (cookies ?? []).map((c) => `${c.name}=${c.value}`).join("; ");
+    const header = (cookies ?? [])
+      .map((c) => `${c.name}=${c.value}`)
+      .join("; ");
     const session = await a.api.getSession({
       headers: new Headers({ cookie: header }),
     });
