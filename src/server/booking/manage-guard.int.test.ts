@@ -4,6 +4,7 @@ import * as s from "@/db/schema";
 import { seed } from "@/db/seed";
 import { formatManageCode } from "@/domain/booking/manage-code";
 import {
+  checkManageCode,
   MISS_LIMIT,
   manageCodeExists,
   recordMiss,
@@ -52,5 +53,27 @@ describe("manageCodeExists", () => {
     ).toBe(true);
     expect(await manageCodeExists(db, "zzzzz-zzzzz")).toBe(false);
     expect(await manageCodeExists(db, "link-not-found")).toBe(false);
+  });
+});
+
+describe("checkManageCode: one gate for pages and actions", () => {
+  it("passes a real code and counts a wrong one", async () => {
+    await seed(db, { now: NOW });
+    const [b] = await db.select().from(s.booking).limit(1);
+    expect(await checkManageCode(db, b.manageToken, "1.2.3.4", NOW)).toBe("ok");
+    expect(await checkManageCode(db, "zzzzz-zzzzz", "1.2.3.4", NOW)).toBe(
+      "miss",
+    );
+    expect(await db.select().from(s.manageMiss)).toHaveLength(1);
+  });
+
+  it("blocks even a real code once the IP hit the limit", async () => {
+    await seed(db, { now: NOW });
+    const [b] = await db.select().from(s.booking).limit(1);
+    for (let i = 0; i < MISS_LIMIT; i++)
+      await checkManageCode(db, `zzzzz-zzzz${i % 10}`, "1.2.3.4", NOW);
+    expect(await checkManageCode(db, b.manageToken, "1.2.3.4", NOW)).toBe(
+      "blocked",
+    );
   });
 });

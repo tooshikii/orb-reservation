@@ -48,3 +48,19 @@ export async function manageCodeExists(db: Db, input: string) {
     .limit(1);
   return Boolean(row);
 }
+
+/**
+ * The one gate for every use of a manage code: proxy (URL) and server actions (form body).
+ * "blocked" once the IP hit the limit; "miss" counts toward it.
+ */
+export async function checkManageCode(
+  db: Db,
+  code: string,
+  ip: string,
+  now: Date,
+): Promise<"ok" | "miss" | "blocked"> {
+  if (await tooManyMisses(db, ip, now)) return "blocked";
+  if (await manageCodeExists(db, code)) return "ok";
+  await recordMiss(db, ip, now);
+  return "miss";
+}

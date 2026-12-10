@@ -119,3 +119,56 @@ test("Next free opens the earliest day with its time selected", async ({
     (await chosen.innerText()).replace("✓", "").trim(),
   );
 });
+
+/** C1 → C4 for `service`, `daysAhead` out. Returns the manage URL (no ?booked). */
+async function book(
+  page: Page,
+  opts: { service: RegExp; daysAhead: number; name: string } & (
+    | { handle: string }
+    | { email: string }
+  ),
+) {
+  await page.goto("/sei");
+  await page.getByRole("link", { name: opts.service }).click();
+  await page.waitForURL(/\/time/);
+  await page.goto(`${page.url()}?d=${workingDayAhead(opts.daysAhead)}`);
+  await pickSlot(page, 0);
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
+  await page.getByLabel("Your name").fill(opts.name);
+  if ("handle" in opts) {
+    await page.getByLabel("Your Instagram").fill(opts.handle);
+  } else {
+    await page.getByRole("radio", { name: "Email" }).check();
+    await page.getByLabel("Your email").fill(opts.email);
+  }
+  await page.getByRole("button", { name: /Book it/ }).click();
+  await page.waitForURL(/\?booked=1/);
+  return page.url().replace("?booked=1", "");
+}
+
+test("a code swapped into the cancel form is refused, not used", async ({
+  page,
+}) => {
+  const manageUrl = await book(page, {
+    service: /^Cut/,
+    daysAhead: 12,
+    name: "Guard Test",
+    handle: "guard.test",
+  });
+  await page.goto(`${manageUrl}/cancel`);
+  await page.waitForLoadState("networkidle"); // hydrated: React won't reset the input
+  const token = page.locator('input[name="token"]');
+  await token.evaluate((i: HTMLInputElement) => {
+    i.value = "zzzzz-zzzzz";
+  });
+  await expect(token).toHaveValue("zzzzz-zzzzz");
+  await page.getByRole("button", { name: /Yes, cancel/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "This link doesn't work." }),
+  ).toBeVisible();
+
+  await page.goto(manageUrl);
+  await expect(
+    page.getByRole("link", { name: "Cancel booking" }),
+  ).toBeVisible();
+});

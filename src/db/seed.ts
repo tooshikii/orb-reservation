@@ -22,7 +22,7 @@ function nextWeekday(from: string, weekday: number): string {
 
 export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
   await db.execute(
-    sql`TRUNCATE "user", salon, client RESTART IDENTITY CASCADE`,
+    sql`TRUNCATE "user", salon, client, manage_miss RESTART IDENTITY CASCADE`,
   );
 
   await db.insert(s.salon).values({

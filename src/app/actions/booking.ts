@@ -1,7 +1,9 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { dateIn } from "@/domain/time";
+import { clientIp } from "@/lib/client-ip";
 import { managePath, qs } from "@/lib/links";
 import { t } from "@/messages/en";
 import {
@@ -11,6 +13,7 @@ import {
   rescheduleBooking,
 } from "@/server/booking/bookings";
 import { BookingError } from "@/server/booking/errors";
+import { checkManageCode } from "@/server/booking/manage-guard";
 import { detailsSchema } from "@/server/booking/schemas";
 import { getDeps } from "@/server/deps";
 
@@ -99,13 +102,26 @@ export async function bookAction(
   redirect(`${managePath(token)}?booked=1`);
 }
 
-/** C-07: move to the chosen time. */
+/**
+ * Deps for an action on a manage code from the form body. Actions can be posted from any page,
+ * so the proxy's URL check doesn't cover them: same gate, same answer for every miss.
+ */
+async function depsForCode(token: string) {
+  const deps = await getDeps();
+  const ip = clientIp(await headers());
+  if ((await checkManageCode(deps.db, token, ip, deps.now)) !== "ok")
+    redirect("/link-not-found");
+  return deps;
+}
+
+/** C6 change time: move to the chosen time. */
 export async function rescheduleAction(f: FormData) {
   const token = str(f, "token") ?? "";
+  const deps = await depsForCode(token);
   const startsAt = parseStart(f);
   if (!startsAt) redirect(`/b/${token}/change`);
   try {
-    await rescheduleBooking(await getDeps(), { token, startsAt });
+    await rescheduleBooking(deps, { token, startsAt });
   } catch (err) {
     if (
       err instanceof BookingError &&
@@ -122,11 +138,12 @@ export async function rescheduleAction(f: FormData) {
   redirect(`/b/${token}?moved=1`);
 }
 
-/** C-08: cancel. */
+/** C7: cancel. */
 export async function cancelAction(f: FormData) {
   const token = str(f, "token") ?? "";
+  const deps = await depsForCode(token);
   try {
-    await cancelBooking(await getDeps(), {
+    await cancelBooking(deps, {
       token,
       reason: str(f, "reason")?.slice(0, 500),
     });
@@ -145,9 +162,11 @@ export async function addReminderAction(
   _prev: ReminderState,
   f: FormData,
 ): Promise<ReminderState> {
+  const token = str(f, "token") ?? "";
+  const deps = await depsForCode(token);
   try {
-    await addReminderEmail(await getDeps(), {
-      token: str(f, "token") ?? "",
+    await addReminderEmail(deps, {
+      token,
       email: str(f, "email") ?? "",
     });
     return { done: true };
