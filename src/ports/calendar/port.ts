@@ -18,5 +18,8 @@ export interface CalendarPort {
   getBusy(stylistId: string, from: Date, to: Date): Promise<Interval[]>;
   /** Creates or updates the booking's event. Returns the event id. */
   upsertEvent(booking: CalendarBooking): Promise<string>;
+  /** Deletes the booking's event. Already gone is fine. */
   deleteEvent(booking: CalendarBooking): Promise<void>;
+  /** Booking ids of live app events overlapping the range. Finds events deleted in the calendar. */
+  listBookingIds(stylistId: string, from: Date, to: Date): Promise<string[]>;
 }

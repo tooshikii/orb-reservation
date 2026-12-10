@@ -34,4 +34,17 @@ export class FakeCalendar implements CalendarPort {
   async deleteEvent(booking: CalendarBooking) {
     if (booking.gcalEventId) this.events.delete(booking.gcalEventId);
   }
+
+  async listBookingIds(stylistId: string, from: Date, to: Date) {
+    return [...this.events.values()]
+      .filter(
+        (e) =>
+          e.stylistId === stylistId &&
+          overlaps(
+            { start: e.startsAt, end: e.endsAt },
+            { start: from, end: to },
+          ),
+      )
+      .map((e) => e.id);
+  }
 }

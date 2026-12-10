@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { createDb, type Db } from "@/db/client";
-import { getCalendar } from "@/ports/calendar";
 import type { BookingDeps } from "./booking/bookings";
+import { getCalendar } from "./calendar/driver";
 
 const g = globalThis as { __orbDb?: Db };
 
@@ -14,5 +14,5 @@ export function db(): Db {
 /** Request-time deps for pages and actions. Awaits `connection()` so `now` is per request. */
 export async function getDeps(): Promise<BookingDeps> {
   await connection();
-  return { db: db(), calendar: getCalendar(), now: new Date() };
+  return { db: db(), calendar: getCalendar(db()), now: new Date() };
 }
