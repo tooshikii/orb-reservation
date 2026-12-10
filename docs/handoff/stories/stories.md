@@ -10,6 +10,7 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] Only times that pass every slot rule in `../architecture/availability.md` are shown, in Berlin time.
 - [ ] Days show as free, chosen, off (stylist not working) or full.
 - [ ] A month picker (C2b) reaches dates further out, up to the horizon.
+- [ ] A "Next free" chip (C2 and C2b) opens the day of the earliest free time for this service and selects that time; hidden when nothing is free up to the horizon.
 - [ ] A time taken by someone else while I book is refused: show an error toast ("That time was just taken. Please pick another.") and reload the free times; no double booking.
 - [ ] When nothing fits, a link to message the stylist on Instagram.
 
@@ -22,10 +23,12 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] Browser autofill works for name and email. No password, no account.
 
 **C-05 Confirmation.** As a client, I want an instant confirmation so I know it worked.
-- [ ] On screen (C4): service, date, time, price ("pay at the salon"), address with map link, add-to-calendar.
+- [ ] On screen (C4): one ticket card with service, stylist, date, time, price ("pay at the salon"), address with map link,
+      and the full manage link (never cut off) + QR code + cut-off time, so a screenshot alone is enough. Add-to-calendar is secondary.
 - [ ] With email: confirmation email within 1 minute with change/cancel link and `.ics` file.
-- [ ] Handle only (C4b): no email; the screen shows the private link with a Copy button and a tip to screenshot,
-      plus an optional field to add an email for a reminder.
+- [ ] Handle only (C4b): no email; "Screenshot this ticket" is the main call to action, with Copy link, add-to-calendar
+      and an optional "Remind me by email" field below.
+- [ ] At 390px wide the whole ticket and the screenshot note are visible without scrolling (first 600px).
 
 **C-06 Reminder.** As a client, I want a reminder so I don't forget.
 - [ ] One email the day before, only if ticked and an email was given. Contains change/cancel link and address.

@@ -37,3 +37,9 @@ but never the `booking_block` overlap constraint.
 
 Changing hours or adding time off never moves existing bookings. After saving, list any bookings that
 now fall outside working time (S4, S5) so the stylist can move or cancel them.
+
+## Next free
+
+The "Next free" chip (C2, C2b) shows the earliest start time that passes every rule above for the chosen
+service, searching from now to the booking horizon. Compute it on the server with the same slot function, stop at
+the first hit, and return date + time. No hit up to the horizon: hide the chip.

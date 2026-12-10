@@ -18,4 +18,13 @@ Technical specs for building the ORB+ booking app. Read-only for the build.
 | architecture/ | ready | 2026-12-10 |
 | stories/ | ready | 2026-12-10 |
 
+## Latest changes to build (2026-12-10)
+
+1. "Next free" chip on C2 and C2b: `design/HANDOFF.md` (component 14, design overrides), `stories/stories.md` C-03,
+   `architecture/availability.md` "Next free", mockups `C2-pick-time`, `C2b-pick-date`.
+2. C4 booked screen becomes a screenshot ticket: `design/HANDOFF.md` "C4 booked ticket", `stories/stories.md` C-05,
+   mockup `C4-booked`. Replaces the copy-link box on C4.
+3. Spec change: `manage_token` becomes a 10-character short code with rate limiting: `architecture/data-model.md`
+   "Manage token". Existing bookings in dev can be reseeded. Production domain is `OPEN OQ-12`.
+
 Status values: `ready` (build from it), `draft` (may change, ask before big work), `pending` (not written yet).

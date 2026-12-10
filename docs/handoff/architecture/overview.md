@@ -57,7 +57,7 @@ the Google or Resend SDKs directly.
 | `/{stylistSlug}` | C1 stylist page. Query `?ig={handle}` pre-fills the Instagram handle on C3 |
 | `/{stylistSlug}/{serviceId}/time` | C2 pick a time (C2b month picker inside) |
 | `/{stylistSlug}/{serviceId}/details` | C3 details |
-| `/b/{token}` | C4 booked, C6 my booking, C7 cancel (by state) |
+| `/b/{code}` | C4 booked, C6 my booking, C7 cancel (by state) |
 | `/me` | S1 stylist home and S2 to S6 under it |
 | `/admin` | A1 |
 | `/privacy` | Privacy notice (`OPEN OQ-11` text) |

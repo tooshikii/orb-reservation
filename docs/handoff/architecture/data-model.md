@@ -12,7 +12,7 @@ name plus email and/or Instagram handle. No phone numbers, no health data.
 | `time_off` | id, stylist_id, kind (`off`,`extra`), starts_at, ends_at, note | `extra` adds working time on a day |
 | `salon` | id (single row), address, directions, closed_dates (date[]), booking_approval (bool, default false) | Closed dates block every stylist |
 | `client` | id, name, email (null), instagram_handle (null), last_booking_at | CHECK: email or instagram_handle not null. Match returning clients on email or handle. Deletion is manual in the trial (`OPEN OQ-11`) |
-| `booking` | id, stylist_id, service_id, client_id, starts_at, ends_at, status (`pending`,`confirmed`,`cancelled`), cancel_reason (`client`,`stylist`,`declined`,`expired`, null), source (`online`,`stylist`), reminder (bool), reminder_sent_at, note (max 500 chars), manage_token (unique), pending_expires_at, gcal_event_id, gcal_sync (`ok`,`pending`,`failed`), privacy_notice_version, created_at, updated_at | Price and service name are copied at booking time (`service_name`, `price_cents`) so later edits don't change old bookings |
+| `booking` | id, stylist_id, service_id, client_id, starts_at, ends_at, status (`pending`,`confirmed`,`cancelled`), cancel_reason (`client`,`stylist`,`declined`,`expired`, null), source (`online`,`stylist`), reminder (bool), reminder_sent_at, note (max 500 chars), manage_token (unique, short code, see below), pending_expires_at, gcal_event_id, gcal_sync (`ok`,`pending`,`failed`), privacy_notice_version, created_at, updated_at | Price and service name are copied at booking time (`service_name`, `price_cents`) so later edits don't change old bookings |
 | `booking_block` | id, booking_id, stylist_id, during (`tstzrange`) | The time the stylist is busy with this client. One row per booking without a gap, two rows with a gap (before and after it) |
 
 ## Double-booking guard
@@ -32,4 +32,12 @@ Cancel deletes the blocks. Reschedule deletes old blocks and inserts new ones in
 
 ## Manage token
 
-`manage_token` is random, at least 128 bits, URL-safe (for `/b/{token}`). The short code in the mockups is a placeholder.
+Changed 2026-12-10 (was: random, at least 128 bits). The link must be short enough to read in a screenshot (C4).
+
+- `manage_token` is a 10-character code from a CSPRNG, Crockford base32 in lowercase
+  (`0123456789abcdefghjkmnpqrstvwxyz`, about 50 bits). Stored without hyphen; unique index; on a collision, draw again.
+- Shown as `xxxxx-xxxxx` (hyphen after 5): `{host}/b/k7m2q-x9prt`.
+- `/b/{code}` accepts the code with or without the hyphen, in any case, and maps `o`→`0`, `i`/`l`→`1` before lookup.
+- Guessing protection: rate-limit misses on `/b/*` per IP (e.g. 20 per hour, then 429); every miss returns the same 404;
+  pages send `noindex` and `Referrer-Policy: no-referrer`.
+- The QR code on C4 encodes `https://{host}/b/{code}`.

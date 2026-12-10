@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C4 Booked (static mockup)</title>
-<!-- Static visual reference exported from the Orb+ Flash design canvas. Not production code.
+<title>C4 Booked, screenshot ticket (static mockup)</title>
+<!-- Static visual reference. Not production code. Styles must come from tokens.
      --accent = the stylist's accent token (default ice). Swap to preview: acid #d4ff3a, bubble #ff9ac8,
-     tangerine #ffa24c, lilac #c3a8ff, mint #7fe0b0. [bracketed] text = placeholder content. -->
+     tangerine #ffa24c, lilac #c3a8ff, mint #7fe0b0. [bracketed] text = placeholder content.
+     Domain orbplus.berlin is a placeholder (OPEN OQ-12). Manage code k7m2q-x9prt = example short code, see architecture/data-model.md. -->
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&amp;family=JetBrains+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
@@ -15,26 +16,46 @@ a{color:#0a0a0a}a:hover{color:#55554f}
 <style>:root{--accent:#8fd6e8}</style>
 </head>
 <body>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f2f2ef; color: #0a0a0a; font-family: 'JetBrains Mono', monospace; display: flex; flex-direction: column; gap: 18px; padding: 12px 20px 28px">
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f2f2ef; color: #0a0a0a; font-family: 'JetBrains Mono', monospace; display: flex; flex-direction: column; gap: 14px; padding: 12px 20px 24px">
 <div style="display: flex; justify-content: space-between; align-items: center; min-height: 44px; border-bottom: 1.5px solid #0a0a0a">
 <img src="../logo/orb-globes.png" alt="Orb+" style="width: 86px; height: 32px; object-fit: contain">
-<span style="font-size: 13px; letter-spacing: 0.12em">BOOKED</span>
+<span style="font-size: 13px; letter-spacing: 0.12em">BOOKED ✓</span>
 </div>
-<div style="background: var(--accent); border: 1.5px solid #0a0a0a; border-radius: 28px; padding: 24px 20px; display: flex; flex-direction: column; gap: 12px">
-<h1 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">You're booked.</h1>
-<p style="margin: 0; font-size: 16px; line-height: 1.5"><b>Haircut with +TAIGA</b><br>Tue 15 Dec, 16:00 – about 17:00<br>[€], pay at the salon</p>
+<!-- TICKET: everything a client needs, inside one card, so a screenshot alone is enough -->
+<section aria-label="Your booking" style="position: relative; background: var(--accent); border: 1.5px solid #0a0a0a; border-radius: 28px; overflow: hidden">
+<div style="padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 26px; line-height: 1.08; overflow-wrap: anywhere">You're booked,<br>@hogehoge.</h1>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline"><span style="font-size: 13px; letter-spacing: 0.12em">WHEN</span><span style="font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere">Tue 15 Dec<br>10:30 – about 13:00</span></div>
+<div style="display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline"><span style="font-size: 13px; letter-spacing: 0.12em">WHAT</span><span style="font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere">Bleach + tone</span></div>
+<div style="display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline"><span style="font-size: 13px; letter-spacing: 0.12em">WITH</span><span style="font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere">+SEI</span></div>
+<div style="display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline"><span style="font-size: 13px; letter-spacing: 0.12em">PAY</span><span style="font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere">[€180] at the salon</span></div>
+<div style="display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline"><span style="font-size: 13px; letter-spacing: 0.12em">WHERE</span><span style="font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere"><a href="#" style="text-underline-offset: 4px">[Musterstraße 1, 10999 Berlin]</a></span></div>
 </div>
-<p style="margin: 0; font-size: 14px; line-height: 1.5">[Salon address], Berlin · <a href="#">Map</a></p>
-<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1.5px solid #0a0a0a; padding-top: 16px">
-<span style="font-size: 13px; letter-spacing: 0.12em">YOUR BOOKING LINK</span>
-<p style="margin: 0; font-size: 14px; line-height: 1.5">Change or cancel here until 24 h before. Taiga will DM you on Instagram too.</p>
-<div style="display: flex; gap: 8px; align-items: center">
-<span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #ffffff; border: 1.5px solid #0a0a0a; border-radius: 22px; padding: 0 14px; line-height: 41px; font-size: 14px">[site]/b/x7k2q</span>
-<button style="all: unset; box-sizing: border-box; min-height: 44px; padding: 0 18px; line-height: 41px; border: 1.5px solid #0a0a0a; border-radius: 22px; font-size: 16px; cursor: pointer">Copy</button>
 </div>
-<p style="margin: 0; font-size: 13px; color: #55554f">Tip: screenshot this screen.</p>
+<!-- perforation -->
+<div style="position: relative; height: 0; border-top: 1.5px dashed #0a0a0a; margin: 0 18px"></div>
+<span style="position: absolute; left: -12px; top: calc(100% - 141px); width: 22px; height: 22px; border-radius: 50%; background: #f2f2ef; border: 1.5px solid #0a0a0a"></span>
+<span style="position: absolute; right: -12px; top: calc(100% - 141px); width: 22px; height: 22px; border-radius: 50%; background: #f2f2ef; border: 1.5px solid #0a0a0a"></span>
+<div style="height: 130px; box-sizing: border-box; padding: 14px 16px 16px 20px; display: flex; gap: 12px; align-items: center">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; letter-spacing: 0.12em">CHANGE / CANCEL</span>
+<a href="#" style="font-size: 17px; font-weight: 700; line-height: 1.3; text-underline-offset: 4px; overflow-wrap: anywhere">orbplus.berlin/b/<br>k7m2q-x9prt</a>
+<span style="font-size: 13px; line-height: 1.35">until Mon 14 Dec, 10:30</span>
 </div>
-<button style="all: unset; box-sizing: border-box; margin-top: auto; min-height: 60px; padding: 0 24px; display: flex; justify-content: space-between; align-items: center; background: #0a0a0a; color: #f2f2ef; border-radius: 30px; font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 16px; cursor: pointer">Add to Google Calendar <span>+</span></button>
+<div style="flex: none; background: #ffffff; border: 1.5px solid #0a0a0a; border-radius: 12px; padding: 6px; line-height: 0"><svg viewBox="0 0 29 29" width="92" height="92" shape-rendering="crispEdges" role="img" aria-label="QR code for your booking link"><path class="qrline" stroke="#0a0a0a" d="M0 0.5h7m2 0h2m1 0h1m1 0h1m1 0h5m1 0h7m-29 1h1m5 0h1m2 0h2m4 0h2m1 0h1m3 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m2 0h1m1 0h2m4 0h1m1 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h2m1 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m7 0h3m1 0h1m3 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h2m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h1m1 0h2m2 0h2m-18 1h1m2 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m3 0h2m1 0h1m1 0h1m-24 1h1m2 0h1m3 0h2m2 0h3m2 0h1m3 0h3m2 0h1m2 0h1m-29 1h2m4 0h1m1 0h3m1 0h3m2 0h1m1 0h4m1 0h4m-27 1h1m1 0h3m2 0h6m1 0h1m2 0h2m1 0h1m4 0h2m-27 1h2m1 0h1m1 0h4m1 0h1m2 0h1m2 0h1m1 0h5m1 0h1m1 0h2m-29 1h4m3 0h1m2 0h2m1 0h2m4 0h2m-18 1h1m2 0h1m1 0h2m2 0h3m3 0h1m2 0h3m1 0h4m-29 1h1m1 0h3m2 0h1m1 0h3m3 0h1m1 0h2m4 0h1m1 0h1m1 0h1m-27 1h1m3 0h2m4 0h3m1 0h5m1 0h1m5 0h1m-26 1h3m3 0h4m1 0h2m3 0h1m3 0h2m1 0h1m2 0h1m-29 1h1m1 0h2m1 0h4m1 0h1m1 0h1m1 0h1m1 0h2m4 0h1m4 0h2m-27 1h1m5 0h3m1 0h1m1 0h5m1 0h1m2 0h1m3 0h2m-29 1h1m5 0h1m2 0h2m1 0h1m2 0h1m4 0h5m1 0h1m-19 1h1m2 0h1m2 0h1m1 0h1m2 0h2m3 0h1m1 0h3m-29 1h7m2 0h4m3 0h1m3 0h1m1 0h1m1 0h1m2 0h1m-28 1h1m5 0h1m1 0h2m4 0h3m1 0h1m1 0h1m3 0h4m-28 1h1m1 0h3m1 0h1m2 0h1m1 0h2m2 0h4m1 0h5m2 0h2m-29 1h1m1 0h3m1 0h1m1 0h1m7 0h3m1 0h3m1 0h4m-28 1h1m1 0h3m1 0h1m2 0h1m2 0h2m4 0h1m5 0h3m1 0h1m-29 1h1m5 0h1m2 0h2m1 0h1m2 0h1m1 0h1m1 0h2m1 0h1m1 0h1m2 0h1m-28 1h7m1 0h2m2 0h1m1 0h1m1 0h2m2 0h1m1 0h2m1 0h1m1 0h1"/></svg></div>
+</div>
+</section>
+<!-- Primary call to action: a screenshot. Not a pill on purpose: it is an instruction, not a button. -->
+<div role="note" style="background: #0a0a0a; color: #f2f2ef; border-radius: 16px; padding: 14px 18px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-family: 'Unbounded', sans-serif; font-weight: 800; font-size: 18px; line-height: 1.2">↑ Screenshot this ticket.</span>
+<span style="font-size: 14px; line-height: 1.45">That's all you need. The link in it is your booking.</span>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<button style="all: unset; box-sizing: border-box; min-height: 52px; text-align: center; border: 1.5px solid #0a0a0a; border-radius: 26px; font-size: 16px; cursor: pointer">Copy link</button>
+<button style="all: unset; box-sizing: border-box; min-height: 52px; text-align: center; border: 1.5px solid #0a0a0a; border-radius: 26px; font-size: 16px; cursor: pointer">+ Calendar</button>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5"><a href="#" style="text-underline-offset: 4px">Remind me by email ›</a><br><span style="color: #55554f">Sei will DM you on Instagram too.</span></p>
 </div>
 </body>
 </html>
