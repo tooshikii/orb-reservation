@@ -7,6 +7,7 @@ import { type BookingRules, bookingRules } from "@/config/booking-rules";
 import {
   addDays,
   dateIn,
+  daysBetween,
   type IsoDate,
   isoWeekday,
   type WallTime,
@@ -122,13 +123,65 @@ function workingRanges(
   tz: string,
 ): Interval[] {
   if (input.closedDates.includes(date)) return [];
+  const day = {
+    start: wallToUtc(date, "00:00", tz),
+    end: wallToUtc(addDays(date, 1), "00:00", tz),
+  };
   const weekday = isoWeekday(date);
-  return input.workingHours
-    .filter((h) => h.weekday === weekday)
+
+  const weekly = input.workingHours
+    .filter((h) => h.weekday === weekday && inWeek(h, date))
     .map((h) => ({
       start: wallToUtc(date, h.startTime, tz),
       end: wallToUtc(date, h.endTime, tz),
     }));
+  const extra = input.timeOff
+    .filter((t) => t.kind === "extra")
+    .flatMap((t) => clip(t, day));
+  const off = input.timeOff.filter((t) => t.kind === "off");
+
+  return off.reduce(
+    (ranges, o) => ranges.flatMap((r) => subtract(r, o)),
+    merge([...weekly, ...extra]),
+  );
+}
+
+/** Every-other-week rows count only in weeks an even number of weeks from the anchor's week. */
+function inWeek(h: WorkingHoursRule, date: IsoDate): boolean {
+  if (!h.everyOtherWeek || !h.anchorDate) return true;
+  const weeks = daysBetween(mondayOf(h.anchorDate), mondayOf(date)) / 7;
+  return weeks % 2 === 0;
+}
+
+const mondayOf = (date: IsoDate) => addDays(date, 1 - isoWeekday(date));
+
+function clip(i: Interval, to: Interval): Interval[] {
+  const start = i.start > to.start ? i.start : to.start;
+  const end = i.end < to.end ? i.end : to.end;
+  return start < end ? [{ start, end }] : [];
+}
+
+/** Sorts and joins overlapping or touching ranges. */
+function merge(ranges: Interval[]): Interval[] {
+  const sorted = [...ranges].sort(
+    (a, b) => a.start.getTime() - b.start.getTime(),
+  );
+  const out: Interval[] = [];
+  for (const r of sorted) {
+    const last = out.at(-1);
+    if (last && r.start <= last.end) {
+      if (r.end > last.end) last.end = r.end;
+    } else out.push({ ...r });
+  }
+  return out;
+}
+
+function subtract(r: Interval, cut: Interval): Interval[] {
+  if (!overlaps(r, cut)) return [r];
+  const out: Interval[] = [];
+  if (r.start < cut.start) out.push({ start: r.start, end: cut.start });
+  if (cut.end < r.end) out.push({ start: cut.end, end: r.end });
+  return out;
 }
 
 /** Half-open overlap: touching ends do not overlap. */

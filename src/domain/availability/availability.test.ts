@@ -181,3 +181,172 @@ describe("rule 4: busy parts never overlap bookings or Google busy time", () => 
     expect(labels(withBusy).slice(0, 2)).toEqual(["10:00", "12:00"]);
   });
 });
+
+describe("rule 3: time off, extra hours, closed dates, every other week", () => {
+  const at = (date: string, time: string) => wallToUtc(date, time);
+  const entry = (
+    kind: "off" | "extra",
+    date: string,
+    from: string,
+    to: string,
+    toDate = date,
+  ) => ({
+    kind,
+    start: at(date, from),
+    end: at(toDate, to),
+  });
+
+  it("marks a whole day off as off", () => {
+    const timeOff = [
+      entry("off", "2027-03-03", "00:00", "00:00", "2027-03-04"),
+    ];
+    const days = availability(
+      input({ from: "2027-03-02", to: "2027-03-04", timeOff }),
+    );
+    expect(days.map((d) => d.status)).toEqual(["free", "off", "free"]);
+  });
+
+  it("splits the day around part-day time off", () => {
+    const day = only(
+      availability(
+        input({ timeOff: [entry("off", "2027-03-02", "12:00", "13:00")] }),
+      ),
+    );
+    expect(labels(day)).toEqual([
+      ...["10:00", "10:30", "11:00"],
+      ...[
+        "13:00",
+        "13:30",
+        "14:00",
+        "14:30",
+        "15:00",
+        "15:30",
+        "16:00",
+        "16:30",
+        "17:00",
+        "17:30",
+        "18:00",
+      ],
+    ]);
+  });
+
+  it("turns a non-working day into a working day with extra hours", () => {
+    const timeOff = [entry("extra", "2027-03-01", "10:00", "14:00")];
+    const day = only(
+      availability(
+        input({
+          now: wallToUtc("2027-02-28", "09:00"),
+          from: "2027-03-01",
+          to: "2027-03-01",
+          timeOff,
+        }),
+      ),
+    );
+    expect(day.status).toBe("free");
+    expect(labels(day)).toEqual([
+      "10:00",
+      "10:30",
+      "11:00",
+      "11:30",
+      "12:00",
+      "12:30",
+      "13:00",
+    ]);
+  });
+
+  it("joins extra hours that touch weekly hours into one range", () => {
+    const day = only(
+      availability(
+        input({ timeOff: [entry("extra", "2027-03-02", "19:00", "21:00")] }),
+      ),
+    );
+    expect(labels(day)).toContain("18:30"); // 18:30–19:30 crosses the old closing time
+    expect(labels(day).at(-1)).toBe("20:00");
+  });
+
+  it("closes every stylist on a salon closed date, extra hours included", () => {
+    const timeOff = [entry("extra", "2027-03-02", "08:00", "10:00")];
+    const day = only(
+      availability(input({ closedDates: ["2027-03-02"], timeOff })),
+    );
+    expect(day.status).toBe("off");
+  });
+
+  it("applies every-other-week hours only in weeks counted from the anchor", () => {
+    const workingHours = [
+      {
+        weekday: 4,
+        startTime: "10:00",
+        endTime: "19:00",
+        everyOtherWeek: true,
+        anchorDate: "2027-03-04",
+      },
+    ];
+    const days = availability(
+      input({ workingHours, from: "2027-03-01", to: "2027-03-31" }),
+    );
+    const thursdays = days.filter((d) =>
+      ["2027-03-04", "2027-03-11", "2027-03-18", "2027-03-25"].includes(d.date),
+    );
+    expect(thursdays.map((d) => d.status)).toEqual([
+      "free",
+      "off",
+      "free",
+      "off",
+    ]);
+  });
+
+  it("counts every-other-week weeks before the anchor too", () => {
+    const workingHours = [
+      {
+        weekday: 4,
+        startTime: "10:00",
+        endTime: "19:00",
+        everyOtherWeek: true,
+        anchorDate: "2027-03-18",
+      },
+    ];
+    const days = availability(
+      input({ workingHours, from: "2027-03-04", to: "2027-03-11" }),
+    );
+    expect(days.filter((d) => d.status === "free").map((d) => d.date)).toEqual([
+      "2027-03-04",
+    ]);
+  });
+});
+
+describe("time zones: wall-clock hours across clock changes", () => {
+  const firstSlot = (date: string, now: Date) =>
+    availability(input({ now, from: date, to: date }))[0].slots[0].start;
+
+  it("keeps 10:00 opening across the March change (27–28 Mar 2027)", () => {
+    const now = wallToUtc("2027-03-20", "09:00");
+    expect(firstSlot("2027-03-23", now)).toEqual(
+      new Date("2027-03-23T09:00:00Z"),
+    ); // CET
+    expect(firstSlot("2027-03-30", now)).toEqual(
+      new Date("2027-03-30T08:00:00Z"),
+    ); // CEST
+  });
+
+  it("keeps 10:00 opening across the October change (30–31 Oct 2027)", () => {
+    const now = wallToUtc("2027-10-20", "09:00");
+    expect(firstSlot("2027-10-26", now)).toEqual(
+      new Date("2027-10-26T08:00:00Z"),
+    ); // CEST
+    expect(firstSlot("2027-11-02", now)).toEqual(
+      new Date("2027-11-02T09:00:00Z"),
+    ); // CET
+  });
+
+  it("labels slots in Berlin time on both sides", () => {
+    const now = wallToUtc("2027-10-20", "09:00");
+    const days = availability(
+      input({ now, from: "2027-10-26", to: "2027-11-02" }),
+    );
+    const firstLabels = days
+      .filter((d) => d.status === "free")
+      .map((d) => d.slots[0].label);
+    expect(new Set(firstLabels)).toEqual(new Set(["10:00"]));
+  });
+});
