@@ -37,6 +37,7 @@ async function ChangePage({
         view: one(sp.view),
         m: one(sp.m),
         err: one(sp.err),
+        t: one(sp.t),
       }}
       path={`/b/${token}/change`}
       back={`/b/${token}`}

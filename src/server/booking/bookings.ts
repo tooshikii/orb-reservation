@@ -11,6 +11,7 @@ import {
   availability,
   type DayAvailability,
   isStartOffered,
+  nextFree,
 } from "@/domain/availability/availability";
 import { busyParts } from "@/domain/availability/busy-parts";
 import type { Interval } from "@/domain/availability/types";
@@ -150,6 +151,20 @@ export async function loadDays(
   q: DayQuery,
 ): Promise<DayAvailability[]> {
   return availability(await loadInput(deps, q));
+}
+
+/** "Next free" chip (C2, C2b): earliest free start up to the horizon, or null. */
+export async function findNextFree(
+  deps: BookingDeps,
+  q: Omit<DayQuery, "from" | "to">,
+) {
+  return nextFree(
+    await loadInput(deps, {
+      ...q,
+      from: dateIn(deps.now),
+      to: bookableUntil(deps.now),
+    }),
+  );
 }
 
 /** Last day a client can pick: the day before the horizon ends. */

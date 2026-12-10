@@ -9,14 +9,25 @@ type Props = {
   heading: string;
   dayLabel: string;
   slots: { iso: string; label: string }[];
+  /** Pre-selected start (ISO); ignored unless it is one of `slots`. */
+  initial?: string;
   mode: { kind: "book"; href: string } | { kind: "change"; token: string };
   /** Shown under the grid, above the pinned button. */
   children?: ReactNode;
 };
 
 /** Free times as a 3-column grid of 44px pills. Chosen: accent, bold, ✓. Then Next (book) or Move (change). */
-export function TimeGrid({ heading, dayLabel, slots, mode, children }: Props) {
-  const [chosen, setChosen] = useState<string | null>(null);
+export function TimeGrid({
+  heading,
+  dayLabel,
+  slots,
+  initial,
+  mode,
+  children,
+}: Props) {
+  const [chosen, setChosen] = useState<string | null>(
+    slots.some((s) => s.iso === initial) ? (initial ?? null) : null,
+  );
   const pick = slots.find((s) => s.iso === chosen);
   const withT = (href: string, iso: string) =>
     `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(iso)}`;

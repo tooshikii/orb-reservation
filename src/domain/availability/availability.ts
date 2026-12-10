@@ -107,6 +107,28 @@ export function availability(input: AvailabilityInput): DayAvailability[] {
   return days;
 }
 
+/**
+ * "Next free" chip: the earliest offered start from now to the horizon, or null.
+ * Ignores `from`/`to`; checks one day at a time and stops at the first hit.
+ */
+export function nextFree(
+  input: AvailabilityInput,
+): (Slot & { date: IsoDate }) | null {
+  const rules = { ...bookingRules, ...input.rules };
+  const horizon = new Date(input.now.getTime() + rules.HORIZON_WEEKS * WEEK);
+  const lastDay = dateIn(new Date(horizon.getTime() - 1), rules.TIMEZONE);
+  for (
+    let date = dateIn(input.now, rules.TIMEZONE);
+    date <= lastDay;
+    date = addDays(date, 1)
+  ) {
+    const [day] = availability({ ...input, from: date, to: date });
+    const first = day?.slots[0];
+    if (first) return { date, ...first };
+  }
+  return null;
+}
+
 /** True if `start` is one of the offered slots on its own Berlin day. Use before saving a booking. */
 export function isStartOffered(input: AvailabilityInput, start: Date): boolean {
   const date = dateIn(start, input.rules?.TIMEZONE ?? bookingRules.TIMEZONE);

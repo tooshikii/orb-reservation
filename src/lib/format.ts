@@ -32,5 +32,8 @@ export const weekdayShort = (d: IsoDate) =>
 export const dayOfMonth = (d: IsoDate) => formatInTimeZone(noon(d), "UTC", "d");
 export const monthName = (d: IsoDate) =>
   formatInTimeZone(noon(d), "UTC", "MMMM");
+/** "Tue 15". */
+export const dayShort = (d: IsoDate) =>
+  formatInTimeZone(noon(d), "UTC", "EEE d");
 export const dateLabel = (d: IsoDate) =>
   formatInTimeZone(noon(d), "UTC", "EEE d MMM");

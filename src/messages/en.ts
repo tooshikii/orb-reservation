@@ -34,6 +34,7 @@ export const en = {
     title: "Pick a time",
     changeTitle: "Pick a new time",
     pickDate: "Pick a date ›",
+    nextFree: "Next free",
     freeOn: (day: string) => `Free on ${day}`,
     off: "off",
     full: "full",

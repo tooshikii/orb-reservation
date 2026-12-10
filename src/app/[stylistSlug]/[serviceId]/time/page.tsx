@@ -38,6 +38,7 @@ async function TimePage({
         view: one(sp.view),
         m: one(sp.m),
         err: one(sp.err),
+        t: one(sp.t),
       }}
       path={`${base}/time`}
       keep={{ ig }}

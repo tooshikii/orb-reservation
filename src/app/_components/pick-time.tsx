@@ -5,12 +5,13 @@ import { Page, Title } from "@/components/ui/page";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { addDays, dateIn, type IsoDate } from "@/domain/time";
-import { aboutTime, dateLabel, monthName, price } from "@/lib/format";
+import { aboutTime, dateLabel, dayShort, monthName, price } from "@/lib/format";
 import { instagramDm, qs } from "@/lib/links";
 import { t } from "@/messages/en";
 import {
   type BookingDeps,
   bookableUntil,
+  findNextFree,
   loadDays,
 } from "@/server/booking/bookings";
 import { MonthPicker } from "./month-picker";
@@ -25,6 +26,8 @@ export type PickTimeQuery = {
   view?: string;
   m?: string;
   err?: string;
+  /** Pre-selected start (ISO), from the "Next free" chip. */
+  t?: string;
 };
 
 type Props = {
@@ -87,6 +90,10 @@ export async function PickTime({
     excludeBookingId: mode.kind === "change" ? mode.bookingId : undefined,
   };
 
+  const next = await findNextFree(deps, dayQuery);
+  const nextHref =
+    next && link({ d: next.date, w: next.date, t: next.start.toISOString() });
+
   if (query.view === "month") {
     const month =
       query.m && /^\d{4}-\d{2}$/.test(query.m) ? query.m : chosen.slice(0, 7);
@@ -108,6 +115,7 @@ export async function PickTime({
           days={days.map((d) => ({ date: d.date, status: d.status }))}
           today={today}
           last={last}
+          nextFreeHref={nextHref}
           dayHref={(d) => link({ d, w: d })}
           monthHref={(m) => link({ view: "month", m, d: chosen })}
         />
@@ -151,6 +159,19 @@ export async function PickTime({
         </span>
       </SummaryCard>
 
+      {next && nextHref && (
+        <Link
+          href={nextHref}
+          className="tap flex min-h-tap items-center justify-between gap-3 rounded-pill line px-5 no-underline hover:bg-surface"
+        >
+          <b>{t.pickTime.nextFree}</b>
+          <span>
+            {dayShort(next.date)} · {next.label}{" "}
+            <span aria-hidden="true">→</span>
+          </span>
+        </Link>
+      )}
+
       <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <span className="label">{monthName(windowStart)}</span>
@@ -176,7 +197,8 @@ export async function PickTime({
 
       {day && (
         <TimeGrid
-          key={day.date}
+          key={`${day.date}:${query.t ?? ""}`}
+          initial={query.t}
           heading={t.pickTime.freeOn(dateLabel(day.date))}
           slots={day.slots.map((s) => ({
             iso: s.start.toISOString(),

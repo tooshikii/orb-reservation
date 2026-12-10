@@ -28,7 +28,7 @@ test("client books with an Instagram handle, changes the time, then cancels", as
   ).toBeVisible();
   await page.goto(`${page.url()}?d=${workingDayAhead(3)}`);
   await pickSlot(page, 0);
-  await page.getByRole("link", { name: /Next/ }).click();
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
 
   await expect(
     page.getByRole("heading", { name: "Almost done" }),
@@ -66,7 +66,7 @@ test("handle from the per-client link is pre-filled", async ({ page }) => {
   await page.waitForURL(/\/time/);
   await page.goto(`${page.url()}&d=${workingDayAhead(4)}`);
   await pickSlot(page, 0);
-  await page.getByRole("link", { name: /Next/ }).click();
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
   await expect(page.getByText("Booking as @lena.m")).toBeVisible();
 });
 
@@ -79,7 +79,7 @@ test("a 30-character handle wraps on C4b instead of overflowing", async ({
   await page.waitForURL(/\/time/);
   await page.goto(`${page.url()}?d=${workingDayAhead(5)}`);
   await pickSlot(page, 1);
-  await page.getByRole("link", { name: /Next/ }).click();
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
   await page.getByLabel("Your name").fill("Long Handle");
   await page.getByLabel("Your Instagram").fill(handle);
   await page.getByRole("button", { name: /Book it/ }).click();
@@ -91,4 +91,18 @@ test("a 30-character handle wraps on C4b instead of overflowing", async ({
       document.documentElement.clientWidth,
   );
   expect(overflows).toBe(false);
+});
+
+test("Next free opens the earliest day with its time selected", async ({
+  page,
+}) => {
+  await page.goto("/sei");
+  await page.getByRole("link", { name: /^Cut/ }).click();
+  await page.getByRole("link", { name: /^Next free/ }).click();
+  await page.waitForURL(/[?&]t=/);
+  const chosen = page.getByRole("button", { pressed: true });
+  await expect(chosen).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Next(?! free)/ })).toContainText(
+    (await chosen.innerText()).replace("✓", "").trim(),
+  );
 });

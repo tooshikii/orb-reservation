@@ -10,6 +10,7 @@ import {
   type BookingDeps,
   cancelBooking,
   createOnlineBooking,
+  findNextFree,
   getBookingByToken,
   getStylistPage,
   loadDays,
@@ -97,6 +98,21 @@ describe("loadDays", () => {
       to: "2027-03-28",
     });
     expect(new Set(days.map((d) => d.status))).toEqual(new Set(["off"]));
+  });
+});
+
+describe("findNextFree", () => {
+  it("skips Google busy time and returns the first free start", async () => {
+    const mar2 = (time: string) => wallToUtc("2027-03-02", time);
+    calendar.addBusy(seeded.sei.id, {
+      start: mar2("00:00"),
+      end: mar2("23:59"),
+    });
+    const hit = await findNextFree(deps(), {
+      stylistId: seeded.sei.id,
+      service: seeded.services.cut,
+    });
+    expect(hit).toMatchObject({ date: "2027-03-03", label: "10:00" });
   });
 });
 

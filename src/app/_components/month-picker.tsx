@@ -9,6 +9,8 @@ type Props = {
   days: { date: IsoDate; status: DayStatus }[];
   today: IsoDate;
   last: IsoDate;
+  /** "Next free" quick chip; hidden when null. */
+  nextFreeHref: string | null;
   dayHref: (d: IsoDate) => string;
   monthHref: (m: string) => string;
 };
@@ -31,6 +33,7 @@ export function MonthPicker({
   days,
   today,
   last,
+  nextFreeHref,
   dayHref,
   monthHref,
 }: Props) {
@@ -44,6 +47,28 @@ export function MonthPicker({
   return (
     <>
       <h1 className="m-0 font-display text-display-l">{t.pickDate.title}</h1>
+      <div className="flex flex-wrap gap-2 line-b pb-4">
+        {nextFreeHref && (
+          <Link
+            href={nextFreeHref}
+            className="tap min-h-tap rounded-pill line px-3.5 text-small font-bold leading-[41px] no-underline"
+          >
+            {t.pickTime.nextFree}
+          </Link>
+        )}
+        <Link
+          href={dayHref(clampTo(addDays(today, 7), last))}
+          className="tap min-h-tap rounded-pill line px-3.5 text-small leading-[41px] no-underline"
+        >
+          {t.pickDate.nextWeek}
+        </Link>
+        <Link
+          href={dayHref(clampTo(addDays(today, 28), last))}
+          className="tap min-h-tap rounded-pill line px-3.5 text-small leading-[41px] no-underline"
+        >
+          {t.pickDate.inAMonth}
+        </Link>
+      </div>
       <div className="flex items-center justify-between">
         {prev >= today.slice(0, 7) ? (
           <Link
@@ -106,20 +131,6 @@ export function MonthPicker({
         })}
       </div>
       <p className="m-0 text-label text-muted">{t.pickDate.legend}</p>
-      <div className="flex gap-2">
-        <Link
-          href={dayHref(clampTo(addDays(today, 7), last))}
-          className="tap min-h-tap rounded-pill line px-4 leading-[41px] no-underline"
-        >
-          {t.pickDate.nextWeek}
-        </Link>
-        <Link
-          href={dayHref(clampTo(addDays(today, 28), last))}
-          className="tap min-h-tap rounded-pill line px-4 leading-[41px] no-underline"
-        >
-          {t.pickDate.inAMonth}
-        </Link>
-      </div>
     </>
   );
 }
