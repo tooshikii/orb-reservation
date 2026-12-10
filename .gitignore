@@ -26,3 +26,7 @@ supabase/.temp/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# next.js generated
+next-env.d.ts
+*.pem

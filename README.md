@@ -1,0 +1,19 @@
+# ORB+ booking
+
+Booking app for the ORB+ salon, Berlin. Specs: `docs/handoff/README.md`.
+
+## Local setup
+
+```bash
+pnpm install
+pnpm services:up          # Postgres :5432, Mailpit :1025 (UI http://localhost:8025)
+cp .env.example .env.local # DATABASE_URL=postgres://orb:orb@localhost:5432/orb
+pnpm dev
+```
+
+## Scripts
+
+| Script | Does |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` | Biome, tsc |
+| `pnpm test` | Unit tests (Vitest) |
