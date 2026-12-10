@@ -38,8 +38,21 @@ test("client books with an Instagram handle, changes the time, then cancels", as
   await page.getByRole("button", { name: /Book it/ }).click();
 
   await expect(
-    page.getByRole("heading", { name: "You're booked, @e2e.client." }),
+    page.getByRole("heading", { name: /You're booked,\s*@e2e\.client\./ }),
   ).toBeVisible();
+  // C4 ticket: the full manage link is real text, and ticket + note fit the first 600px.
+  const code = new URL(page.url()).pathname.split("/")[2];
+  expect(code).toMatch(/^[0-9a-hjkmnp-tv-z]{5}-[0-9a-hjkmnp-tv-z]{5}$/);
+  await expect(
+    page.getByRole("link", { name: new RegExp(`/b/\\s*${code}`) }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "QR code for your booking link" }),
+  ).toBeVisible();
+  const noteBottom = await page
+    .getByRole("note")
+    .evaluate((n) => n.getBoundingClientRect().bottom + window.scrollY);
+  expect(noteBottom).toBeLessThanOrEqual(600);
   const manageUrl = page.url().replace("?booked=1", "");
 
   await page.goto(manageUrl);

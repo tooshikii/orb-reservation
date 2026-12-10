@@ -42,3 +42,11 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - Emails are not sent yet (step 5). C4 and C7 already say "we sent / emailed"; that becomes true in step 5.
 - When Google free/busy fails, C2 shows slots without it rather than failing the page.
 - Sizes not in the tokens, taken from the mockups: day chip weekday 12px, field text 18px, logo 86×32, C1 photo 330px.
+
+## C4 ticket (2026-12-10)
+
+- HANDOFF.md asks for Unbounded 26 (headline) and mono 17 (manage URL); neither is a token. Built as
+  `text-[26px]` / `text-[17px]` in `src/app/b/[token]/ticket.tsx`. Add tokens if the design keeps them.
+- Ticket padding is a little tighter than the mockup so ticket + screenshot note end by 600px at 390 wide
+  (checked in e2e). A handle long enough to wrap pushes it past 600; the spec says wrap, never truncate.
+- `CopyLink` (pill + Copy) is no longer on C4; kept for S1.

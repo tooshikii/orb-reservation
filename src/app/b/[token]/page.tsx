@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PrimaryLink, SecondaryLink } from "@/components/ui/button";
-import { CopyLink } from "@/components/ui/copy-link";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
 import { SummaryCard } from "@/components/ui/summary-card";
@@ -18,6 +18,7 @@ import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
 import { appUrl, bookingEvent } from "./booking-event";
 import { ReminderForm } from "./reminder-form";
+import { Ticket } from "./ticket";
 
 /** `/b/{token}`: C4 right after booking (`?booked=1`), C6 my booking later, or the cancelled state. */
 export default function BookingRoute(props: PageProps<"/b/[token]">) {
@@ -68,75 +69,75 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
   if (one(sp.booked)) {
     const inApp = isInAppBrowser((await headers()).get("user-agent"));
     const event = bookingEvent(view, deps.now);
-    const handleOnly = !client.email;
-    const pending = booking.status === "pending";
+    const url = `${appUrl()}${managePath(booking.manageToken)}`;
+    const pill =
+      "tap flex min-h-field items-center justify-center rounded-pill line px-4 no-underline hover:bg-surface";
     return (
       <Page accent={stylist.accent}>
-        <Header right={t.booked.label} />
-        <SummaryCard big>
-          {handleOnly && client.instagramHandle && !pending ? (
-            <h1 className="m-0 font-display leading-[1.05]">
-              <span className="block text-display-xl">
-                {t.booked.titleHandleLead}
-              </span>
-              <span className="block text-display-m">
-                {t.booked.titleHandle(client.instagramHandle)}
-              </span>
-            </h1>
-          ) : (
-            <Title size="xl">
-              {pending ? t.booked.requestTitle : t.booked.title}
-            </Title>
-          )}
-          <p className="m-0">
-            <b>{what}</b>
-            <br />
-            {when}
-            <br />
-            {price(booking.priceCents, booking.priceFrom)},{" "}
-            {t.common.payAtSalon}
-          </p>
-        </SummaryCard>
-        {pending && (
-          <p className="m-0">{t.booked.requestBody(stylist.displayName)}</p>
-        )}
-        <p className="m-0 text-small">
-          {salon.address} · <a href={mapLink(salon.address)}>{t.common.map}</a>
-        </p>
-        {handleOnly ? (
-          <div className="flex flex-col gap-2 line-t pt-4">
-            <span className="label">{t.booked.linkLabel}</span>
-            <p className="m-0 text-small">
-              {t.booked.linkBody(stylist.displayName)}
-            </p>
-            <p className="m-0 text-small font-bold">{t.booked.saveLink}</p>
-            <CopyLink url={`${appUrl()}${managePath(booking.manageToken)}`} />
-            <p className="m-0 text-label text-muted">
-              {t.booked.screenshotTip}
-            </p>
-            <ReminderForm token={booking.manageToken} />
-          </div>
-        ) : (
-          <p className="m-0">{t.booked.sentTo(client.email ?? "")}</p>
-        )}
-        <div className="mt-auto flex flex-col gap-2">
-          <PrimaryLink
-            href={googleCalendarUrl(event)}
-            arrow="+"
-            target="_blank"
-            rel="noopener"
-          >
-            {t.booked.addGoogle}
-          </PrimaryLink>
-          {!inApp && (
-            <SecondaryLink
-              href={`${managePath(booking.manageToken)}/ics`}
-              prefetch={false}
+        <Header right={t.booked.headerLabel} />
+        <Ticket
+          booking={booking}
+          stylist={stylist}
+          client={client}
+          address={salon.address}
+          cutoff={view.cutoff}
+        />
+        <div
+          role="note"
+          className="flex flex-col gap-1 rounded-email bg-ink px-[18px] py-3.5 text-paper"
+        >
+          <span className="font-display text-display-s leading-[1.2]">
+            {t.booked.screenshot}
+          </span>
+          <span className="text-small leading-[1.45]">
+            {t.booked.screenshotBody}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <CopyButton text={url} label={t.booked.copyLink} />
+          {inApp ? (
+            <a
+              href={googleCalendarUrl(event)}
+              target="_blank"
+              rel="noopener"
+              className={pill}
             >
-              {t.booked.addOther}
-            </SecondaryLink>
+              {t.booked.calendar}
+            </a>
+          ) : (
+            <details className="group relative">
+              <summary className={`${pill} cursor-pointer list-none`}>
+                {t.booked.calendar}
+              </summary>
+              <div className="absolute right-0 z-10 mt-2 flex w-max flex-col rounded-email line bg-paper p-2">
+                <a
+                  href={googleCalendarUrl(event)}
+                  target="_blank"
+                  rel="noopener"
+                  className="tap flex min-h-tap items-center px-3"
+                >
+                  {t.booked.addGoogle}
+                </a>
+                <a
+                  href={`${managePath(booking.manageToken)}/ics`}
+                  className="tap flex min-h-tap items-center px-3"
+                >
+                  {t.booked.addOther}
+                </a>
+              </div>
+            </details>
           )}
         </div>
+        {client.email ? (
+          <p className="m-0 text-small">{t.booked.sentTo(client.email)}</p>
+        ) : (
+          <ReminderForm token={booking.manageToken} />
+        )}
+        {client.instagramHandle && stylist.instagramHandle && (
+          <p className="-mt-3 text-small text-muted">
+            {t.booked.dmToo(stylist.displayName)}
+          </p>
+        )}
       </Page>
     );
   }
