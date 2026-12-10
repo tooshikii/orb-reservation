@@ -6,6 +6,10 @@ const primary =
 const secondary =
   "tap flex min-h-field items-center justify-center rounded-pill line px-5 text-body no-underline hover:bg-surface";
 
+/** A lone arrow or plus is decoration; a word like "Next →" must be read out. */
+const isSymbol = (n: ReactNode) =>
+  typeof n === "string" && /^[→+]$/.test(n.trim());
+
 type Content = { children: ReactNode; arrow?: ReactNode };
 
 /** Ink pill, Unbounded 18, 60px. One per screen. Text left, arrow right. */
@@ -17,7 +21,7 @@ export function PrimaryButton({
   return (
     <button type="submit" className={primary} {...props}>
       <span>{children}</span>
-      <span aria-hidden="true">{arrow}</span>
+      <span aria-hidden={isSymbol(arrow) || undefined}>{arrow}</span>
     </button>
   );
 }
@@ -30,7 +34,7 @@ export function PrimaryLink({
   return (
     <Link className={primary} {...props}>
       <span>{children}</span>
-      <span aria-hidden="true">{arrow}</span>
+      <span aria-hidden={isSymbol(arrow) || undefined}>{arrow}</span>
     </Link>
   );
 }
