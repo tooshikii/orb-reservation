@@ -17,3 +17,6 @@ pnpm dev
 |---|---|
 | `pnpm lint` / `pnpm typecheck` | Biome, tsc |
 | `pnpm test` | Unit tests (Vitest) |
+| `pnpm test:int` | Integration tests against Docker Postgres (`orb_test` DB) |
+| `pnpm db:generate` | New migration from `src/db/schema.ts` |
+| `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reset and seed (Sei) |
