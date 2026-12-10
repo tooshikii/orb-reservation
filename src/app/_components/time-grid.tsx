@@ -1,0 +1,74 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import { BottomBar, PrimaryButton, PrimaryLink } from "@/components/ui/button";
+import { t } from "@/messages/en";
+import { rescheduleAction } from "../actions/booking";
+
+type Props = {
+  heading: string;
+  dayLabel: string;
+  slots: { iso: string; label: string }[];
+  mode: { kind: "book"; href: string } | { kind: "change"; token: string };
+  /** Shown under the grid, above the pinned button. */
+  children?: ReactNode;
+};
+
+/** Free times as a 3-column grid of 44px pills. Chosen: accent, bold, ✓. Then Next (book) or Move (change). */
+export function TimeGrid({ heading, dayLabel, slots, mode, children }: Props) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const pick = slots.find((s) => s.iso === chosen);
+  const withT = (href: string, iso: string) =>
+    `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(iso)}`;
+
+  return (
+    <>
+      <section className="flex flex-col gap-2.5" aria-label={heading}>
+        <h2 className="label m-0 font-normal">{heading}</h2>
+        {slots.length === 0 ? (
+          <p className="m-0">{t.pickTime.noneThisDay}</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {slots.map((s) => {
+              const on = s.iso === chosen;
+              return (
+                <button
+                  key={s.iso}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setChosen(s.iso)}
+                  className={`tap h-slot rounded-pill line ${on ? "bg-accent font-bold" : "hover:bg-surface"}`}
+                >
+                  {on && "✓ "}
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <p className="m-0 text-label text-muted">{t.common.berlinTime}</p>
+      </section>
+      {children}
+      {pick && (
+        <BottomBar>
+          {mode.kind === "book" ? (
+            <PrimaryLink
+              href={withT(mode.href, pick.iso)}
+              arrow={t.pickTime.next}
+            >
+              {dayLabel} · {pick.label}
+            </PrimaryLink>
+          ) : (
+            <form action={rescheduleAction}>
+              <input type="hidden" name="token" value={mode.token} />
+              <input type="hidden" name="t" value={pick.iso} />
+              <PrimaryButton arrow={t.pickTime.move}>
+                {dayLabel} · {pick.label}
+              </PrimaryButton>
+            </form>
+          )}
+        </BottomBar>
+      )}
+    </>
+  );
+}

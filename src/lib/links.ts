@@ -1,0 +1,19 @@
+/** Instagram profile and DM links. */
+export const instagramProfile = (handle: string) =>
+  `https://instagram.com/${handle.replace(/^@/, "")}`;
+export const instagramDm = (handle: string) =>
+  `https://ig.me/m/${handle.replace(/^@/, "")}`;
+export const mapLink = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+
+/** Query string from defined values only. */
+export function qs(params: Record<string, string | undefined | null>): string {
+  const entries = Object.entries(params).filter(
+    (e): e is [string, string] => !!e[1],
+  );
+  return entries.length ? `?${new URLSearchParams(entries)}` : "";
+}
+
+/** First value of a search param. */
+export const one = (v: string | string[] | undefined) =>
+  Array.isArray(v) ? v[0] : v;

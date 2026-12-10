@@ -1,0 +1,204 @@
+import Link from "next/link";
+import { DayChip } from "@/components/ui/day-chip";
+import { Header } from "@/components/ui/header";
+import { Page, Title } from "@/components/ui/page";
+import { SummaryCard } from "@/components/ui/summary-card";
+import { Toast } from "@/components/ui/toast";
+import { addDays, dateIn, type IsoDate } from "@/domain/time";
+import { aboutTime, dateLabel, monthName, price } from "@/lib/format";
+import { instagramDm, qs } from "@/lib/links";
+import { t } from "@/messages/en";
+import {
+  type BookingDeps,
+  bookableUntil,
+  loadDays,
+} from "@/server/booking/bookings";
+import { MonthPicker } from "./month-picker";
+import { TimeGrid } from "./time-grid";
+
+const WINDOW_DAYS = 5;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export type PickTimeQuery = {
+  d?: string;
+  w?: string;
+  view?: string;
+  m?: string;
+  err?: string;
+};
+
+type Props = {
+  deps: BookingDeps;
+  stylist: {
+    id: string;
+    slug: string;
+    displayName: string;
+    accent: string;
+    instagramHandle: string | null;
+  };
+  service: {
+    id: string;
+    name: string;
+    durationMin: number;
+    gapStartMin: number | null;
+    gapLengthMin: number | null;
+    priceCents: number;
+    priceFrom: boolean;
+  };
+  query: PickTimeQuery;
+  /** This page's path, for chip and month links. */
+  path: string;
+  /** Kept on every link (e.g. `ig`). */
+  keep?: Record<string, string | undefined>;
+  mode:
+    | { kind: "book"; detailsPath: string }
+    | { kind: "change"; token: string; bookingId: string };
+  back: string;
+};
+
+/** C2 pick a time (and C2b month picker), for booking and for changing a booking. */
+export async function PickTime({
+  deps,
+  stylist,
+  service,
+  query,
+  path,
+  keep = {},
+  mode,
+  back,
+}: Props) {
+  const today = dateIn(deps.now);
+  const last = bookableUntil(deps.now);
+  const clamp = (d: string | undefined, fallback: IsoDate) =>
+    d && ISO_DATE.test(d)
+      ? d < today
+        ? today
+        : d > last
+          ? last
+          : d
+      : fallback;
+  const chosen = clamp(query.d, today);
+  const windowStart = clamp(query.w, chosen);
+  const link = (p: Record<string, string | undefined>) =>
+    `${path}${qs({ ...keep, ...p })}`;
+  const dayQuery = {
+    stylistId: stylist.id,
+    service,
+    excludeBookingId: mode.kind === "change" ? mode.bookingId : undefined,
+  };
+
+  if (query.view === "month") {
+    const month =
+      query.m && /^\d{4}-\d{2}$/.test(query.m) ? query.m : chosen.slice(0, 7);
+    const monthStart = `${month}-01`;
+    const monthEnd = addDays(`${addDays(monthStart, 31).slice(0, 7)}-01`, -1);
+    const days = await loadDays(deps, {
+      ...dayQuery,
+      from: monthStart,
+      to: monthEnd,
+    });
+    return (
+      <Page accent={stylist.accent}>
+        <Header
+          back={link({ d: chosen, w: windowStart })}
+          right={mode.kind === "book" ? t.pickTime.step : ""}
+        />
+        <MonthPicker
+          month={month}
+          days={days.map((d) => ({ date: d.date, status: d.status }))}
+          today={today}
+          last={last}
+          dayHref={(d) => link({ d, w: d })}
+          monthHref={(m) => link({ view: "month", m, d: chosen })}
+        />
+      </Page>
+    );
+  }
+
+  const windowEnd = addDays(windowStart, WINDOW_DAYS - 1);
+  const days = await loadDays(deps, {
+    ...dayQuery,
+    from: windowStart,
+    to: windowEnd,
+  });
+  const day = days.find((d) => d.date === chosen) ?? days[0];
+
+  return (
+    <Page accent={stylist.accent}>
+      {query.err === "taken" && <Toast message={t.pickTime.taken} />}
+      <Header back={back} right={mode.kind === "book" ? t.pickTime.step : ""} />
+      <Title>
+        {mode.kind === "book" ? t.pickTime.title : t.pickTime.changeTitle}
+      </Title>
+      <SummaryCard
+        action={
+          mode.kind === "book" && (
+            <Link
+              href={back}
+              className="flex min-h-tap items-center text-small"
+            >
+              {t.common.change}
+            </Link>
+          )
+        }
+      >
+        <b>
+          {service.name} with {t.stylist.title(stylist.displayName)}
+        </b>
+        <span className="text-small">
+          {aboutTime(service.durationMin)} ·{" "}
+          {price(service.priceCents, service.priceFrom)}
+        </span>
+      </SummaryCard>
+
+      <div className="flex flex-col gap-2.5">
+        <div className="flex items-center justify-between">
+          <span className="label">{monthName(windowStart)}</span>
+          <Link
+            href={link({ view: "month", d: chosen })}
+            className="flex min-h-tap items-center text-small"
+          >
+            {t.pickTime.pickDate}
+          </Link>
+        </div>
+        <nav className="grid grid-cols-5 gap-1.5 text-center">
+          {days.map((d) => (
+            <DayChip
+              key={d.date}
+              date={d.date}
+              status={d.status}
+              chosen={d.date === day?.date}
+              href={link({ d: d.date, w: windowStart })}
+            />
+          ))}
+        </nav>
+      </div>
+
+      {day && (
+        <TimeGrid
+          key={day.date}
+          heading={t.pickTime.freeOn(dateLabel(day.date))}
+          slots={day.slots.map((s) => ({
+            iso: s.start.toISOString(),
+            label: s.label,
+          }))}
+          dayLabel={dateLabel(day.date)}
+          mode={
+            mode.kind === "book"
+              ? { kind: "book", href: `${mode.detailsPath}${qs(keep)}` }
+              : { kind: "change", token: mode.token }
+          }
+        >
+          {stylist.instagramHandle && (
+            <p className="m-0 text-small">
+              {t.pickTime.nothingFits}{" "}
+              <a href={instagramDm(stylist.instagramHandle)}>
+                {t.common.messageOnInstagram(stylist.displayName)}
+              </a>
+            </p>
+          )}
+        </TimeGrid>
+      )}
+    </Page>
+  );
+}
