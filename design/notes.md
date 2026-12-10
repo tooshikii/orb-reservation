@@ -29,3 +29,16 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - Gap must end before the service ends (`gap_start + gap_length < duration`): with client / break / with client.
 - `booking.service_name` and `price_cents` copied at booking time.
 - Seed uses dates relative to `now` (tests pass a fixed `now`).
+
+## Client flow (build step 3)
+
+- Reserved URL names: `b`, `me`, `admin`, `privacy`, `api` are routes, so no stylist slug may use them (enforce on A1).
+- C2 shows 5 day chips from `?w=` (default: the chosen day, else today). The month picker (C2b) reaches further.
+  The default day is today, not the first free day (decision: no "next free" shortcut).
+- C4 shows after booking (`/b/{token}?booked=1`); later visits to `/b/{token}` show C6.
+- `booking.cancel_note` (not in the data-model handoff) holds the client's optional cancel reason from C7.
+  `cancel_reason` still says who cancelled.
+- Calendar writes are deferred: every booking write sets `gcal_sync = pending` for the calendar-sync job (step 4).
+- Emails are not sent yet (step 5). C4 and C7 already say "we sent / emailed"; that becomes true in step 5.
+- When Google free/busy fails, C2 shows slots without it rather than failing the page.
+- Sizes not in the tokens, taken from the mockups: day chip weekday 12px, field text 18px, logo 86×32, C1 photo 330px.

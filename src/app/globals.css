@@ -83,17 +83,19 @@
     background-color 150ms ease-out;
 }
 
-a {
-  color: inherit;
-  text-underline-offset: 4px;
-}
+@layer base {
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
 
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: var(--text-body);
-  line-height: 1.5;
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

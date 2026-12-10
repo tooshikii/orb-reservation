@@ -100,13 +100,13 @@ export const en = {
   myBooking: {
     label: "My booking",
     withStylist: (service: string, name: string) => `${service} with ${name}`,
+    when: (start: string, end: string) => `${start} – about ${end}`,
     bookedFor: (name: string) => `Booked for ${name}`,
     changeTime: "Change time",
     cancel: "Cancel booking",
     canChangeUntil: (when: string) =>
       `You can change or cancel here until ${when}.`,
-    tooLate: (name: string) =>
-      `Less than 24 h to go. Please message ${name} on Instagram.`,
+    tooLate: "Less than 24 h to go.",
     pending: "Waiting for the stylist to confirm.",
     cancelledTitle: "Cancelled.",
     cancelledEmailed: "We've emailed you a copy.",
@@ -132,6 +132,12 @@ export const en = {
   },
   privacy: {
     title: "What we keep",
+    placeholder: "[Placeholder privacy notice. Final text pending (OQ-11).]",
+    body: [
+      "To book we keep your name, your Instagram handle and/or email, and any note you add.",
+      "We use them only to run your booking and send the emails you asked for. No marketing.",
+      "To have your data deleted, message the salon.",
+    ],
   },
 } as const;
 

@@ -32,6 +32,7 @@ export function DetailsForm({
   );
   const [contact, setContact] = useState<"instagram" | "email">("instagram");
   const e = state.errors ?? {};
+  const v = state.values ?? {};
 
   return (
     <form
@@ -50,6 +51,7 @@ export function DetailsForm({
         label={t.details.name}
         autoComplete="name"
         required
+        defaultValue={v.name}
         error={e.name}
       />
 
@@ -84,6 +86,7 @@ export function DetailsForm({
               autoComplete="username"
               autoCapitalize="none"
               placeholder="@"
+              defaultValue={v.instagramHandle}
               error={e.handle}
             />
           )
@@ -95,12 +98,14 @@ export function DetailsForm({
               type="email"
               label={t.details.yourEmail}
               autoComplete="email"
+              defaultValue={v.email}
               error={e.email}
             />
             <label className="flex min-h-tap items-center gap-3">
               <input
                 type="checkbox"
                 name="reminder"
+                defaultChecked={v.reminder}
                 className="size-5 accent-ink"
               />
               {t.details.reminder}
@@ -114,7 +119,7 @@ export function DetailsForm({
         )}
       </div>
 
-      <details className="group">
+      <details className="group" open={!!v.note || undefined}>
         <summary className="flex min-h-tap cursor-pointer list-none items-center text-small underline">
           {t.details.addNote(stylistName)}
         </summary>
@@ -127,6 +132,7 @@ export function DetailsForm({
             name="note"
             maxLength={500}
             rows={3}
+            defaultValue={v.note}
             className="rounded-card line bg-surface p-4"
           />
           <p className="m-0 text-label text-muted">{t.details.noteHint}</p>

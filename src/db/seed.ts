@@ -3,7 +3,7 @@
  * Wipes app tables first. Placeholder prices, address and handles: OPEN OQ-07.
  * Usage: pnpm db:seed
  */
-import "dotenv/config";
+import "./load-env";
 import { sql } from "drizzle-orm";
 import { busyParts } from "@/domain/availability/busy-parts";
 import { newManageToken } from "@/domain/booking/manage-token";

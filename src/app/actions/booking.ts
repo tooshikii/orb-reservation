@@ -14,10 +14,19 @@ import { BookingError } from "@/server/booking/errors";
 import { detailsSchema } from "@/server/booking/schemas";
 import { getDeps } from "@/server/deps";
 
+export type FormValues = {
+  name?: string;
+  instagramHandle?: string;
+  email?: string;
+  note?: string;
+  reminder?: boolean;
+};
 export type FormState = {
   errors?: Partial<
     Record<"name" | "handle" | "email" | "note" | "form", string>
   >;
+  /** What the client typed, so a failed submit doesn't clear the form. */
+  values?: FormValues;
 };
 
 const str = (f: FormData, k: string) => {
@@ -59,9 +68,10 @@ export async function bookAction(
       else if (field === "note") errors.note = t.details.errors.note;
       else errors.form = t.details.errors.generic;
     }
-    return { errors };
+    return { errors, values: raw };
   }
-  if (!startsAt) return { errors: { form: t.details.errors.generic } };
+  if (!startsAt)
+    return { errors: { form: t.details.errors.generic }, values: raw };
 
   let token: string;
   try {
@@ -83,7 +93,7 @@ export async function bookAction(
       );
     }
     if (err instanceof BookingError)
-      return { errors: { form: t.errors[err.code] } };
+      return { errors: { form: t.errors[err.code] }, values: raw };
     throw err;
   }
   redirect(`/b/${token}?booked=1`);
