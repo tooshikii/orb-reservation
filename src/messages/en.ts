@@ -81,7 +81,8 @@ export const en = {
   booked: {
     label: "Booked",
     title: "You're booked.",
-    titleHandle: (handle: string) => `You're booked, @${handle}.`,
+    titleHandleLead: "You're booked,",
+    titleHandle: (handle: string) => `@${handle}.`,
     requestTitle: "Request sent.",
     requestBody: (name: string) =>
       `${name} confirms within 24 h by email or Instagram.`,

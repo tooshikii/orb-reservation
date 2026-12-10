@@ -69,3 +69,26 @@ test("handle from the per-client link is pre-filled", async ({ page }) => {
   await page.getByRole("link", { name: /Next/ }).click();
   await expect(page.getByText("Booking as @lena.m")).toBeVisible();
 });
+
+test("a 30-character handle wraps on C4b instead of overflowing", async ({
+  page,
+}) => {
+  const handle = "a".repeat(15) + "b".repeat(15);
+  await page.goto("/sei");
+  await page.getByRole("link", { name: /^Fringe trim/ }).click();
+  await page.waitForURL(/\/time/);
+  await page.goto(`${page.url()}?d=${workingDayAhead(5)}`);
+  await pickSlot(page, 1);
+  await page.getByRole("link", { name: /Next/ }).click();
+  await page.getByLabel("Your name").fill("Long Handle");
+  await page.getByLabel("Your Instagram").fill(handle);
+  await page.getByRole("button", { name: /Book it/ }).click();
+
+  await expect(page.getByText(`@${handle}.`)).toBeVisible();
+  const overflows = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+  );
+  expect(overflows).toBe(false);
+});

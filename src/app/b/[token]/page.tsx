@@ -74,13 +74,20 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
       <Page accent={stylist.accent}>
         <Header right={t.booked.label} />
         <SummaryCard big>
-          <Title size="xl">
-            {pending
-              ? t.booked.requestTitle
-              : handleOnly && client.instagramHandle
-                ? t.booked.titleHandle(client.instagramHandle)
-                : t.booked.title}
-          </Title>
+          {handleOnly && client.instagramHandle && !pending ? (
+            <h1 className="m-0 font-display leading-[1.05]">
+              <span className="block text-display-xl">
+                {t.booked.titleHandleLead}
+              </span>
+              <span className="block text-display-m">
+                {t.booked.titleHandle(client.instagramHandle)}
+              </span>
+            </h1>
+          ) : (
+            <Title size="xl">
+              {pending ? t.booked.requestTitle : t.booked.title}
+            </Title>
+          )}
           <p className="m-0">
             <b>{what}</b>
             <br />
