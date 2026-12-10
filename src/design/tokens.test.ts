@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import tokens from "../../design/tokens/tokens.json";
 
 const css = readFileSync(
-  path.resolve(__dirname, "../app/globals.css"),
+  path.resolve(import.meta.dirname, "../app/globals.css"),
   "utf8",
 ).toLowerCase();
 
