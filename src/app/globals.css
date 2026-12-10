@@ -21,6 +21,14 @@
   --text-small: 14px;
   --text-label: 13px;
 
+  /* Sizes (tokens.size) as spacing: h-tap, h-field, h-chip, h-button. */
+  --spacing-tap: 44px;
+  --spacing-slot: 44px;
+  --spacing-field: 52px;
+  --spacing-chip: 60px;
+  --spacing-button: 60px;
+  --spacing-page: 20px;
+
   --radius-pill: 9999px;
   --radius-card: 28px;
   --radius-email: 16px;
@@ -45,6 +53,39 @@
 }
 [data-accent="mint"] {
   --accent: #7fe0b0;
+}
+
+/* 1.5px ink line (tokens.border). */
+@utility line {
+  border: 1.5px solid var(--color-ink);
+}
+@utility line-t {
+  border-top: 1.5px solid var(--color-ink);
+}
+@utility line-b {
+  border-bottom: 1.5px solid var(--color-ink);
+}
+@utility line-dashed {
+  border: 1.5px dashed var(--color-muted);
+}
+
+/* Uppercase label (tokens.label). */
+@utility label {
+  font-size: var(--text-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Tap feedback: 150ms colour change only (tokens.motion). */
+@utility tap {
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 4px;
 }
 
 body {

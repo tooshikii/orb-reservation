@@ -23,6 +23,16 @@ describe("globals.css matches design tokens", () => {
     );
   });
 
+  it.each(Object.entries(tokens.size))("size %s", (name, px) => {
+    const key =
+      { tapMin: "tap", primaryButton: "button", dayChip: "chip" }[name] ?? name;
+    expect(css).toContain(`--spacing-${key}: ${px}px;`);
+  });
+
+  it("page margin", () => {
+    expect(css).toContain(`--spacing-page: ${tokens.pageMargin}px;`);
+  });
+
   it.each(Object.entries(tokens.fontSize))("font size %s", (name, px) => {
     expect(css).toContain(`--text-${name}: ${px}px;`);
   });
