@@ -1,0 +1,31 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = Number(process.env.E2E_PORT ?? 3210);
+
+/** Browser smoke tests at 390px. Local DB is reset and seeded before the run (testing.md). */
+export default defineConfig({
+  testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  fullyParallel: false,
+  workers: 1,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? "github" : "list",
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    ...devices["iPhone 13"],
+    browserName: "chromium",
+    viewport: { width: 390, height: 844 },
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    command: `pnpm build && pnpm start --port ${PORT}`,
+    url: `http://localhost:${PORT}/privacy`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    env: {
+      CALENDAR_DRIVER: "fake",
+      EMAIL_DRIVER: "smtp",
+      APP_URL: `http://localhost:${PORT}`,
+    },
+  },
+});

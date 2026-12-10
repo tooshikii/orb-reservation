@@ -1,0 +1,71 @@
+import { expect, type Page, test } from "@playwright/test";
+
+/** First Tue–Sat at least `minDays` ahead (Berlin), as YYYY-MM-DD. Avoids the 24 h cut-off. */
+function workingDayAhead(minDays: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + minDays);
+  while ([0, 1].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+async function pickSlot(page: Page, index: number) {
+  const slots = page
+    .getByRole("region", { name: /free on/i })
+    .getByRole("button");
+  await expect(slots.first()).toBeVisible();
+  await slots.nth(index).click();
+}
+
+test("client books with an Instagram handle, changes the time, then cancels", async ({
+  page,
+}) => {
+  await page.goto("/sei");
+  await expect(page.getByRole("heading", { name: "+SEI" })).toBeVisible();
+  await page.getByRole("link", { name: /^Cut/ }).click();
+  await page.waitForURL(/\/time/);
+  await expect(
+    page.getByRole("heading", { name: "Pick a time" }),
+  ).toBeVisible();
+  await page.goto(`${page.url()}?d=${workingDayAhead(3)}`);
+  await pickSlot(page, 0);
+  await page.getByRole("link", { name: /Next/ }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "Almost done" }),
+  ).toBeVisible();
+  await page.getByLabel("Your name").fill("E2E Client");
+  await page.getByLabel("Your Instagram").fill("@e2e.client");
+  await page.getByRole("button", { name: /Book it/ }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "You're booked, @e2e.client." }),
+  ).toBeVisible();
+  const manageUrl = page.url().replace("?booked=1", "");
+
+  await page.goto(manageUrl);
+  await page.getByRole("link", { name: "Change time" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Pick a new time" }),
+  ).toBeVisible();
+  await pickSlot(page, 3);
+  await page.getByRole("button", { name: /Move/ }).click();
+  await expect(page.getByText("Moved. Here's your new time.")).toBeVisible();
+
+  await page.getByRole("link", { name: "Cancel booking" }).click();
+  await page.getByLabel(/Reason/).fill("E2E");
+  await page.getByRole("button", { name: /Yes, cancel/ }).click();
+  await expect(page.getByRole("heading", { name: "Cancelled." })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: /Book another time/ }),
+  ).toHaveAttribute("href", "/sei");
+});
+
+test("handle from the per-client link is pre-filled", async ({ page }) => {
+  await page.goto("/sei?ig=@lena.m");
+  await page.getByRole("link", { name: /^Cut/ }).click();
+  await page.waitForURL(/\/time/);
+  await page.goto(`${page.url()}&d=${workingDayAhead(4)}`);
+  await pickSlot(page, 0);
+  await page.getByRole("link", { name: /Next/ }).click();
+  await expect(page.getByText("Booking as @lena.m")).toBeVisible();
+});

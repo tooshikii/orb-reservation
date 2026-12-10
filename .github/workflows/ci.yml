@@ -49,6 +49,15 @@ jobs:
         run: pnpm test:int
       - name: Build
         run: pnpm build
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Browser smoke tests (book, change, cancel)
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: test-results/
 
-  # TODO: preview deploy + Playwright smoke (book, change, cancel) once a Vercel project exists.
+  # TODO: preview deploy + Playwright smoke against it once a Vercel project exists.
   # TODO on main: migrate prod DB as its own step, deploy, smoke test live site.

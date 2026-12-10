@@ -18,5 +18,6 @@ pnpm dev
 | `pnpm lint` / `pnpm typecheck` | Biome, tsc |
 | `pnpm test` | Unit tests (Vitest) |
 | `pnpm test:int` | Integration tests against Docker Postgres (`orb_test` DB) |
+| `pnpm test:e2e` | Playwright at 390px; resets + seeds the `DATABASE_URL` DB (port `E2E_PORT`, default 3210) |
 | `pnpm db:generate` | New migration from `src/db/schema.ts` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reset and seed (Sei) |
