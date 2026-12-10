@@ -13,6 +13,15 @@ export default defineConfig({
           exclude: ["src/**/*.int.test.ts"],
         },
       },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["src/**/*.int.test.ts"],
+          globalSetup: ["src/db/test/global-setup.ts"],
+          fileParallelism: false,
+        },
+      },
     ],
   },
 });
