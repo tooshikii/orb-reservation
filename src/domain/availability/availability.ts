@@ -107,6 +107,27 @@ export function availability(input: AvailabilityInput): DayAvailability[] {
   return days;
 }
 
+/** True if `start` is one of the offered slots on its own Berlin day. Use before saving a booking. */
+export function isStartOffered(input: AvailabilityInput, start: Date): boolean {
+  const date = dateIn(start, input.rules?.TIMEZONE ?? bookingRules.TIMEZONE);
+  const [day] = availability({ ...input, from: date, to: date });
+  return day?.slots.some((s) => s.start.getTime() === start.getTime()) ?? false;
+}
+
+/**
+ * Stylist "Squeeze in at another time anyway" (S6): skips rules 1 to 3 and Google busy time.
+ * Only the booking-block overlap applies, as in the DB constraint (no buffer).
+ */
+export function canSqueezeIn(args: {
+  start: Date;
+  service: ServiceTiming;
+  bookingBlocks: Interval[];
+}): boolean {
+  return !busyParts(args.start, args.service).some((part) =>
+    args.bookingBlocks.some((b) => overlaps(part, b)),
+  );
+}
+
 /** Starts on the step grid from `range.start` where the whole service ends by `range.end`. */
 function grid(range: Interval, durationMin: number, stepMin: number): Date[] {
   const out: Date[] = [];
