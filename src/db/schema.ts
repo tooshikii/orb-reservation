@@ -293,6 +293,8 @@ export const booking = pgTable(
     endsAt: tstz("ends_at").notNull(),
     status: bookingStatus("status").notNull(),
     cancelReason: cancelReason("cancel_reason"),
+    /** Client's optional free-text reason on C7. Only the stylist sees it. */
+    cancelNote: text("cancel_note"),
     source: bookingSource("source").notNull(),
     reminder: boolean("reminder").notNull().default(false),
     reminderSentAt: tstz("reminder_sent_at"),
@@ -315,6 +317,10 @@ export const booking = pgTable(
       ),
     check("booking_order", sql`${t.endsAt} > ${t.startsAt}`),
     check("booking_note_length", sql`char_length(${t.note}) <= 500`),
+    check(
+      "booking_cancel_note_length",
+      sql`char_length(${t.cancelNote}) <= 500`,
+    ),
     check(
       "booking_cancel_reason",
       sql`(${t.status} = 'cancelled') = (${t.cancelReason} IS NOT NULL)`,

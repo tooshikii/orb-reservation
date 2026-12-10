@@ -15,6 +15,13 @@
       "when": 1796924949225,
       "tag": "0001_booking_block_no_overlap",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796927743655,
+      "tag": "0002_booking_cancel_note",
+      "breakpoints": true
     }
   ]
 }
