@@ -1,7 +1,7 @@
 /**
  * Client booking flow on the server: load, book, change, cancel.
  * Specs: stories C-03 to C-08, architecture/data-model.md, availability.md.
- * Calendar writes happen later in the calendar-sync job (gcal_sync = pending). Emails: build step 5.
+ * Writes set gcal_sync = pending; actions then sync the calendar (`server/calendar`). Emails: build step 5.
  */
 import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking-rules";
