@@ -1,0 +1,54 @@
+# Pipeline per docs/handoff/architecture/ci-cd.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: orb
+          POSTGRES_PASSWORD: orb
+          POSTGRES_DB: orb_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orb"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://orb:orb@localhost:5432/orb_test
+      TEST_DATABASE_URL: postgres://orb:orb@localhost:5432/orb_test
+      CALENDAR_DRIVER: fake
+      EMAIL_DRIVER: recording
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint and format
+        run: pnpm lint
+      - name: Type check
+        run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
+      - name: Migrations apply to empty Postgres
+        run: pnpm db:migrate
+      - name: Integration tests
+        run: pnpm test:int
+      - name: Build
+        run: pnpm build
+
+  # TODO: preview deploy + Playwright smoke (book, change, cancel) once a Vercel project exists.
+  # TODO on main: migrate prod DB as its own step, deploy, smoke test live site.
