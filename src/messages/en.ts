@@ -79,6 +79,10 @@ export const en = {
       generic: "Something went wrong. Please try again.",
     },
   },
+  linkNotFound: {
+    title: "This link doesn't work.",
+    body: "Check the code in your screenshot, or message your stylist on Instagram.",
+  },
   booked: {
     label: "Booked",
     title: "You're booked.",

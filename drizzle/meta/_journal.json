@@ -29,6 +29,13 @@
       "when": 1796929690748,
       "tag": "0003_booking_price_from",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796931926825,
+      "tag": "0004_manage_miss",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { busyParts } from "@/domain/availability/busy-parts";
-import { newManageToken } from "@/domain/booking/manage-token";
+import { newManageCode } from "@/domain/booking/manage-code";
 import { wallToUtc } from "@/domain/time";
 import { createDb } from "./client";
 import * as s from "./schema";
@@ -42,7 +42,7 @@ async function book(
         endsAt: parts[parts.length - 1].end,
         status: "confirmed",
         source: "online",
-        manageToken: newManageToken(),
+        manageToken: newManageCode(),
       })
       .returning();
     await tx.insert(s.bookingBlock).values(

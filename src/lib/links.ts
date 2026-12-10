@@ -1,3 +1,4 @@
+import { formatManageCode } from "@/domain/booking/manage-code";
 /** Instagram profile and DM links. */
 export const instagramProfile = (handle: string) =>
   `https://instagram.com/${handle.replace(/^@/, "")}`;
@@ -17,3 +18,6 @@ export function qs(params: Record<string, string | undefined | null>): string {
 /** First value of a search param. */
 export const one = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
+
+/** `/b/k7m2q-x9prt`: the client's manage page. */
+export const managePath = (code: string) => `/b/${formatManageCode(code)}`;

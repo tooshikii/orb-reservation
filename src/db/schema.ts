@@ -347,3 +347,14 @@ export const bookingBlock = pgTable(
   },
   (t) => [index("booking_block_booking_idx").on(t.bookingId)],
 );
+
+/** Failed `/b/{code}` lookups, for the per-IP guess limit. IP is stored as a keyed hash; rows older than the window are dropped. */
+export const manageMiss = pgTable(
+  "manage_miss",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ipKey: text("ip_key").notNull(),
+    at: tstz("at").notNull(),
+  },
+  (t) => [index("manage_miss_ip_at_idx").on(t.ipKey, t.at)],
+);

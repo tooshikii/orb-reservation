@@ -15,10 +15,13 @@ import {
 } from "@/domain/availability/availability";
 import { busyParts } from "@/domain/availability/busy-parts";
 import type { Interval } from "@/domain/availability/types";
-import { newManageToken } from "@/domain/booking/manage-token";
+import {
+  newManageCode,
+  normalizeManageCode,
+} from "@/domain/booking/manage-code";
 import { addDays, dateIn, type IsoDate, wallToUtc } from "@/domain/time";
 import type { CalendarPort } from "@/ports/calendar";
-import { BookingError, isOverlapError } from "./errors";
+import { BookingError, isOverlapError, isUniqueError } from "./errors";
 import {
   type DetailsInput,
   detailsSchema,
@@ -194,6 +197,8 @@ export async function getBookingByToken(
   { db, now }: BookingDeps,
   token: string,
 ) {
+  const code = normalizeManageCode(token);
+  if (!code) return null;
   const [row] = await db
     .select({
       booking: s.booking,
@@ -205,7 +210,7 @@ export async function getBookingByToken(
     .innerJoin(s.stylist, eq(s.stylist.id, s.booking.stylistId))
     .innerJoin(s.service, eq(s.service.id, s.booking.serviceId))
     .innerJoin(s.client, eq(s.client.id, s.booking.clientId))
-    .where(eq(s.booking.manageToken, token));
+    .where(eq(s.booking.manageToken, code));
   if (!row) return null;
   const cutoff = changeCutoff(row.booking.startsAt);
   const canChange = row.booking.status !== "cancelled" && now < cutoff;
@@ -265,11 +270,16 @@ async function insertBlocks(
 
 /** Runs a write; turns a lost race on the overlap constraint into `slot_taken`. */
 async function guardRace<T>(write: () => Promise<T>): Promise<T> {
-  try {
-    return await write();
-  } catch (err) {
-    if (isOverlapError(err)) throw new BookingError("slot_taken");
-    throw err;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await write();
+    } catch (err) {
+      if (isOverlapError(err)) throw new BookingError("slot_taken");
+      // A new manage code clashed with an old one: draw again.
+      if (attempt < 3 && isUniqueError(err, "booking_manage_token_idx"))
+        continue;
+      throw err;
+    }
   }
 }
 
@@ -321,7 +331,7 @@ export async function createOnlineBooking(
           source: "online",
           reminder: details.contact === "email" && details.reminder,
           note: details.note || null,
-          manageToken: newManageToken(),
+          manageToken: newManageCode(),
           gcalSync: "pending",
           privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
         })

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { dateIn } from "@/domain/time";
-import { qs } from "@/lib/links";
+import { managePath, qs } from "@/lib/links";
 import { t } from "@/messages/en";
 import {
   addReminderEmail,
@@ -96,7 +96,7 @@ export async function bookAction(
       return { errors: { form: t.errors[err.code] }, values: raw };
     throw err;
   }
-  redirect(`/b/${token}?booked=1`);
+  redirect(`${managePath(token)}?booked=1`);
 }
 
 /** C-07: move to the chosen time. */

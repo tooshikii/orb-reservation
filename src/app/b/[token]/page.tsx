@@ -11,7 +11,7 @@ import { Toast } from "@/components/ui/toast";
 import { googleCalendarUrl } from "@/lib/calendar-links";
 import { dayTime, price, time } from "@/lib/format";
 import { isInAppBrowser } from "@/lib/in-app-browser";
-import { instagramDm, mapLink, one } from "@/lib/links";
+import { instagramDm, managePath, mapLink, one } from "@/lib/links";
 import { t } from "@/messages/en";
 import { getBookingByToken } from "@/server/booking/bookings";
 import type { BookingErrorCode } from "@/server/booking/errors";
@@ -110,7 +110,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
               {t.booked.linkBody(stylist.displayName)}
             </p>
             <p className="m-0 text-small font-bold">{t.booked.saveLink}</p>
-            <CopyLink url={`${appUrl()}/b/${booking.manageToken}`} />
+            <CopyLink url={`${appUrl()}${managePath(booking.manageToken)}`} />
             <p className="m-0 text-label text-muted">
               {t.booked.screenshotTip}
             </p>
@@ -130,7 +130,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
           </PrimaryLink>
           {!inApp && (
             <SecondaryLink
-              href={`/b/${booking.manageToken}/ics`}
+              href={`${managePath(booking.manageToken)}/ics`}
               prefetch={false}
             >
               {t.booked.addOther}
@@ -159,10 +159,10 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
       {view.canChange ? (
         <>
           <div className="flex flex-col gap-2">
-            <SecondaryLink href={`/b/${booking.manageToken}/change`}>
+            <SecondaryLink href={`${managePath(booking.manageToken)}/change`}>
               {t.myBooking.changeTime}
             </SecondaryLink>
-            <SecondaryLink href={`/b/${booking.manageToken}/cancel`}>
+            <SecondaryLink href={`${managePath(booking.manageToken)}/cancel`}>
               {t.myBooking.cancel}
             </SecondaryLink>
           </div>

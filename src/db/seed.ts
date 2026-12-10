@@ -6,7 +6,7 @@
 import "./load-env";
 import { sql } from "drizzle-orm";
 import { busyParts } from "@/domain/availability/busy-parts";
-import { newManageToken } from "@/domain/booking/manage-token";
+import { newManageCode } from "@/domain/booking/manage-code";
 import { addDays, dateIn, isoWeekday, wallToUtc } from "@/domain/time";
 import { createDb, type Db } from "./client";
 import * as s from "./schema";
@@ -163,7 +163,7 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
           status: "confirmed",
           source: "online",
           reminder: b.reminder,
-          manageToken: newManageToken(),
+          manageToken: newManageCode(),
           privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
         })
         .returning();

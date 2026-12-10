@@ -1,4 +1,5 @@
 import type { CalendarEvent } from "@/lib/calendar-links";
+import { managePath } from "@/lib/links";
 import { t } from "@/messages/en";
 
 export const appUrl = () => process.env.APP_URL ?? "http://localhost:3000";
@@ -26,7 +27,7 @@ export function bookingEvent(v: View, now: Date): CalendarEvent {
     start: v.booking.startsAt,
     end: v.booking.endsAt,
     location: v.salon.address,
-    description: `${t.booked.linkLabel}: ${appUrl()}/b/${v.booking.manageToken}`,
+    description: `${t.booked.linkLabel}: ${appUrl()}${managePath(v.booking.manageToken)}`,
     now,
   };
 }

@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { seed } from "@/db/seed";
+import { formatManageCode } from "@/domain/booking/manage-code";
 import { wallToUtc } from "@/domain/time";
 import { FakeCalendar } from "@/ports/calendar";
 import {
@@ -117,7 +118,7 @@ describe("findNextFree", () => {
 });
 
 describe("createOnlineBooking", () => {
-  it("saves a confirmed booking with its blocks, copied price and a token", async () => {
+  it("saves a confirmed booking with its blocks, copied price and a manage code", async () => {
     const b = await book(tue("10:00"));
     expect(b).toMatchObject({
       status: "confirmed",
@@ -125,7 +126,7 @@ describe("createOnlineBooking", () => {
       serviceName: "Cut",
       priceCents: 6000,
     });
-    expect(b.manageToken).toMatch(/^[A-Za-z0-9_-]{22}$/);
+    expect(b.manageToken).toMatch(/^[0-9a-hjkmnp-tv-z]{10}$/);
     const blocks = await db
       .select()
       .from(s.bookingBlock)
@@ -221,6 +222,14 @@ describe("createOnlineBooking", () => {
 });
 
 describe("getBookingByToken", () => {
+  it("finds the booking by its short code, typed loosely", async () => {
+    const b = await book(tue("10:00"));
+    expect(b.manageToken).toMatch(/^[0-9a-hjkmnp-tv-z]{10}$/);
+    const typed = formatManageCode(b.manageToken).toUpperCase();
+    expect((await getBookingByToken(deps(), typed))?.booking.id).toBe(b.id);
+    expect(await getBookingByToken(deps(), "not-a-code")).toBeNull();
+  });
+
   it("returns the booking view with its change cut-off", async () => {
     const b = await book(tue("10:00"));
     const view = await getBookingByToken(deps(), b.manageToken);
