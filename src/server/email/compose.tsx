@@ -179,7 +179,7 @@ export function stylistNotice(
   ].filter((x): x is string => !!x);
   return {
     to: stylistEmail,
-    fromName: t.salon.name,
+    fromName: e.fromName(stylist.displayName),
     subject,
     idempotencyKey: emailKey(b, `stylist-${kind}`),
     react: (
@@ -194,7 +194,7 @@ export function stylistNotice(
   };
 }
 
-/** Sent once when Google refuses a stylist's calendar access. `since` versions the key. */
+/** Sent once when Google refuses a stylist's calendar access. `now` versions the key. */
 export function reconnectEmail(
   stylist: { id: string; displayName: string },
   to: string,
@@ -202,7 +202,7 @@ export function reconnectEmail(
 ): EmailMessage {
   return {
     to,
-    fromName: t.salon.name,
+    fromName: e.fromName(stylist.displayName),
     subject: e.reconnect.subject,
     idempotencyKey: `${stylist.id}:reconnect:${now.getTime()}`,
     react: (

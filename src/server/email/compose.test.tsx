@@ -166,6 +166,7 @@ describe("stylistNotice", () => {
       ),
     );
     expect(m.to).toBe("sei@orb.test");
+    expect(m.fromName).toBe("Sei at ORB");
     expect(m.subject).toBe("New booking: Cut · Lena Meyer, Tue 9 Mar at 16:00");
     expect(m.text).toContain("@jo.berlin · no email given");
   });
@@ -196,6 +197,7 @@ describe("reconnectEmail", () => {
       reconnectEmail({ id: "s1", displayName: "Sei" }, "sei@orb.test", ctx),
     );
     expect(m.subject).toBe("Reconnect your Google Calendar");
+    expect(m.fromName).toBe("Sei at ORB");
     expect(m.html).toContain("https://orb.test/sign-in");
   });
 });

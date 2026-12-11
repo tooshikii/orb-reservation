@@ -82,14 +82,16 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - `EmailPort` in `src/ports/email/`: `RecordingEmail` (in memory), `SmtpEmail` (nodemailer → Mailpit),
   `ResendEmail` (plain `fetch`, no SDK; `resend` package removed). `EMAIL_DRIVER` picks; unset = `recording`.
   Port takes `fromName` beyond the spec minimum (sender is `{Stylist} at ORB` on one `EMAIL_FROM` address).
-- Templates: `src/emails/` (React Email, C5 layout, colours from `design/tokens/tokens.json`). Strings in
+- Templates: `src/emails/` (React Email, C5 layout). Every style value is a token (`sp()` throws off the space scale).
+  Where the C5 mockup differs, tokens win: headline display-l 28 (mockup 26), card radius `card` 28 (mockup 20),
+  pills `radius.pill`, line heights 1.5 / 1.05. Not tokens: card max width 480 and logo 120×58 (layout, from the mockup). Strings in
   `messages/en.ts` (`email`). Cut-off and hold hours read `bookingRules`. Plain-text part rendered too.
 - `booking.contact` (`instagram|email`, not in the data-model handoff) keeps the C3 choice per booking. Client emails
   (confirmation, changed, cancelled) go only when it is `email`: a returning client who books by handle gets none,
   even if their record holds an email (testing.md #6). Migration backfills old rows: `email` only if the client has no handle.
   Kinds: confirmation (+ `.ics`), request sent (approval on), changed (+ `.ics`), cancelled (link to stylist page), reminder.
 - Reminder subject: "Today" / "Tomorrow" / "{Tue 9 Mar}" by Berlin date, so a different `REMINDER_HOURS_BEFORE` stays right.
-- Stylist notice (S-09) to the stylist's sign-in email, sender "ORB+": subject + one line, contact
+- Every email, stylist ones too, has sender name `{Stylist} at ORB` (integrations.md). Stylist notice (S-09) to the stylist's sign-in email: subject + one line, contact
   ("no email given" for handle-only), note (new) or reason (cancel), "Open booking" link.
 - Idempotency keys `{bookingId}:{type}:{version}`: version 1, `updated_at` ms for changed, `starts_at` ms for reminder.
   Resend keeps keys 24 h; SMTP and recording dedupe per process.
