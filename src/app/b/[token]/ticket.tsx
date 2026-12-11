@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
+import { appUrl } from "@/lib/booking-event";
 import { day, dayTime, price, time } from "@/lib/format";
 import { managePath, mapLink } from "@/lib/links";
 import { qrSvg } from "@/lib/qr";
 import { t } from "@/messages/en";
-import { appUrl } from "./booking-event";
 
 /** How the client booked at C3. */
 export type Contact = "email" | "instagram";

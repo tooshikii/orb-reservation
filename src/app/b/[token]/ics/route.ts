@@ -1,7 +1,7 @@
+import { bookingEvent } from "@/lib/booking-event";
 import { icsEvent } from "@/lib/calendar-links";
 import { getBookingByToken } from "@/server/booking/bookings";
 import { getDeps } from "@/server/deps";
-import { bookingEvent } from "../booking-event";
 
 /** `.ics` download for "Apple / other" on C4. */
 export async function GET(_req: Request, ctx: RouteContext<"/b/[token]/ics">) {

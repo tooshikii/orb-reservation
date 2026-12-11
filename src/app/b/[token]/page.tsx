@@ -8,6 +8,7 @@ import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
+import { appUrl, bookingEvent } from "@/lib/booking-event";
 import { googleCalendarUrl } from "@/lib/calendar-links";
 import { dayTime, price, time } from "@/lib/format";
 import { isInAppBrowser } from "@/lib/in-app-browser";
@@ -16,7 +17,6 @@ import { t } from "@/messages/en";
 import { getBookingByToken } from "@/server/booking/bookings";
 import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
-import { appUrl, bookingEvent } from "./booking-event";
 import { ReminderForm } from "./reminder-form";
 import { type Contact, Ticket } from "./ticket";
 

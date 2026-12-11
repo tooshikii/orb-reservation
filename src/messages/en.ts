@@ -166,6 +166,87 @@ export const en = {
     signOut: "Sign out",
     meLater: "Your home screen comes next.",
   },
+  email: {
+    fromName: (stylist: string) => `${stylist} at ORB`,
+    /** "Tue 15 Dec at 16:00". */
+    when: (day: string, time: string) => `${day} at ${time}`,
+    subject: {
+      confirmation: (service: string, when: string) =>
+        `Booked: ${service}, ${when}`,
+      requested: (service: string, when: string) =>
+        `Request sent: ${service}, ${when}`,
+      changed: (service: string, when: string) => `Moved: ${service}, ${when}`,
+      cancelled: (service: string, when: string) =>
+        `Cancelled: ${service}, ${when}`,
+      /** `day` is "Today", "Tomorrow" or "Tue 15 Dec". */
+      reminder: (day: string, service: string, time: string) =>
+        `${day}: ${service} at ${time}`,
+    },
+    today: "Today",
+    tomorrow: "Tomorrow",
+    headline: {
+      confirmation: (client: string, stylist: string) =>
+        `Hi ${client}, you're booked with ${stylist}.`,
+      requested: (client: string, stylist: string) =>
+        `Hi ${client}, your request is with ${stylist}.`,
+      changed: (client: string, stylist: string) =>
+        `Hi ${client}, your booking with ${stylist} moved.`,
+      cancelled: (client: string, stylist: string) =>
+        `Hi ${client}, your booking with ${stylist} is cancelled.`,
+      reminder: (client: string, stylist: string) =>
+        `Hi ${client}, see you soon with ${stylist}.`,
+    },
+    confirmsWithin: (stylist: string, hours: number) =>
+      `${stylist} confirms within ${hours} h.`,
+    what: (service: string, duration: string, price: string) =>
+      `${service} · ${duration} · ${price}`,
+    changeOrCancel: "Change or cancel",
+    addToCalendar: "Add to my calendar",
+    cutoff: (hours: number, stylist: string) =>
+      `Free to change or cancel until ${hours} h before. After that, message ${stylist} on Instagram.`,
+    cancelledBody: "The time is free again.",
+    bookAnother: "Book another time",
+    footer: "You get this because you booked.",
+    privacyNotice: "Privacy notice",
+    icsFilename: "orb-booking.ics",
+    stylist: {
+      subject: {
+        booked: (service: string, client: string, when: string) =>
+          `New booking: ${service} · ${client}, ${when}`,
+        requested: (service: string, client: string, when: string) =>
+          `New request: ${service} · ${client}, ${when}`,
+        changed: (service: string, client: string, when: string) =>
+          `Moved: ${service} · ${client}, now ${when}`,
+        cancelled: (service: string, client: string, when: string) =>
+          `Cancelled: ${service} · ${client}, ${when}`,
+      },
+      line: {
+        booked: (service: string, client: string, when: string) =>
+          `New: ${service} · ${client} · ${when}`,
+        requested: (service: string, client: string, when: string) =>
+          `New request, waiting for you: ${service} · ${client} · ${when}`,
+        changed: (service: string, client: string, from: string, to: string) =>
+          `Moved: ${service} · ${client} · ${from} → ${to}`,
+        cancelled: (service: string, client: string, when: string) =>
+          `Cancelled by the client: ${service} · ${client} · ${when}`,
+      },
+      contact: (email: string | null, handle: string | null) =>
+        [handle && `@${handle}`, email ?? "no email given"]
+          .filter(Boolean)
+          .join(" · "),
+      reason: (text: string) => `Reason: ${text}`,
+      note: (text: string) => `Note: ${text}`,
+      open: "Open booking",
+      footer: "You get an email for every new, changed or cancelled booking.",
+    },
+    reconnect: {
+      subject: "Reconnect your Google Calendar",
+      headline: (stylist: string) => `Hi ${stylist}, your calendar is offline.`,
+      body: "Google stopped letting ORB+ use your calendar. Bookings still save, but they won't reach Google Calendar and your busy times there won't block slots until you sign in again.",
+      signIn: "Sign in again",
+      footer: "We send this once, when Google refuses access.",
+    },
+  },
   privacy: {
     title: "What we keep",
     placeholder: "[Placeholder privacy notice. Final text pending (OQ-11).]",
