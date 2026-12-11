@@ -36,6 +36,7 @@ async function book(
         stylistId: seeded.sei.id,
         serviceId: service.id,
         clientId: c.id,
+        contact: "instagram",
         serviceName: service.name,
         priceCents: service.priceCents,
         startsAt,

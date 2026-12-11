@@ -84,7 +84,9 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   Port takes `fromName` beyond the spec minimum (sender is `{Stylist} at ORB` on one `EMAIL_FROM` address).
 - Templates: `src/emails/` (React Email, C5 layout, colours from `design/tokens/tokens.json`). Strings in
   `messages/en.ts` (`email`). Cut-off and hold hours read `bookingRules`. Plain-text part rendered too.
-- Client gets an email when the client record has an email (returning client who booked by handle included).
+- `booking.contact` (`instagram|email`, not in the data-model handoff) keeps the C3 choice per booking. Client emails
+  (confirmation, changed, cancelled) go only when it is `email`: a returning client who books by handle gets none,
+  even if their record holds an email (testing.md #6). Migration backfills old rows: `email` only if the client has no handle.
   Kinds: confirmation (+ `.ics`), request sent (approval on), changed (+ `.ics`), cancelled (link to stylist page), reminder.
 - Reminder subject: "Today" / "Tomorrow" / "{Tue 9 Mar}" by Berlin date, so a different `REMINDER_HOURS_BEFORE` stays right.
 - Stylist notice (S-09) to the stylist's sign-in email, sender "ORB+": subject + one line, contact
@@ -96,7 +98,8 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - `/api/jobs/reminders` (15 min, `vercel.json`): confirmed, `reminder`, client email, start within
   `REMINDER_HOURS_BEFORE`. Claims by setting `reminder_sent_at` before sending. A reschedule clears it,
   so a moved booking gets a new reminder. A booking made less than 24 h ahead gets its reminder at the next run.
-- C4b "Remind me by email" sets `client.email` + `booking.reminder`; the job picks it up. No confirmation is sent then.
+- C4b "Remind me by email" sets `client.email` + `booking.reminder`; the job picks it up (the one client email a
+  handle booking gets). No confirmation is sent then. C7 "We've emailed you a copy" shows only for `contact = email`.
 - Reconnect email: first `invalid_grant` flips `calendar_status` to `needs_reconnect` and emails the stylist; later
   refusals don't (status already set).
 - Not built: bounce webhook + S1 flag (needs a column and S1, step 6); approved / declined emails and

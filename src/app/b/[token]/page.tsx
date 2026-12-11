@@ -49,7 +49,9 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
       <Page accent={stylist.accent}>
         <Header right={t.myBooking.label} />
         <Title size="xl">{t.myBooking.cancelledTitle}</Title>
-        {client.email && <p className="m-0">{t.myBooking.cancelledEmailed}</p>}
+        {booking.contact === "email" && client.email && (
+          <p className="m-0">{t.myBooking.cancelledEmailed}</p>
+        )}
         <PrimaryLink href={`/${stylist.slug}`}>
           {t.myBooking.bookAnother}
         </PrimaryLink>

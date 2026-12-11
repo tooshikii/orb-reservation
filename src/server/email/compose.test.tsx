@@ -33,6 +33,7 @@ const view = (
     cancelReason: null,
     cancelNote: null,
     source: "online",
+    contact: "email",
     reminder: true,
     reminderSentAt: null,
     note: null,
@@ -93,6 +94,26 @@ describe("clientEmail", () => {
     expect(m.html).toContain("#D4FF3A");
     expect(m.text).toContain("until 24 h before");
     expect(m.attachments?.[0].content).toContain("DTSTART:20270309T150000Z");
+  });
+
+  it("handle booking gets no email even if the client record has one", () => {
+    const v = view({
+      booking: { contact: "instagram", reminder: false },
+      client: { instagramHandle: "lena.m" },
+    });
+    for (const kind of [
+      "confirmation",
+      "changed",
+      "cancelled",
+      "reminder",
+    ] as const)
+      expect(clientEmail(v, kind, ctx)).toBeNull();
+  });
+
+  it("handle booking gets the reminder it opted into", () => {
+    const v = view({ booking: { contact: "instagram", reminder: true } });
+    expect(clientEmail(v, "reminder", ctx)).not.toBeNull();
+    expect(clientEmail(v, "confirmation", ctx)).toBeNull();
   });
 
   it("returns null without a client email", () => {

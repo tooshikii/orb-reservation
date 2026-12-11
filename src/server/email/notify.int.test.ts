@@ -75,6 +75,31 @@ describe("sendBookingEmails", () => {
     expect(email.sent[0].text).toContain("@jo.new · no email given");
   });
 
+  it("returning client booking by handle gets no client email (testing.md #6)", async () => {
+    // Earlier booking by email: the client record now holds both contacts.
+    await book({ ...byEmail, email: "jo@example.com", name: "Jo" });
+    await db
+      .update(s.client)
+      .set({ instagramHandle: "jo.new" })
+      .where(eq(s.client.email, "jo@example.com"));
+    const b = await createOnlineBooking(deps, {
+      slug: "sei",
+      serviceId: seeded.services.cut.id,
+      startsAt: tue("14:00"),
+      details: byHandle,
+    });
+    expect(b.contact).toBe("instagram");
+    expect(await sendBookingEmails(deps, b.id, { type: "booked" })).toEqual({
+      client: "none",
+      stylist: "sent",
+    });
+    await cancelBooking(deps, { token: b.manageToken });
+    expect(
+      (await sendBookingEmails(deps, b.id, { type: "cancelled" })).client,
+    ).toBe("none");
+    expect(email.to("jo@example.com")).toHaveLength(0);
+  });
+
   it("sends each email once", async () => {
     const b = await book(byEmail);
     await sendBookingEmails(deps, b.id, { type: "booked" });

@@ -72,6 +72,11 @@ describe("reminders job", () => {
     expect(await run(DUE)).toEqual({ sent: 1, failed: 0 });
   });
 
+  it("skips an email booking without the box ticked", async () => {
+    await db.update(s.booking).set({ reminder: false });
+    expect((await run(DUE)).sent).toBe(0);
+  });
+
   it("skips cancelled bookings", async () => {
     await db
       .update(s.booking)

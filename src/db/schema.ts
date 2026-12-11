@@ -75,6 +75,8 @@ export const cancelReason = pgEnum("cancel_reason", [
   "expired",
 ]);
 export const bookingSource = pgEnum("booking_source", ["online", "stylist"]);
+/** How the client asked to be reached for this booking (C3 switch). */
+export const bookingContact = pgEnum("booking_contact", ["instagram", "email"]);
 export const gcalSync = pgEnum("gcal_sync", ["ok", "pending", "failed"]);
 
 // ── Auth (Better Auth shape, ADR 0001) ───────────────────────────────────
@@ -297,6 +299,8 @@ export const booking = pgTable(
     /** Client's optional free-text reason on C7. Only the stylist sees it. */
     cancelNote: text("cancel_note"),
     source: bookingSource("source").notNull(),
+    /** `email`: booking emails go to the client. `instagram`: none, except a reminder they opted into (C4b). */
+    contact: bookingContact("contact").notNull(),
     reminder: boolean("reminder").notNull().default(false),
     reminderSentAt: tstz("reminder_sent_at"),
     note: text("note"),

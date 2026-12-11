@@ -168,6 +168,7 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
           endsAt: parts[parts.length - 1].end,
           status: "confirmed",
           source: "online",
+          contact: b.client.email ? "email" : "instagram",
           reminder: b.reminder,
           manageToken: newManageCode(),
           privacyNoticeVersion: PRIVACY_NOTICE_VERSION,

@@ -56,7 +56,10 @@ function clientKind(v: BookingView, ev: BookingEvent): BookingEmailKind {
   return v.booking.status === "pending" ? "requested" : "confirmation";
 }
 
-/** Client email for a booking, or null when the client gave no email. */
+/**
+ * Client email for a booking, or null. Sent only to bookings made with an email (C3 switch);
+ * a handle-only booking gets just the reminder it opted into on C4b.
+ */
 export function clientEmail(
   v: BookingView,
   kind: BookingEmailKind,
@@ -64,6 +67,8 @@ export function clientEmail(
 ): EmailMessage | null {
   const { booking: b, stylist, client, salon } = v;
   if (!client.email) return null;
+  if (b.contact !== "email" && !(kind === "reminder" && b.reminder))
+    return null;
   const manageUrl = `${appUrl}${managePath(b.manageToken)}`;
   const subjects: Record<BookingEmailKind, string> = {
     confirmation: e.subject.confirmation(

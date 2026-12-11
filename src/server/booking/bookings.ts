@@ -329,6 +329,7 @@ export async function createOnlineBooking(
               )
             : null,
           source: "online",
+          contact: details.contact,
           reminder: details.contact === "email" && details.reminder,
           note: details.note || null,
           manageToken: newManageCode(),
