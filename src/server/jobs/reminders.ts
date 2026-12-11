@@ -6,8 +6,7 @@
 import { and, eq, gt, isNotNull, isNull, lte } from "drizzle-orm";
 import { bookingRules } from "@/config/booking-rules";
 import * as s from "@/db/schema";
-import { appUrl } from "@/lib/booking-event";
-import { clientEmail } from "../email/compose";
+import { clientEmail, emailCtx } from "../email/compose";
 import { type EmailDeps, loadBookingView, trySend } from "../email/notify";
 
 /** Most reminders per run; the rest wait for the next run. */
@@ -54,7 +53,7 @@ export async function runReminders({ db, email, now }: EmailDeps) {
     const view = await loadBookingView(db, id);
     const outcome = await trySend(
       email,
-      view && clientEmail(view, "reminder", { appUrl: appUrl(), now }),
+      view && clientEmail(view, "reminder", emailCtx(now)),
     );
     if (outcome === "sent") sent++;
     if (outcome === "failed") {

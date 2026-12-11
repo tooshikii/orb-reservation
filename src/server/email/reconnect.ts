@@ -1,8 +1,7 @@
 import { and, eq, ne } from "drizzle-orm";
 import * as s from "@/db/schema";
-import { appUrl } from "@/lib/booking-event";
-import { reconnectEmail } from "../email/compose";
-import { type EmailDeps, trySend } from "../email/notify";
+import { emailCtx, reconnectEmail } from "./compose";
+import { type EmailDeps, trySend } from "./notify";
 
 /** Google refused access: set `needs_reconnect`; email the stylist only on the first refusal. */
 export async function markNeedsReconnect(
@@ -33,7 +32,7 @@ export async function markNeedsReconnect(
     reconnectEmail(
       { id: stylistId, displayName: changed.displayName },
       user.email,
-      { appUrl: appUrl(), now },
+      emailCtx(now),
     ),
   );
 }

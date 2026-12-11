@@ -7,6 +7,7 @@ import type * as s from "@/db/schema";
 import { addDays, dateIn } from "@/domain/time";
 import { BookingEmail, type BookingEmailKind } from "@/emails/booking-email";
 import { ReconnectEmail, StylistNotice } from "@/emails/stylist-emails";
+import { appUrl } from "@/lib/app-url";
 import { bookingEvent } from "@/lib/booking-event";
 import { icsEvent } from "@/lib/calendar-links";
 import { aboutTime, day, dayTime, price, time } from "@/lib/format";
@@ -25,35 +26,52 @@ export type BookingView = {
 };
 
 /** What happened to a booking. `changed` carries the old start for the stylist's line. */
-export type BookingEvent =
+export type BookingChange =
   | { type: "booked" }
   | { type: "changed"; previousStartsAt: Date }
   | { type: "cancelled" };
 
-type Ctx = { appUrl: string; now: Date };
+/** A change as emails see it: a booked pending booking is a request. */
+type ChangeKind = "booked" | "requested" | "changed" | "cancelled";
 
-const e = t.email;
+/** Every email type in an idempotency key. */
+export type EmailType = BookingEmailKind | `stylist-${ChangeKind}`;
+
+export type EmailCtx = { appUrl: string; now: Date };
+export const emailCtx = (now: Date): EmailCtx => ({ appUrl: appUrl(), now });
+
+const copy = t.email;
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 const minutes = (b: BookingView["booking"]) =>
   Math.round((b.endsAt.getTime() - b.startsAt.getTime()) / 60_000);
-const whenSubject = (d: Date) => e.when(day(d), time(d));
+const whenSubject = (d: Date) => copy.when(day(d), time(d));
+
+function changeKind(v: BookingView, change: BookingChange): ChangeKind {
+  return change.type === "booked" && v.booking.status === "pending"
+    ? "requested"
+    : change.type;
+}
+
+const CLIENT_KIND: Record<ChangeKind, BookingEmailKind> = {
+  booked: "confirmation",
+  requested: "requested",
+  changed: "changed",
+  cancelled: "cancelled",
+};
+
+/** Which client email a change sends. */
+export const clientKindFor = (v: BookingView, change: BookingChange) =>
+  CLIENT_KIND[changeKind(v, change)];
 
 /** Idempotency key `{bookingId}:{type}:{version}` (integrations.md). */
-export function emailKey(b: BookingView["booking"], type: string): string {
+export function emailKey(b: BookingView["booking"], type: EmailType): string {
   const version =
     type === "reminder"
       ? b.startsAt.getTime()
-      : type.endsWith("changed")
+      : type === "changed" || type === "stylist-changed"
         ? b.updatedAt.getTime()
         : 1;
   return `${b.id}:${type}:${version}`;
-}
-
-/** Which client email an event sends. Pending bookings get "request sent". */
-function clientKind(v: BookingView, ev: BookingEvent): BookingEmailKind {
-  if (ev.type === "cancelled") return "cancelled";
-  if (ev.type === "changed") return "changed";
-  return v.booking.status === "pending" ? "requested" : "confirmation";
 }
 
 /**
@@ -63,37 +81,23 @@ function clientKind(v: BookingView, ev: BookingEvent): BookingEmailKind {
 export function clientEmail(
   v: BookingView,
   kind: BookingEmailKind,
-  { appUrl, now }: Ctx,
+  { appUrl, now }: EmailCtx,
 ): EmailMessage | null {
   const { booking: b, stylist, client, salon } = v;
   if (!client.email) return null;
   if (b.contact !== "email" && !(kind === "reminder" && b.reminder))
     return null;
   const manageUrl = `${appUrl}${managePath(b.manageToken)}`;
-  const subjects: Record<BookingEmailKind, string> = {
-    confirmation: e.subject.confirmation(
-      b.serviceName,
-      whenSubject(b.startsAt),
-    ),
-    requested: e.subject.requested(b.serviceName, whenSubject(b.startsAt)),
-    changed: e.subject.changed(b.serviceName, whenSubject(b.startsAt)),
-    cancelled: e.subject.cancelled(b.serviceName, whenSubject(b.startsAt)),
-    reminder: e.subject.reminder(
-      reminderDay(b.startsAt, now),
-      b.serviceName,
-      time(b.startsAt),
-    ),
-  };
   const withIcs = kind === "confirmation" || kind === "changed";
   return {
     to: client.email,
-    fromName: e.fromName(stylist.displayName),
-    subject: subjects[kind],
+    fromName: copy.fromName(stylist.displayName),
+    subject: clientSubject(kind, b.serviceName, b.startsAt, now),
     idempotencyKey: emailKey(b, kind),
     attachments: withIcs
       ? [
           {
-            filename: e.icsFilename,
+            filename: copy.icsFilename,
             content: icsEvent(
               bookingEvent({ booking: b, stylist, salon }, now),
             ),
@@ -110,7 +114,7 @@ export function clientEmail(
         stylistName={stylist.displayName}
         stylistTitle={t.stylist.title(stylist.displayName)}
         when={dayTime(b.startsAt)}
-        what={e.what(
+        what={copy.what(
           b.serviceName,
           aboutTime(minutes(b)).toLowerCase(),
           price(b.priceCents, b.priceFrom),
@@ -129,58 +133,68 @@ export function clientEmail(
   };
 }
 
+function clientSubject(
+  kind: BookingEmailKind,
+  service: string,
+  startsAt: Date,
+  now: Date,
+) {
+  if (kind === "reminder")
+    return copy.subject.reminder(
+      reminderDay(startsAt, now),
+      service,
+      time(startsAt),
+    );
+  return copy.subject[kind](service, whenSubject(startsAt));
+}
+
 /** "Today", "Tomorrow" or "Tue 15 Dec" (Berlin dates). */
 function reminderDay(startsAt: Date, now: Date) {
   const d = dateIn(startsAt);
-  if (d === dateIn(now)) return e.today;
-  if (d === addDays(dateIn(now), 1)) return e.tomorrow;
+  if (d === dateIn(now)) return copy.today;
+  if (d === addDays(dateIn(now), 1)) return copy.tomorrow;
   return day(startsAt);
-}
-
-/** Client email an event sends, or null. */
-export function clientEmailFor(v: BookingView, ev: BookingEvent, ctx: Ctx) {
-  return clientEmail(v, clientKind(v, ev), ctx);
 }
 
 /** S-09: one-line notice to the stylist. Null if the stylist has no email. */
 export function stylistNotice(
   v: BookingView,
-  ev: BookingEvent,
-  { appUrl }: Ctx,
+  change: BookingChange,
+  { appUrl }: EmailCtx,
 ): EmailMessage | null {
   const { booking: b, stylist, client, stylistEmail } = v;
   if (!stylistEmail) return null;
-  const st = e.stylist;
+  const notice = copy.stylist;
+  const kind = changeKind(v, change);
   const at = dayTime(b.startsAt);
-  const kind =
-    ev.type === "booked" && b.status === "pending" ? "requested" : ev.type;
-  const subject = st.subject[kind](
-    b.serviceName,
-    client.name,
-    whenSubject(b.startsAt),
-  );
   const line =
-    ev.type === "changed"
-      ? st.line.changed(
+    change.type === "changed"
+      ? notice.line.changed(
           b.serviceName,
           client.name,
-          dayTime(ev.previousStartsAt),
+          dayTime(change.previousStartsAt),
           at,
         )
-      : st.line[kind as Exclude<typeof kind, "changed">](
+      : notice.line[kind === "requested" ? "requested" : change.type](
           b.serviceName,
           client.name,
           at,
         );
   const details = [
-    st.contact(client.email, client.instagramHandle),
-    ev.type === "booked" && b.note ? st.note(b.note) : null,
-    ev.type === "cancelled" && b.cancelNote ? st.reason(b.cancelNote) : null,
+    notice.contact(client.email, client.instagramHandle),
+    change.type === "booked" && b.note ? notice.note(b.note) : null,
+    change.type === "cancelled" && b.cancelNote
+      ? notice.reason(b.cancelNote)
+      : null,
   ].filter((x): x is string => !!x);
   return {
     to: stylistEmail,
-    fromName: e.fromName(stylist.displayName),
-    subject,
+    fromName: copy.fromName(stylist.displayName),
+    subject: notice.subject[kind](
+      b.serviceName,
+      client.name,
+      whenSubject(b.startsAt),
+    ),
     idempotencyKey: emailKey(b, `stylist-${kind}`),
     react: (
       <StylistNotice
@@ -198,12 +212,12 @@ export function stylistNotice(
 export function reconnectEmail(
   stylist: { id: string; displayName: string },
   to: string,
-  { appUrl, now }: Ctx,
+  { appUrl, now }: EmailCtx,
 ): EmailMessage {
   return {
     to,
-    fromName: e.fromName(stylist.displayName),
-    subject: e.reconnect.subject,
+    fromName: copy.fromName(stylist.displayName),
+    subject: copy.reconnect.subject,
     idempotencyKey: `${stylist.id}:reconnect:${now.getTime()}`,
     react: (
       <ReconnectEmail

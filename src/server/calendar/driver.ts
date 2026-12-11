@@ -9,7 +9,7 @@ import {
 import type { EmailPort } from "@/ports/email";
 import { decryptToken } from "@/server/auth/token-crypto";
 import { getEmail } from "@/server/email/driver";
-import { markNeedsReconnect } from "./reconnect";
+import { markNeedsReconnect } from "@/server/email/reconnect";
 
 /** Google adapter reading tokens from `stylist`. An auth error sets `needs_reconnect` and emails the stylist once. */
 export function googleCalendar(

@@ -12,16 +12,16 @@ export type MailpitMessage = {
 };
 
 /** Messages to `address`, newest first. */
-export async function mailpitInbox(address: string, base = MAILPIT_URL) {
+export async function mailpitInbox(address: string) {
   const res = await fetch(
-    `${base}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
+    `${MAILPIT_URL}/api/v1/search?query=${encodeURIComponent(`to:"${address}"`)}`,
   );
   if (!res.ok) throw new Error(`Mailpit ${res.status}`);
   return ((await res.json()) as { messages: Summary[] }).messages;
 }
 
-export async function mailpitMessage(id: string, base = MAILPIT_URL) {
-  const res = await fetch(`${base}/api/v1/message/${id}`);
+export async function mailpitMessage(id: string) {
+  const res = await fetch(`${MAILPIT_URL}/api/v1/message/${id}`);
   if (!res.ok) throw new Error(`Mailpit ${res.status}`);
   return (await res.json()) as MailpitMessage;
 }

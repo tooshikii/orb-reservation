@@ -4,7 +4,7 @@ import { RecordingEmail } from "@/ports/email";
 import {
   type BookingView,
   clientEmail,
-  clientEmailFor,
+  clientKindFor,
   reconnectEmail,
   stylistNotice,
 } from "./compose";
@@ -137,9 +137,11 @@ describe("clientEmail", () => {
 
   it("pending booking gets a request-sent email", async () => {
     const m = await rendered(
-      clientEmailFor(
+      clientEmail(
         view({ booking: { status: "pending" } }),
-        { type: "booked" },
+        clientKindFor(view({ booking: { status: "pending" } }), {
+          type: "booked",
+        }),
         ctx,
       ),
     );
@@ -149,7 +151,7 @@ describe("clientEmail", () => {
 
   it("cancelled links back to the stylist page", async () => {
     const m = await rendered(
-      clientEmailFor(view(), { type: "cancelled" }, ctx),
+      clientEmail(view(), clientKindFor(view(), { type: "cancelled" }), ctx),
     );
     expect(m.subject).toMatch(/^Cancelled: Cut/);
     expect(m.html).toContain('href="https://orb.test/sei"');

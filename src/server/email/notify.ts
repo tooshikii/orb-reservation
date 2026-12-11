@@ -1,16 +1,17 @@
 /**
- * Sends the emails a booking event calls for: client (if email) and stylist notice.
+ * Sends the emails a booking change calls for: client (if email) and stylist notice.
  * The booking is already saved; a failed send is logged, never thrown.
  */
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
-import { appUrl } from "@/lib/booking-event";
 import type { EmailMessage, EmailPort } from "@/ports/email";
 import {
-  type BookingEvent,
+  type BookingChange,
   type BookingView,
-  clientEmailFor,
+  clientEmail,
+  clientKindFor,
+  emailCtx,
   stylistNotice,
 } from "./compose";
 
@@ -60,14 +61,14 @@ export async function trySend(
 export async function sendBookingEmails(
   { db, email, now }: EmailDeps,
   bookingId: string,
-  event: BookingEvent,
+  change: BookingChange,
 ) {
   const view = await loadBookingView(db, bookingId);
   if (!view) return { client: "none", stylist: "none" } as const;
-  const ctx = { appUrl: appUrl(), now };
+  const ctx = emailCtx(now);
   const [client, stylist] = await Promise.all([
-    trySend(email, clientEmailFor(view, event, ctx)),
-    trySend(email, stylistNotice(view, event, ctx)),
+    trySend(email, clientEmail(view, clientKindFor(view, change), ctx)),
+    trySend(email, stylistNotice(view, change, ctx)),
   ]);
   return { client, stylist };
 }

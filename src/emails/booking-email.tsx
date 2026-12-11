@@ -3,7 +3,7 @@ import { Link, Text } from "@react-email/components";
 import { t } from "@/messages/en";
 import {
   AccentCard,
-  c,
+  colors,
   FooterLink,
   Layout,
   PrimaryButton,
@@ -68,7 +68,7 @@ export function BookingEmail(p: BookingEmailProps) {
         {p.address} ·{" "}
         <Link
           href={p.mapUrl}
-          style={{ color: c.ink, textDecoration: "underline" }}
+          style={{ color: colors.ink, textDecoration: "underline" }}
         >
           {t.common.map}
         </Link>

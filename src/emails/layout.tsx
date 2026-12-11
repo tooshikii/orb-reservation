@@ -17,7 +17,7 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import tokens from "../../design/tokens/tokens.json";
 
-export const c = tokens.color;
+export const colors = tokens.color;
 const px = (n: number) => `${n}px`;
 const fs = tokens.fontSize;
 const lh = tokens.lineHeight;
@@ -30,7 +30,7 @@ export function sp(n: number) {
 
 /** Email width cap; the mockup is a 390 px phone. */
 const MAX_WIDTH = 480;
-const border = `${tokens.border.width} solid ${c.ink}`;
+const border = `${tokens.border.width} solid ${colors.ink}`;
 
 export const text: CSSProperties = {
   margin: 0,
@@ -64,8 +64,8 @@ export function PrimaryButton({
       href={href}
       style={{
         ...pill,
-        background: c.ink,
-        color: c.paper,
+        background: colors.ink,
+        color: colors.paper,
         fontWeight: 700,
         border,
       }}
@@ -84,7 +84,7 @@ export function SecondaryButton({
   children: ReactNode;
 }) {
   return (
-    <Button href={href} style={{ ...pill, color: c.ink, border }}>
+    <Button href={href} style={{ ...pill, color: colors.ink, border }}>
       {children}
     </Button>
   );
@@ -107,7 +107,7 @@ export function AccentCard({
         padding: sp(16),
         fontSize: px(fs.body),
         lineHeight: lh.body,
-        color: c.ink,
+        color: colors.ink,
       }}
     >
       {children}
@@ -144,15 +144,15 @@ export function Layout({
         style={{
           margin: 0,
           padding: `${sp(16)} ${sp(12)}`,
-          background: c.wall,
-          color: c.ink,
+          background: colors.wall,
+          color: colors.ink,
           fontFamily: tokens.font.body,
         }}
       >
         <Container
           style={{
             maxWidth: px(MAX_WIDTH),
-            background: c.paper,
+            background: colors.paper,
             borderRadius: tokens.radius.email,
             padding: `${sp(24)} ${sp(20)}`,
           }}
@@ -184,7 +184,7 @@ export function Layout({
               paddingTop: sp(12),
               borderTop: border,
               fontSize: px(fs.label),
-              color: c.muted,
+              color: colors.muted,
             }}
           >
             {footer}
@@ -204,7 +204,10 @@ export function FooterLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} style={{ color: c.muted, textDecoration: "underline" }}>
+    <Link
+      href={href}
+      style={{ color: colors.muted, textDecoration: "underline" }}
+    >
       {children}
     </Link>
   );

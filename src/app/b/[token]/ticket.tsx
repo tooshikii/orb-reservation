@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { appUrl } from "@/lib/booking-event";
+import { appUrl } from "@/lib/app-url";
 import { day, dayTime, price, time } from "@/lib/format";
 import { managePath, mapLink } from "@/lib/links";
 import { qrSvg } from "@/lib/qr";

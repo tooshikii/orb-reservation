@@ -11,8 +11,8 @@ import {
   createOnlineBooking,
   rescheduleBooking,
 } from "../booking/bookings";
-import { markNeedsReconnect } from "../calendar/reconnect";
 import { sendBookingEmails } from "./notify";
+import { markNeedsReconnect } from "./reconnect";
 
 const { db, close } = createDb(
   process.env.TEST_DATABASE_URL ?? "postgres://orb:orb@localhost:5432/orb_test",
