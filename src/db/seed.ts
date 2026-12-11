@@ -20,6 +20,12 @@ function nextWeekday(from: string, weekday: number): string {
   return d;
 }
 
+/** The seeded week off: from the Monday three weeks out, 7 days. */
+export function seedWeekOff(today: string) {
+  const start = addDays(nextWeekday(today, 1), 14);
+  return { start, end: addDays(start, 7) };
+}
+
 export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
   await db.execute(
     sql`TRUNCATE "user", salon, client, manage_miss RESTART IDENTITY CASCADE`,
@@ -101,12 +107,12 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
 
   // One week off, starting the Monday three weeks out.
   const today = dateIn(now);
-  const offStart = addDays(nextWeekday(today, 1), 14);
+  const off = seedWeekOff(today);
   await db.insert(s.timeOff).values({
     stylistId: sei.id,
     kind: "off",
-    startsAt: wallToUtc(offStart, "00:00"),
-    endsAt: wallToUtc(addDays(offStart, 7), "00:00"),
+    startsAt: wallToUtc(off.start, "00:00"),
+    endsAt: wallToUtc(off.end, "00:00"),
     note: "Holiday",
   });
 
