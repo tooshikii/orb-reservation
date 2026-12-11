@@ -9,15 +9,15 @@ export default defineConfig({
         extends: true,
         test: {
           name: "unit",
-          include: ["src/**/*.test.ts"],
-          exclude: ["src/**/*.int.test.ts"],
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/**/*.int.test.{ts,tsx}"],
         },
       },
       {
         extends: true,
         test: {
           name: "integration",
-          include: ["src/**/*.int.test.ts"],
+          include: ["src/**/*.int.test.{ts,tsx}"],
           globalSetup: ["src/db/test/global-setup.ts"],
           fileParallelism: false,
         },
