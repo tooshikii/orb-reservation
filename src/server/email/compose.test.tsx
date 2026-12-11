@@ -36,6 +36,7 @@ const view = (
     contact: "email",
     reminder: true,
     reminderSentAt: null,
+    emailBouncedAt: null,
     note: null,
     manageToken: "k7m2qx9prt",
     pendingExpiresAt: null,

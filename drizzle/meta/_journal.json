@@ -43,6 +43,13 @@
       "when": 1796999847478,
       "tag": "0005_booking_contact",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797000843976,
+      "tag": "0006_booking_email_bounced",
+      "breakpoints": true
     }
   ]
 }

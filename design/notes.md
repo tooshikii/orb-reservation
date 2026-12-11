@@ -104,7 +104,10 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   handle booking gets). No confirmation is sent then. C7 "We've emailed you a copy" shows only for `contact = email`.
 - Reconnect email: first `invalid_grant` flips `calendar_status` to `needs_reconnect` and emails the stylist; later
   refusals don't (status already set).
-- Not built: bounce webhook + S1 flag (needs a column and S1, step 6); approved / declined emails and
-  `expire-pending` job (approval path, OQ-01).
+- Bounces: `POST /api/webhooks/resend` (Svix signature with `RESEND_WEBHOOK_SECRET`, 5 min tolerance, no secret = 401).
+  `email.bounced` sets `booking.email_bounced_at` (not in the data-model handoff) on the client's upcoming,
+  not-cancelled bookings, matched by address. Other events are ignored. S1 shows the flag in step 6.
+  Webhook URL must be registered in the Resend dashboard per environment.
+- Not built: approved / declined emails and `expire-pending` job (approval path, OQ-01).
 - `.ics` text now escapes `;` (was a no-op replace).
 - CI runs Mailpit as a service (SMTP int test, Playwright).

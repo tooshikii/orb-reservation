@@ -303,6 +303,8 @@ export const booking = pgTable(
     contact: bookingContact("contact").notNull(),
     reminder: boolean("reminder").notNull().default(false),
     reminderSentAt: tstz("reminder_sent_at"),
+    /** Set by the Resend bounce webhook; S1 flags it so the stylist can DM the client. */
+    emailBouncedAt: tstz("email_bounced_at"),
     note: text("note"),
     manageToken: text("manage_token").notNull(),
     pendingExpiresAt: tstz("pending_expires_at"),
