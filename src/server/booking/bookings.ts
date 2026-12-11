@@ -1,7 +1,7 @@
 /**
  * Client booking flow on the server: load, book, change, cancel.
  * Specs: stories C-03 to C-08, architecture/data-model.md, availability.md.
- * Writes set gcal_sync = pending; actions then sync the calendar (`server/calendar`). Emails: build step 5.
+ * Writes set gcal_sync = pending; actions then sync the calendar (`server/calendar`) and send emails (`server/email`).
  */
 import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking-rules";
@@ -351,7 +351,7 @@ async function openBooking(deps: BookingDeps, token: string) {
   return view;
 }
 
-/** C-07: move to a new time. Old blocks go and new ones come in one transaction. */
+/** C-07: move to a new time. Old blocks go and new ones come in one transaction. Returns the old start too. */
 export async function rescheduleBooking(
   deps: BookingDeps,
   args: { token: string; startsAt: Date },
@@ -380,7 +380,7 @@ export async function rescheduleBooking(
         })
         .where(eq(s.booking.id, booking.id))
         .returning();
-      return moved;
+      return { ...moved, previousStartsAt: booking.startsAt };
     }),
   );
 }

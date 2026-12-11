@@ -6,10 +6,17 @@ import {
   FakeCalendar,
   GoogleCalendar,
 } from "@/ports/calendar";
+import type { EmailPort } from "@/ports/email";
 import { decryptToken } from "@/server/auth/token-crypto";
+import { getEmail } from "@/server/email/driver";
+import { markNeedsReconnect } from "./reconnect";
 
-/** Google adapter reading tokens from `stylist`. An auth error sets `needs_reconnect`. */
-export function googleCalendar(db: Db, env = process.env): GoogleCalendar {
+/** Google adapter reading tokens from `stylist`. An auth error sets `needs_reconnect` and emails the stylist once. */
+export function googleCalendar(
+  db: Db,
+  email: EmailPort,
+  env = process.env,
+): GoogleCalendar {
   return new GoogleCalendar({
     clientId: env.GOOGLE_CLIENT_ID ?? "",
     clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
@@ -30,11 +37,7 @@ export function googleCalendar(db: Db, env = process.env): GoogleCalendar {
       };
     },
     async onAuthError(id) {
-      // Reconnect email to the stylist: build step 5 (EmailPort).
-      await db
-        .update(s.stylist)
-        .set({ calendarStatus: "needs_reconnect" })
-        .where(eq(s.stylist.id, id));
+      await markNeedsReconnect({ db, email, now: new Date() }, id);
     },
   });
 }
@@ -46,7 +49,8 @@ export function getCalendar(db: Db): CalendarPort {
   if (g.__orbCalendar) return g.__orbCalendar;
   const driver = process.env.CALENDAR_DRIVER ?? "fake";
   if (driver === "fake") g.__orbCalendar = new FakeCalendar();
-  else if (driver === "google") g.__orbCalendar = googleCalendar(db);
+  else if (driver === "google")
+    g.__orbCalendar = googleCalendar(db, getEmail());
   else
     throw new Error(
       `Unknown CALENDAR_DRIVER=${driver}. Use "fake" or "google".`,
