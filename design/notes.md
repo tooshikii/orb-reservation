@@ -39,7 +39,7 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - `booking.cancel_note` (not in the data-model handoff) holds the client's optional cancel reason from C7.
   `cancel_reason` still says who cancelled.
 - Every booking write sets `gcal_sync = pending`; the action then syncs the calendar (step 4).
-- Emails are not sent yet (step 5). C4 and C7 already say "we sent / emailed"; that becomes true in step 5.
+- C4 "Details sent to" and C7 "We've emailed you a copy" are true since step 5 (sent after the response; a failed send is only logged).
 - When Google free/busy fails, C2 shows slots without it rather than failing the page.
 - Sizes not in the tokens, taken from the mockups: day chip weekday 12px, field text 18px, logo 86×32, C1 photo 330px.
 
@@ -70,9 +70,36 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   `gcal_sync = ok` only if the booking is unchanged since the sync read it (`updated_at`), else it stays pending.
 - No calendar connected: writes stay `pending` (outcome `skipped`); busy time is empty.
 - Auth error (`invalid_grant`, or 401 twice) sets `calendar_status = needs_reconnect`; the job skips that stylist
-  until they sign in again. Reconnect email (step 5) and S1 banner (step 6) not built yet.
+  until they sign in again. Reconnect email: step 5 (below). S1 banner (step 6) not built yet.
 - `addReminderEmail` (C4b) does not re-sync, so the event description lacks an email added later.
 - `/api/jobs/calendar-sync`: `Authorization: Bearer {CRON_SECRET}`, no secret = always 401. Every 5 min in
   `vercel.json`; Vercel Hobby runs crons at most daily, so the trial needs Pro or another scheduler.
 - Needs a real-account check once the OAuth client exists: consent screen and scopes, refresh token returned,
   free/busy ignoring the app's transparent events, client-chosen event ids accepted.
+
+## Email and reminders (build step 5)
+
+- `EmailPort` in `src/ports/email/`: `RecordingEmail` (in memory), `SmtpEmail` (nodemailer → Mailpit),
+  `ResendEmail` (plain `fetch`, no SDK; `resend` package removed). `EMAIL_DRIVER` picks; unset = `recording`.
+  Port takes `fromName` beyond the spec minimum (sender is `{Stylist} at ORB` on one `EMAIL_FROM` address).
+- Templates: `src/emails/` (React Email, C5 layout, colours from `design/tokens/tokens.json`). Strings in
+  `messages/en.ts` (`email`). Cut-off and hold hours read `bookingRules`. Plain-text part rendered too.
+- Client gets an email when the client record has an email (returning client who booked by handle included).
+  Kinds: confirmation (+ `.ics`), request sent (approval on), changed (+ `.ics`), cancelled (link to stylist page), reminder.
+- Reminder subject: "Today" / "Tomorrow" / "{Tue 9 Mar}" by Berlin date, so a different `REMINDER_HOURS_BEFORE` stays right.
+- Stylist notice (S-09) to the stylist's sign-in email, sender "ORB+": subject + one line, contact
+  ("no email given" for handle-only), note (new) or reason (cancel), "Open booking" link.
+- Idempotency keys `{bookingId}:{type}:{version}`: version 1, `updated_at` ms for changed, `starts_at` ms for reminder.
+  Resend keeps keys 24 h; SMTP and recording dedupe per process.
+- Sent in Next `after()` like calendar sync. No outbox: if the provider is down at that moment, the email is lost
+  (logged). Only reminders retry (job releases the claim on failure).
+- `/api/jobs/reminders` (15 min, `vercel.json`): confirmed, `reminder`, client email, start within
+  `REMINDER_HOURS_BEFORE`. Claims by setting `reminder_sent_at` before sending. A reschedule clears it,
+  so a moved booking gets a new reminder. A booking made less than 24 h ahead gets its reminder at the next run.
+- C4b "Remind me by email" sets `client.email` + `booking.reminder`; the job picks it up. No confirmation is sent then.
+- Reconnect email: first `invalid_grant` flips `calendar_status` to `needs_reconnect` and emails the stylist; later
+  refusals don't (status already set).
+- Not built: bounce webhook + S1 flag (needs a column and S1, step 6); approved / declined emails and
+  `expire-pending` job (approval path, OQ-01).
+- `.ics` text now escapes `;` (was a no-op replace).
+- CI runs Mailpit as a service (SMTP int test, Playwright).
