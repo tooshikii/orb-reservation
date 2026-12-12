@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Theme from design/tokens/tokens.json. tokens.test.ts keeps them in sync. */
+@theme {
+  --color-*: initial;
+  --color-paper: #f2f2ef;
+  --color-surface: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-muted: #55554f;
+  --color-wall: #dcdcd8;
+
+  --font-display: var(--font-unbounded), "Arial Black", sans-serif;
+  --font-body: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --text-display-xl: 34px;
+  --text-display-l: 28px;
+  --text-display-m: 22px;
+  --text-display-s: 18px;
+  --text-body: 16px;
+  --text-small: 14px;
+  --text-label: 13px;
+
+  /* Sizes (tokens.size) as spacing: h-tap, h-field, h-chip, h-button. */
+  --spacing-tap: 44px;
+  --spacing-slot: 44px;
+  --spacing-field: 52px;
+  --spacing-chip: 60px;
+  --spacing-button: 60px;
+  --spacing-page: 20px;
+
+  --radius-pill: 9999px;
+  --radius-card: 28px;
+  --radius-email: 16px;
+}
+
+/* Inline so `bg-accent` reads `--accent` where it is used, not where :root resolved it. */
+@theme inline {
+  --color-accent: var(--accent);
+}
+
+/* Per-stylist accent: set data-accent on a wrapper. Default ice. */
+:root,
+[data-accent="ice"] {
+  --accent: #8fd6e8;
+}
+[data-accent="acid"] {
+  --accent: #d4ff3a;
+}
+[data-accent="bubble"] {
+  --accent: #ff9ac8;
+}
+[data-accent="tangerine"] {
+  --accent: #ffa24c;
+}
+[data-accent="lilac"] {
+  --accent: #c3a8ff;
+}
+[data-accent="mint"] {
+  --accent: #7fe0b0;
+}
+
+/* 1.5px ink line (tokens.border). */
+@utility line {
+  border: 1.5px solid var(--color-ink);
+}
+@utility line-t {
+  border-top: 1.5px solid var(--color-ink);
+}
+@utility line-b {
+  border-bottom: 1.5px solid var(--color-ink);
+}
+@utility line-dashed {
+  border: 1.5px dashed var(--color-muted);
+}
+
+/* Uppercase label (tokens.label). */
+@utility label {
+  font-size: var(--text-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Tap feedback: 150ms colour change only (tokens.motion). */
+@utility tap {
+  transition:
+    color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+
+@layer base {
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0s;
+    animation: none;
+  }
+}

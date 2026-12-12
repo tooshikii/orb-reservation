@@ -12,4 +12,5 @@ When answered, the item moves to `decisions.md` and the marks are removed.
 | OQ-05 | SVG logo | Use `design/logo/*.png`. | design |
 | OQ-06 | Stylist photos | `wall` colour placeholder blocks. | design |
 | OQ-07 | Services, prices, salon address, stylist Instagram handles | Seed data. | design, stories |
+| OQ-12 | Production domain | Placeholder `orbplus.berlin` in mockups; read the host from config (`APP_URL`). Prefer a short domain: it is printed in full on the C4 ticket. | design C4, architecture |
 | OQ-11 | Privacy notice text and data retention period | Placeholder `/privacy` page; store `privacy_notice_version` and `client.last_booking_at`; no automatic deletion in the trial. | stories, data model |

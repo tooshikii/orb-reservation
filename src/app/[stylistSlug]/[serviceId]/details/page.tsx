@@ -1,0 +1,70 @@
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { Header } from "@/components/ui/header";
+import { Page, Title } from "@/components/ui/page";
+import { SummaryCard } from "@/components/ui/summary-card";
+import { dateIn } from "@/domain/time";
+import { dayTime, price } from "@/lib/format";
+import { one, qs } from "@/lib/links";
+import { t } from "@/messages/en";
+import { getStylistService } from "@/server/booking/bookings";
+import { instagramHandle } from "@/server/booking/schemas";
+import { getDeps } from "@/server/deps";
+import { DetailsForm } from "./details-form";
+
+/** C3 details. `?t=` is the chosen start (UTC ISO); `?ig=` pre-fills the handle. */
+export default function DetailsRoute(
+  props: PageProps<"/[stylistSlug]/[serviceId]/details">,
+) {
+  return (
+    <Suspense>
+      <DetailsPage {...props} />
+    </Suspense>
+  );
+}
+
+async function DetailsPage({
+  params,
+  searchParams,
+}: PageProps<"/[stylistSlug]/[serviceId]/details">) {
+  const { stylistSlug, serviceId } = await params;
+  const sp = await searchParams;
+  const found = await getStylistService(
+    await getDeps(),
+    stylistSlug,
+    serviceId,
+  );
+  if (!found) notFound();
+  const { stylist, service } = found;
+  const ig = one(sp.ig);
+  const startsAt = new Date(one(sp.t) ?? "");
+  const timePath = `/${stylistSlug}/${serviceId}/time`;
+  if (Number.isNaN(startsAt.getTime())) redirect(`${timePath}${qs({ ig })}`);
+  const handle = ig ? instagramHandle.safeParse(ig) : null;
+
+  return (
+    <Page accent={stylist.accent}>
+      <Header
+        back={`${timePath}${qs({ ig, d: dateIn(startsAt) })}`}
+        right={t.details.step}
+      />
+      <Title>{t.details.title}</Title>
+      <SummaryCard>
+        <b>
+          {service.name} with {t.stylist.title(stylist.displayName)}
+        </b>
+        <span className="text-small">
+          {dayTime(startsAt)} · {price(service.priceCents, service.priceFrom)}
+        </span>
+      </SummaryCard>
+      <DetailsForm
+        slug={stylist.slug}
+        serviceId={service.id}
+        startsAt={startsAt.toISOString()}
+        stylistName={stylist.displayName}
+        prefilledHandle={handle?.success ? handle.data : undefined}
+        ig={ig}
+      />
+    </Page>
+  );
+}
