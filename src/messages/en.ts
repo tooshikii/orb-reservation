@@ -246,6 +246,13 @@ export const en = {
       signIn: "Sign in again",
       footer: "We send this once, when Google refuses access.",
     },
+    invite: {
+      subject: "Your invite to ORB+ bookings",
+      headline: (name: string) => `Hi ${name}, you're invited to ORB+.`,
+      body: "Sign in with the Google account for this email. Signing in also connects your Google Calendar. Add a service and your working hours, and your booking page goes live.",
+      signIn: "Sign in with Google",
+      footer: "You get this because the salon admin invited you.",
+    },
   },
   privacy: {
     title: "What we keep",

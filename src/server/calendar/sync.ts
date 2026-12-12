@@ -5,6 +5,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
+import { appUrl } from "@/lib/app-url";
+import { managePath } from "@/lib/links";
 import {
   type CalendarBooking,
   CalendarNotConnectedError,
@@ -24,7 +26,7 @@ async function load(db: Db, bookingId: string) {
   return r;
 }
 
-/** Event fields: `{service} · {client}`, note and contact in the description. */
+/** Event fields: `{service} · {client}`; note, contact and manage link in the description. */
 export function toCalendarBooking(
   b: typeof s.booking.$inferSelect,
   c: typeof s.client.$inferSelect,
@@ -33,6 +35,7 @@ export function toCalendarBooking(
     b.note && `Note: ${b.note}`,
     c.instagramHandle && `Instagram: @${c.instagramHandle}`,
     c.email && `Email: ${c.email}`,
+    `Booking: ${appUrl()}${managePath(b.manageToken)}`,
   ]
     .filter(Boolean)
     .join("\n");

@@ -1,4 +1,4 @@
-/** Stylist emails: booking notice (S-09, one line per event) and calendar reconnect. */
+/** Stylist emails: booking notice (S-09, one line per event), calendar reconnect, invite (A1). */
 import { Text } from "@react-email/components";
 import { t } from "@/messages/en";
 import { Layout, PrimaryButton, Space, text } from "./layout";
@@ -40,6 +40,26 @@ export function ReconnectEmail(p: {
     <Layout
       preview={r.subject}
       headline={r.headline(p.stylistName)}
+      appUrl={p.appUrl}
+      footer={r.footer}
+    >
+      <Text style={text}>{r.body}</Text>
+      <Space />
+      <PrimaryButton href={p.signInUrl}>{r.signIn}</PrimaryButton>
+    </Layout>
+  );
+}
+
+export function InviteEmail(p: {
+  appUrl: string;
+  name: string;
+  signInUrl: string;
+}) {
+  const r = t.email.invite;
+  return (
+    <Layout
+      preview={r.subject}
+      headline={r.headline(p.name)}
       appUrl={p.appUrl}
       footer={r.footer}
     >
