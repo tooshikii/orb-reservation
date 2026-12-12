@@ -29,7 +29,7 @@ import {
 } from "./schemas";
 
 export type BookingDeps = { db: Db; calendar: CalendarPort; now: Date };
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /** Bumped whenever the /privacy text changes. OPEN OQ-11. */
 export const PRIVACY_NOTICE_VERSION = "2026-12-placeholder";
@@ -38,7 +38,7 @@ const HOUR = 3_600_000;
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
-async function getSalon(db: Db | Tx) {
+export async function getSalon(db: Db | Tx) {
   const [salon] = await db.select().from(s.salon).limit(1);
   return (
     salon ?? {
@@ -177,7 +177,7 @@ export function bookableUntil(now: Date): IsoDate {
   );
 }
 
-async function assertOffered(
+export async function assertOffered(
   deps: BookingDeps,
   q: Omit<DayQuery, "from" | "to">,
   startsAt: Date,
@@ -220,7 +220,7 @@ export async function getBookingByToken(
 // ── Writes ───────────────────────────────────────────────────────────────
 
 /** Finds a returning client by email or handle, or creates one. Fills in missing contact details. */
-async function upsertClient(
+export async function upsertClient(
   tx: Tx,
   d: { name: string; email?: string; instagramHandle?: string },
   at: Date,
@@ -254,7 +254,7 @@ async function upsertClient(
   return created;
 }
 
-async function insertBlocks(
+export async function insertBlocks(
   tx: Tx,
   booking: { id: string; stylistId: string },
   parts: Interval[],
@@ -269,7 +269,7 @@ async function insertBlocks(
 }
 
 /** Runs a write; turns a lost race on the overlap constraint into `slot_taken`. */
-async function guardRace<T>(write: () => Promise<T>): Promise<T> {
+export async function guardRace<T>(write: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await write();
