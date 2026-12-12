@@ -15,9 +15,7 @@ test("stylist signs in with the test login and lands on /me", async ({
   expect(res.status()).toBe(204);
 
   await page.goto("/me");
-  await expect(
-    page.getByRole("heading", { name: "Signed in as sei@orb.test" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Hi +SEI" })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in/);
 });

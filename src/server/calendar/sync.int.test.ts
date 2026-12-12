@@ -76,6 +76,8 @@ describe("syncBooking", () => {
     });
     expect(ev?.description).toContain("Fringe too");
     expect(ev?.description).toContain("@lena.m");
+    // The stylist opens the booking from their calendar (S-08).
+    expect(ev?.description).toContain(`/b/${b.manageToken.slice(0, 5)}-`);
   });
 
   it("moves the event on reschedule (key test 9)", async () => {

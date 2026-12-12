@@ -68,7 +68,10 @@ export async function sendBookingEmails(
   const ctx = emailCtx(now);
   const [client, stylist] = await Promise.all([
     trySend(email, clientEmail(view, clientKindFor(view, change), ctx)),
-    trySend(email, stylistNotice(view, change, ctx)),
+    trySend(
+      email,
+      change.by === "stylist" ? null : stylistNotice(view, change, ctx),
+    ),
   ]);
   return { client, stylist };
 }

@@ -18,6 +18,7 @@ import { t } from "@/messages/en";
 import { getBookingByToken } from "@/server/booking/bookings";
 import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
+import { currentStylist } from "@/server/stylist/access";
 import { ReminderForm } from "./reminder-form";
 import { type Contact, Ticket } from "./ticket";
 
@@ -155,10 +156,24 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
     );
   }
 
+  // S-08: the booking's own stylist, signed in, may move or cancel it at any time.
+  const own = (await currentStylist())?.id === booking.stylistId;
+
   return (
     <Page accent={stylist.accent}>
       {toast && <Toast message={toast} />}
       <Header right={t.myBooking.label} />
+      {own && (
+        <div className="flex flex-col rounded-email line-dashed px-4 py-2">
+          <span className="text-small">{t.me.booking.asStylist}</span>
+          <Link
+            href={`/me${managePath(booking.manageToken)}`}
+            className="flex min-h-tap items-center font-bold"
+          >
+            {t.me.booking.openAsStylist}
+          </Link>
+        </div>
+      )}
       <SummaryCard>
         <b>{what}</b>
         <span className="text-small">{when}</span>

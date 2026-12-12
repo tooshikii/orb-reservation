@@ -129,6 +129,14 @@ describe("sendBookingEmails", () => {
     expect(cancelNote.text).toContain("Reason: Sick");
   });
 
+  it("a change by the stylist emails only the client", async () => {
+    const b = await book(byEmail);
+    await cancelBooking(deps, { token: b.manageToken });
+    expect(
+      await sendBookingEmails(deps, b.id, { type: "cancelled", by: "stylist" }),
+    ).toEqual({ client: "sent", stylist: "none" });
+  });
+
   it("approval on: client gets request sent", async () => {
     await db.update(s.salon).set({ bookingApproval: true });
     const b = await book(byEmail);

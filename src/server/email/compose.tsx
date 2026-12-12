@@ -6,7 +6,11 @@ import { bookingRules } from "@/config/booking-rules";
 import type * as s from "@/db/schema";
 import { addDays, dateIn } from "@/domain/time";
 import { BookingEmail, type BookingEmailKind } from "@/emails/booking-email";
-import { ReconnectEmail, StylistNotice } from "@/emails/stylist-emails";
+import {
+  InviteEmail,
+  ReconnectEmail,
+  StylistNotice,
+} from "@/emails/stylist-emails";
 import { appUrl } from "@/lib/app-url";
 import { bookingEvent } from "@/lib/booking-event";
 import { icsEvent } from "@/lib/calendar-links";
@@ -26,10 +30,14 @@ export type BookingView = {
 };
 
 /** What happened to a booking. `changed` carries the old start for the stylist's line. */
-export type BookingChange =
+export type BookingChange = (
   | { type: "booked" }
   | { type: "changed"; previousStartsAt: Date }
-  | { type: "cancelled" };
+  | { type: "cancelled" }
+) & {
+  /** `stylist`: the stylist made the change (S6, S-08), so they get no notice. */
+  by?: "client" | "stylist";
+};
 
 /** A change as emails see it: a booked pending booking is a request. */
 type ChangeKind = "booked" | "requested" | "changed" | "cancelled";
@@ -223,6 +231,26 @@ export function reconnectEmail(
       <ReconnectEmail
         appUrl={appUrl}
         stylistName={stylist.displayName}
+        signInUrl={`${appUrl}/sign-in`}
+      />
+    ),
+  };
+}
+
+/** A1 invite: one per address (the key never changes, so a second invite isn't resent). */
+export function inviteEmail(
+  to: { name: string; email: string },
+  { appUrl }: EmailCtx,
+): EmailMessage {
+  return {
+    to: to.email,
+    fromName: t.salon.name,
+    subject: copy.invite.subject,
+    idempotencyKey: `invite:${to.email}`,
+    react: (
+      <InviteEmail
+        appUrl={appUrl}
+        name={firstName(to.name)}
         signInUrl={`${appUrl}/sign-in`}
       />
     ),

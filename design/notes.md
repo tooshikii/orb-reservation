@@ -140,3 +140,50 @@ workflow needs them) GitHub environments; never in code, notes or commits.
    Fix idea: skip reminder if booked inside the window.
 5. **Hard-coded "24 h" in UI copy.** `details.cutoffNote`, `errors.past_cutoff`, `myBooking.tooLate`,
    `booked.confirmsWithin` in `messages/en.ts` should read `bookingRules`.
+
+## Stylist screens and admin (build step 6)
+
+Routes: `/me` S1, `/me/services` S2, `/me/services/new|{id}` S3, `/me/hours` S4, `/me/time-off` S5, `/me/add` S6,
+`/me/b/{code}` stylist view of one booking (S-08), `/admin` A1.
+
+- Access: `server/stylist/access.ts`. Pages and actions read the stylist from the session, never an id from the
+  form; every query takes `stylistId`. Non-admin on `/admin` → `/me`; admin without a stylist row on `/me` → `/admin`.
+- `getSession` reads `headers()` before touching the DB, so pages stay dynamic and the build needs no DB.
+- Live/draft (S-01): re-checked on every service or hours save (`refreshStatus`). Live = at least one visible
+  service and one hours row. Hiding all services or clearing hours takes the page back to draft.
+- S1: calendar `none` shows "Connect", `needs_reconnect` an ink banner; both re-run Google sign-in.
+  Bounced flags: upcoming, not-cancelled bookings with `email_bounced_at`, with DM + open links.
+- Accent fix: `--color-accent` moved to `@theme inline`. Before, `bg-accent` resolved at `:root`, so every
+  page showed ice whatever `data-accent` said (client pages too).
+- S2 order: ↑/↓ buttons swap neighbours and renumber `sort_order` 1…n. No delete (hide instead; bookings keep FKs).
+- S3: price typed in euros ("12,50" ok). Break bar widths come from the minutes (inline `flex-grow`, data not style).
+- S4: every-other-week anchor = Monday of this or next week, picked by a switch shown only when a range uses it.
+  The page pre-selects the switch from the saved anchor, so re-saving keeps the rhythm. All ranges share one anchor.
+  Ranges on one day may not overlap. After save, upcoming bookings with any block outside working time are listed
+  (`outsideWorkingTime`, pure). Nothing moves.
+- S5: "I'm off" = whole days (midnight to midnight after the last day) or a from/to date+time range;
+  "Extra hours" = one day with times. "Off" lists bookings overlapping it after adding; extra never warns.
+  Move / cancel link to `/me/b/{code}`; keep = do nothing.
+- S6: name + Instagram or email (at least one). Free start chips load through `slotsAction` when service or day
+  changes. Squeeze-in = any day + time; only the DB overlap guard applies (no notice, hours, horizon or Google busy).
+  Always `confirmed` (approval never applies), `source = stylist`, `reminder` off.
+  "Email {client} a confirmation" (shown with an email, ticked by default) sets `contact = email`; else `instagram`,
+  so the client gets no booking emails. Default day = today (often no free time because of the 12 h notice).
+- S-08: stylist moves (picker as S6, own blocks count as free, squeeze allowed) or cancels (`cancel_reason = stylist`)
+  with no cut-off. Reached from `/b/{code}` (owner signed in sees "Move or cancel as stylist ›"), from S4/S5 warnings,
+  S1 bounce flags, and the Google event description, which now ends with `Booking: {APP_URL}/b/{code}`.
+- Emails for stylist changes: `BookingChange.by = "stylist"` sends the client email as usual and skips the stylist
+  notice (they did it themselves).
+- A1 invite: name, Google email, page name (slug), optional Instagram. Creates `user` (role stylist,
+  `email_verified = true`: the admin vouches, Google proves it at sign-in) + draft `stylist`. Inviting the admin's
+  own email adds a stylist row to the admin. Slug: lower-case letters, digits, `-`; not a route name
+  (`RESERVED_SLUGS`). Sends an invite email (sender "ORB+", key `invite:{email}`, so it goes once per address).
+- A1 closed days: date list with add/remove, kept sorted and unique in SQL. Rules shown from `bookingRules`.
+- A1 approval switch (OQ-01) is built, but the approval path is not: no S1 Accept/Decline, no approved/declined
+  emails, no `expire-pending` job. Turning it on makes online bookings `pending` with nobody to accept them.
+  Keep it off until that is built (open issue 1 below).
+- Not built (no spec screen): editing display name, Instagram handle or photo (OQ-06); deleting stylists.
+- E2E: Next 16 keeps the previous route mounted but hidden, so strict locators can match twice; tests use
+  `filter({ visible: true })` or exact labels after client navigation.
+- Local runs in a worktree need a `.env.local` (gitignored): test DB, `CALENDAR_DRIVER=fake`, `EMAIL_DRIVER=smtp`,
+  `E2E_LOGIN=1`.

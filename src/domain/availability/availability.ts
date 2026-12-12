@@ -159,12 +159,30 @@ function grid(range: Interval, durationMin: number, stepMin: number): Date[] {
   return out;
 }
 
+/** What makes up working time. */
+export type Schedule = Pick<
+  AvailabilityInput,
+  "workingHours" | "timeOff" | "closedDates"
+>;
+
+/**
+ * S4/S5: ids of bookings with a block outside working time
+ * (after an hours or time-off change). Never moves anything.
+ */
+export function outsideWorkingTime(
+  schedule: Schedule,
+  bookings: { id: string; blocks: Interval[] }[],
+  tz: string = bookingRules.TIMEZONE,
+): string[] {
+  const inside = (b: Interval) =>
+    workingRanges(dateIn(b.start, tz), schedule, tz).some(
+      (r) => r.start <= b.start && b.end <= r.end,
+    );
+  return bookings.filter((x) => !x.blocks.every(inside)).map((x) => x.id);
+}
+
 /** Working time on one Berlin date: weekly hours (+ every-other-week), + extra, − off, − closed. */
-function workingRanges(
-  date: IsoDate,
-  input: AvailabilityInput,
-  tz: string,
-): Interval[] {
+function workingRanges(date: IsoDate, input: Schedule, tz: string): Interval[] {
   if (input.closedDates.includes(date)) return [];
   const day = {
     start: wallToUtc(date, "00:00", tz),
