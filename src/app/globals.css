@@ -8,7 +8,6 @@
   --color-ink: #0a0a0a;
   --color-muted: #55554f;
   --color-wall: #dcdcd8;
-  --color-accent: var(--accent);
 
   --font-display: var(--font-unbounded), "Arial Black", sans-serif;
   --font-body: var(--font-jetbrains-mono), ui-monospace, monospace;
@@ -32,6 +31,11 @@
   --radius-pill: 9999px;
   --radius-card: 28px;
   --radius-email: 16px;
+}
+
+/* Inline so `bg-accent` reads `--accent` where it is used, not where :root resolved it. */
+@theme inline {
+  --color-accent: var(--accent);
 }
 
 /* Per-stylist accent: set data-accent on a wrapper. Default ice. */
