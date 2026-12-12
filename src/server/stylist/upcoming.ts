@@ -7,7 +7,7 @@ export type UpcomingBooking = Awaited<
   ReturnType<typeof upcomingBookings>
 >[number];
 
-/** Not-cancelled bookings that end after `now` (optionally overlapping `within`), with their blocks. */
+/** Not-cancelled bookings that end after `now`, with their blocks. With `within`, only those whose busy blocks overlap it. */
 export async function upcomingBookings(
   db: Db,
   stylistId: string,
@@ -47,8 +47,14 @@ export async function upcomingBookings(
         rows.map((r) => r.id),
       ),
     );
-  return rows.map((r) => ({
-    ...r,
-    blocks: blocks.filter((b) => b.bookingId === r.id).map((b) => b.during),
-  }));
+  return rows
+    .map((r) => ({
+      ...r,
+      blocks: blocks.filter((b) => b.bookingId === r.id).map((b) => b.during),
+    }))
+    .filter(
+      (r) =>
+        !within ||
+        r.blocks.some((b) => b.start < within.end && b.end > within.start),
+    );
 }
