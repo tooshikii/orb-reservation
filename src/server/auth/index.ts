@@ -12,5 +12,7 @@ export function getAuth(): Auth {
 
 /** Current session from request cookies, or null. */
 export async function getSession() {
-  return getAuth().api.getSession({ headers: await headers() });
+  // Read the request first: it marks the page dynamic before any DB access.
+  const h = await headers();
+  return getAuth().api.getSession({ headers: h });
 }
