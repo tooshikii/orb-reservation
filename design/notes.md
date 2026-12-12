@@ -111,3 +111,13 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - Not built: approved / declined emails and `expire-pending` job (approval path, OQ-01).
 - `.ics` text now escapes `;` (was a no-op replace).
 - CI runs Mailpit as a service (SMTP int test, Playwright).
+
+### Open issues (step 5 review, do later)
+
+1. **Approval emails.** Approved / declined emails and `/api/jobs/expire-pending` not built (OQ-01 approval path).
+2. **No email retry.** Booking emails sent once in `after()`; provider down = email lost (logged). Needs an outbox (X-01).
+3. **Reminder subject.** Ours: "Today" / "Tomorrow" / "{date}". Spec says "Tomorrow:". Ask spec owner.
+4. **Reminder right after booking.** Booking made < 24 h ahead gets reminder at next run, minutes after confirmation.
+   Fix idea: skip reminder if booked inside the window.
+5. **Hard-coded "24 h" in UI copy.** `details.cutoffNote`, `errors.past_cutoff`, `myBooking.tooLate`,
+   `booked.confirmsWithin` in `messages/en.ts` should read `bookingRules`.
