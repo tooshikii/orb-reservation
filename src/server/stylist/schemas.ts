@@ -31,7 +31,11 @@ export const serviceSchema = z
     description: z.string().trim().max(500, "description").default(""),
     price: euros,
     priceFrom: bool,
-    durationMin: minutes.min(5, "duration").max(600, "duration"),
+    durationMin: z.coerce
+      .number({ error: "duration" })
+      .int("duration")
+      .min(5, "duration")
+      .max(600, "duration"),
     hasGap: bool,
     gapStartMin: z.unknown().optional(),
     gapLengthMin: z.unknown().optional(),
