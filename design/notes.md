@@ -76,3 +76,22 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   `vercel.json`; Vercel Hobby runs crons at most daily, so the trial needs Pro or another scheduler.
 - Needs a real-account check once the OAuth client exists: consent screen and scopes, refresh token returned,
   free/busy ignoring the app's transparent events, client-chosen event ids accepted.
+
+## Real Google setup (2026-12-11)
+
+Setup for checking step 4 against a real Google account. Secrets live only in `.env.local`, Vercel and (if a
+workflow needs them) GitHub environments; never in code, notes or commits.
+
+- 1a Google publishing status: DECIDED External + "In production", unverified, for the trial. Users click past
+  the "unverified app" warning once; lifetime cap 100 new users. Testing status would expire refresh tokens after 7 days.
+  Verification is needed before full launch (M5).
+- 1b Scheduler for `/api/jobs/calendar-sync`: DECIDED Vercel Pro; `vercel.json` stays every 5 minutes.
+  Hobby allows only daily crons and is for non-commercial use.
+- 1c Real emails: seed override `SEED_ADMIN_EMAIL` / `SEED_STYLIST_EMAIL`, read only by `pnpm db:seed`;
+  tests keep `*.test`. Real addresses only in `.env.local` / host env, never committed.
+- Google Cloud: one project, two Web OAuth clients: `orb-local` (redirect `http://localhost:3000/api/auth/callback/google`)
+  and `orb-production` (production URL, `*.vercel.app` until OQ-12). Scopes: openid, userinfo.email,
+  userinfo.profile, calendar.events, calendar.freebusy.
+- Previews: no real Google (redirect URIs can't be wildcards). Previews run `CALENDAR_DRIVER=fake` + test login.
+- Secrets: fresh value per environment. `TOKEN_ENCRYPTION_KEY` rotation makes stored refresh tokens unreadable
+  (stylists reconnect). `CRON_SECRET` is hex so it is header-safe.
