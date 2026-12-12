@@ -87,8 +87,8 @@ export async function createStylistBooking(
           endsAt: parts[parts.length - 1].end,
           status: "confirmed",
           source: "stylist",
-          // `email` means the client gets booking emails: only when the stylist ticks it.
-          contact: input.sendConfirmation ? "email" : "instagram",
+          // Any email on file gets later booking emails; the tick only sends the confirmation.
+          contact: input.email ? "email" : "instagram",
           reminder: false,
           manageToken: newManageCode(),
           gcalSync: "pending",

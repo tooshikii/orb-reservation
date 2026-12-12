@@ -83,7 +83,16 @@ describe("createStylistBooking (S6)", () => {
     );
   });
 
-  it("emails the client only when asked and an email is given", async () => {
+  it("an email without the tick still gets later booking emails", async () => {
+    const b = await createStylistBooking(
+      deps,
+      seiId,
+      dm({ email: "lena@example.com", sendConfirmation: false }),
+    );
+    expect(b.contact).toBe("email");
+  });
+
+  it("an email with the tick is an email contact", async () => {
     const b = await createStylistBooking(
       deps,
       seiId,

@@ -37,6 +37,11 @@ async function StylistBooking({
   const c = t.me.booking;
   const path = `/me${managePath(b.manageToken)}`;
   const done = one(sp.done);
+  const errorKey = one(sp.error);
+  const error =
+    errorKey && errorKey in t.errors
+      ? t.errors[errorKey as keyof typeof t.errors]
+      : null;
   const when = dayTime(b.startsAt);
   const contact = [
     client.instagramHandle && `@${client.instagramHandle}`,
@@ -68,6 +73,7 @@ async function StylistBooking({
     <StaffPage back="/me" accent={stylist.accent}>
       {done === "moved" && <Toast message={c.moved} />}
       <Title>{c.title}</Title>
+      {error && <p className="m-0 text-small">! {error}</p>}
       <SummaryCard>
         <b>{b.serviceName}</b>
         <span className="text-small">

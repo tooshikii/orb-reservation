@@ -263,7 +263,8 @@ export async function addBookingAction(
     const booking = await createStylistBooking(deps, stylist.id, parsed.data);
     code = booking.manageToken;
     syncCalendarLater(deps, booking.id);
-    emailLater(deps, booking.id, { type: "booked", by: "stylist" });
+    if (parsed.data.sendConfirmation)
+      emailLater(deps, booking.id, { type: "booked", by: "stylist" });
   } catch (err) {
     if (err instanceof BookingError)
       return { errors: { startsAt: t.errors[err.code] }, values: raw };
@@ -307,6 +308,7 @@ export async function moveBookingAction(
 export async function cancelBookingAction(f: FormData) {
   const { stylist } = await requireStylist();
   const code = str(f, "code") ?? "";
+  const path = `/me${managePath(code)}`;
   try {
     const deps = await getDeps();
     const cancelled = await cancelBookingAsStylist(
@@ -318,6 +320,7 @@ export async function cancelBookingAction(f: FormData) {
     emailLater(deps, cancelled.id, { type: "cancelled", by: "stylist" });
   } catch (err) {
     if (!(err instanceof BookingError)) throw err;
+    redirect(`${path}?error=${err.code}`);
   }
-  redirect(`/me${managePath(code)}?done=cancelled`);
+  redirect(`${path}?done=cancelled`);
 }
