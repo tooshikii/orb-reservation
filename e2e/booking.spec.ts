@@ -1,12 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-
-/** First Tue–Sat at least `minDays` ahead (Berlin), as YYYY-MM-DD. Avoids the 24 h cut-off. */
-function workingDayAhead(minDays: number): string {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + minDays);
-  while ([0, 1].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
+import { workingDayAhead } from "./dates";
 
 async function pickSlot(page: Page, index: number) {
   const slots = page

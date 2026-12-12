@@ -6,7 +6,7 @@ const event = {
   title: "Cut with Sei",
   start: new Date("2027-03-09T09:00:00Z"),
   end: new Date("2027-03-09T10:00:00Z"),
-  location: "Musterstraße 1, 10999 Berlin",
+  location: "Musterstraße 1, 10999 Berlin; 2nd floor",
   description: "Change or cancel: https://orb.test/b/abc",
   now: new Date("2027-03-01T08:00:00Z"),
 };
@@ -26,7 +26,9 @@ describe("icsEvent", () => {
   it("writes one VEVENT with escaped text and CRLF lines", () => {
     const ics = icsEvent(event);
     expect(ics.split("\r\n")).toContain("DTSTART:20270309T090000Z");
-    expect(ics).toContain("LOCATION:Musterstraße 1\\, 10999 Berlin");
+    expect(ics).toContain(
+      "LOCATION:Musterstraße 1\\, 10999 Berlin\\; 2nd floor",
+    );
     expect(ics).toContain("UID:b1@orb");
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
   });

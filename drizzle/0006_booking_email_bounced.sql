@@ -1,0 +1,1 @@
+ALTER TABLE "booking" ADD COLUMN "email_bounced_at" timestamp with time zone;

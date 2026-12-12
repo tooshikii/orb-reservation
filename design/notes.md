@@ -39,7 +39,7 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 - `booking.cancel_note` (not in the data-model handoff) holds the client's optional cancel reason from C7.
   `cancel_reason` still says who cancelled.
 - Every booking write sets `gcal_sync = pending`; the action then syncs the calendar (step 4).
-- Emails are not sent yet (step 5). C4 and C7 already say "we sent / emailed"; that becomes true in step 5.
+- C4 "Details sent to" and C7 "We've emailed you a copy" are true since step 5 (sent after the response; a failed send is only logged).
 - When Google free/busy fails, C2 shows slots without it rather than failing the page.
 - Sizes not in the tokens, taken from the mockups: day chip weekday 12px, field text 18px, logo 86×32, C1 photo 330px.
 
@@ -70,7 +70,7 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   `gcal_sync = ok` only if the booking is unchanged since the sync read it (`updated_at`), else it stays pending.
 - No calendar connected: writes stay `pending` (outcome `skipped`); busy time is empty.
 - Auth error (`invalid_grant`, or 401 twice) sets `calendar_status = needs_reconnect`; the job skips that stylist
-  until they sign in again. Reconnect email (step 5) and S1 banner (step 6) not built yet.
+  until they sign in again. Reconnect email: step 5 (below). S1 banner (step 6) not built yet.
 - `addReminderEmail` (C4b) does not re-sync, so the event description lacks an email added later.
 - `/api/jobs/calendar-sync`: `Authorization: Bearer {CRON_SECRET}`, no secret = always 401. Every 5 min in
   `vercel.json`; Vercel Hobby runs crons at most daily, so the trial needs Pro or another scheduler.
@@ -95,3 +95,48 @@ workflow needs them) GitHub environments; never in code, notes or commits.
 - Previews: no real Google (redirect URIs can't be wildcards). Previews run `CALENDAR_DRIVER=fake` + test login.
 - Secrets: fresh value per environment. `TOKEN_ENCRYPTION_KEY` rotation makes stored refresh tokens unreadable
   (stylists reconnect). `CRON_SECRET` is hex so it is header-safe.
+
+## Email and reminders (build step 5)
+
+- `EmailPort` in `src/ports/email/`: `RecordingEmail` (in memory), `SmtpEmail` (nodemailer → Mailpit),
+  `ResendEmail` (plain `fetch`, no SDK; `resend` package removed). `EMAIL_DRIVER` picks; unset = `recording`.
+  Port takes `fromName` beyond the spec minimum (sender is `{Stylist} at ORB` on one `EMAIL_FROM` address).
+- Templates: `src/emails/` (React Email, C5 layout). Every style value is a token (`sp()` throws off the space scale).
+  Where the C5 mockup differs, tokens win: headline display-l 28 (mockup 26), card radius `card` 28 (mockup 20),
+  pills `radius.pill`, line heights 1.5 / 1.05. Not tokens: card max width 480 and logo 120×58 (layout, from the mockup). Strings in
+  `messages/en.ts` (`email`). Cut-off and hold hours read `bookingRules`. Plain-text part rendered too.
+- `booking.contact` (`instagram|email`, not in the data-model handoff) keeps the C3 choice per booking. Client emails
+  (confirmation, changed, cancelled) go only when it is `email`: a returning client who books by handle gets none,
+  even if their record holds an email (testing.md #6). Migration backfills old rows: `email` only if the client has no handle.
+  Kinds: confirmation (+ `.ics`), request sent (approval on), changed (+ `.ics`), cancelled (link to stylist page), reminder.
+- Reminder subject: "Today" / "Tomorrow" / "{Tue 9 Mar}" by Berlin date, so a different `REMINDER_HOURS_BEFORE` stays right.
+- Every email, stylist ones too, has sender name `{Stylist} at ORB` (integrations.md). Stylist notice (S-09) to the stylist's sign-in email: subject + one line, contact
+  ("no email given" for handle-only), note (new) or reason (cancel), "Open booking" link.
+- Idempotency keys `{bookingId}:{type}:{version}`: version 1, `updated_at` ms for changed, `starts_at` ms for reminder.
+  Resend keeps keys 24 h; SMTP and recording dedupe per process.
+- Sent in Next `after()` like calendar sync. No outbox: if the provider is down at that moment, the email is lost
+  (logged). Only reminders retry (job releases the claim on failure).
+- `/api/jobs/reminders` (15 min, `vercel.json`): confirmed, `reminder`, client email, start within
+  `REMINDER_HOURS_BEFORE`. Claims by setting `reminder_sent_at` before sending. A reschedule clears it,
+  so a moved booking gets a new reminder. A booking made less than 24 h ahead gets its reminder at the next run.
+- C4b "Remind me by email" sets `client.email` + `booking.reminder`; the job picks it up (the one client email a
+  handle booking gets). No confirmation is sent then. C7 "We've emailed you a copy" shows only for `contact = email`.
+- Reconnect email: first `invalid_grant` flips `calendar_status` to `needs_reconnect` and emails the stylist; later
+  refusals don't (status already set).
+- Bounces: `POST /api/webhooks/resend` (Svix signature with `RESEND_WEBHOOK_SECRET`, 5 min tolerance, no secret = 401).
+  `email.bounced` sets `booking.email_bounced_at` (not in the data-model handoff) on the client's upcoming,
+  not-cancelled bookings, matched by address. Other events are ignored. S1 shows the flag in step 6.
+  Webhook URL must be registered in the Resend dashboard per environment.
+- Not built: approved / declined emails and `expire-pending` job (approval path, OQ-01).
+- `.ics` text now escapes `;` (was a no-op replace).
+- CI runs Mailpit as a service (SMTP int test, Playwright).
+
+### Open issues (step 5 review, do later)
+
+1. **Approval emails.** Approved / declined emails and `/api/jobs/expire-pending` not built (OQ-01 approval path).
+2. **No email retry.** Booking emails sent once in `after()`; provider down = email lost (logged). Needs an outbox (X-01).
+3. **Reminder subject.** Ours: "Today" / "Tomorrow" / "{date}". Spec says "Tomorrow:". Ask spec owner.
+4. **Reminder right after booking.** Booking made < 24 h ahead gets reminder at next run, minutes after confirmation.
+   Fix idea: skip reminder if booked inside the window.
+5. **Hard-coded "24 h" in UI copy.** `details.cutoffNote`, `errors.past_cutoff`, `myBooking.tooLate`,
+   `booked.confirmsWithin` in `messages/en.ts` should read `bookingRules`.

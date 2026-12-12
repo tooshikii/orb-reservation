@@ -8,6 +8,8 @@ import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
+import { appUrl } from "@/lib/app-url";
+import { bookingEvent } from "@/lib/booking-event";
 import { googleCalendarUrl } from "@/lib/calendar-links";
 import { dayTime, price, time } from "@/lib/format";
 import { isInAppBrowser } from "@/lib/in-app-browser";
@@ -16,7 +18,6 @@ import { t } from "@/messages/en";
 import { getBookingByToken } from "@/server/booking/bookings";
 import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
-import { appUrl, bookingEvent } from "./booking-event";
 import { ReminderForm } from "./reminder-form";
 import { type Contact, Ticket } from "./ticket";
 
@@ -49,7 +50,9 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
       <Page accent={stylist.accent}>
         <Header right={t.myBooking.label} />
         <Title size="xl">{t.myBooking.cancelledTitle}</Title>
-        {client.email && <p className="m-0">{t.myBooking.cancelledEmailed}</p>}
+        {booking.contact === "email" && client.email && (
+          <p className="m-0">{t.myBooking.cancelledEmailed}</p>
+        )}
         <PrimaryLink href={`/${stylist.slug}`}>
           {t.myBooking.bookAnother}
         </PrimaryLink>

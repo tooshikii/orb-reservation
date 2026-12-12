@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3210);
+/** Test-only Svix-style secret for `/api/webhooks/resend`. */
+export const E2E_WEBHOOK_SECRET = "whsec_ZTJlLW9ubHktd2ViaG9vay1zZWNyZXQ=";
 
 /** Browser smoke tests at 390px. Local DB is reset and seeded before the run (testing.md). */
 export default defineConfig({
@@ -28,6 +30,7 @@ export default defineConfig({
       APP_URL: `http://localhost:${PORT}`,
       E2E_LOGIN: "1",
       CRON_SECRET: "e2e-cron-secret",
+      RESEND_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
       AUTH_SECRET: "e2e-only-secret-not-for-production-use",
       TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     },

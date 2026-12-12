@@ -1,8 +1,7 @@
 import type { CalendarEvent } from "@/lib/calendar-links";
 import { managePath } from "@/lib/links";
 import { t } from "@/messages/en";
-
-export const appUrl = () => process.env.APP_URL ?? "http://localhost:3000";
+import { appUrl } from "./app-url";
 
 type View = {
   booking: {

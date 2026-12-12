@@ -17,6 +17,7 @@ import { checkManageCode } from "@/server/booking/manage-guard";
 import { detailsSchema } from "@/server/booking/schemas";
 import { syncCalendarLater } from "@/server/calendar/after";
 import { getDeps } from "@/server/deps";
+import { emailLater } from "@/server/email/after";
 
 export type FormValues = {
   name?: string;
@@ -88,6 +89,7 @@ export async function bookAction(
     });
     token = booking.manageToken;
     syncCalendarLater(deps, booking.id);
+    emailLater(deps, booking.id, { type: "booked" });
   } catch (err) {
     if (
       err instanceof BookingError &&
@@ -127,6 +129,10 @@ export async function rescheduleAction(f: FormData) {
   try {
     const moved = await rescheduleBooking(deps, { token, startsAt });
     syncCalendarLater(deps, moved.id);
+    emailLater(deps, moved.id, {
+      type: "changed",
+      previousStartsAt: moved.previousStartsAt,
+    });
   } catch (err) {
     if (
       err instanceof BookingError &&
@@ -153,6 +159,7 @@ export async function cancelAction(f: FormData) {
       reason: str(f, "reason")?.slice(0, 500),
     });
     syncCalendarLater(deps, cancelled.id);
+    emailLater(deps, cancelled.id, { type: "cancelled" });
   } catch (err) {
     if (err instanceof BookingError)
       redirect(`/b/${token}${qs({ err: err.code })}`);

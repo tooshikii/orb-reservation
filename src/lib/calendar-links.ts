@@ -30,7 +30,7 @@ export function googleCalendarUrl(e: CalendarEvent): string {
 const icsText = (s: string) =>
   s
     .replace(/\\/g, "\\\\")
-    .replace(/;/g, ";")
+    .replace(/;/g, "\\;")
     .replace(/,/g, "\\,")
     .replace(/\r?\n/g, "\\n");
 
