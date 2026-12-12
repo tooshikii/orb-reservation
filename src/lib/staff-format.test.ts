@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { wallToUtc } from "@/domain/time";
-import { timeOffLabel, weekdaySummary } from "./staff-format";
+import { nextRange, timeOffLabel, weekdaySummary } from "./staff-format";
 
 describe("weekdaySummary (S1 hours row)", () => {
   it("joins a run of days", () => {
@@ -30,5 +30,27 @@ describe("timeOffLabel", () => {
         wallToUtc("2027-03-02", "15:00"),
       ),
     ).toEqual({ from: "Tue 2 Mar, 12:00", to: "15:00" });
+  });
+});
+
+describe("nextRange (S4 + Add hours)", () => {
+  it("10:00–19:00 on an empty day", () => {
+    expect(nextRange()).toEqual({ startTime: "10:00", endTime: "19:00" });
+  });
+  it("starts an hour after the last range, ends 20:00", () => {
+    expect(nextRange("14:00")).toEqual({
+      startTime: "15:00",
+      endTime: "20:00",
+    });
+  });
+  it("stays valid after a late range", () => {
+    expect(nextRange("20:00")).toEqual({
+      startTime: "21:00",
+      endTime: "22:00",
+    });
+    expect(nextRange("22:30")).toEqual({
+      startTime: "23:00",
+      endTime: "23:59",
+    });
   });
 });

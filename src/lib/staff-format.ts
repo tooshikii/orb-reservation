@@ -24,3 +24,18 @@ export function timeOffLabel(start: Date, end: Date) {
     to: dateIn(start) === dateIn(end) ? time(end) : dayTime(end),
   };
 }
+
+const toMin = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+const toWall = (min: number) =>
+  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
+/** Default for a new S4 range: an hour after the day's last range, ending 20:00 or later. Always end > start. */
+export function nextRange(lastEnd?: string) {
+  if (!lastEnd) return { startTime: "10:00", endTime: "19:00" };
+  const start = Math.min(toMin(lastEnd) + 60, 23 * 60);
+  const end = Math.min(Math.max(start + 60, 20 * 60), 23 * 60 + 59);
+  return { startTime: toWall(start), endTime: toWall(end) };
+}

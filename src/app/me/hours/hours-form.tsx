@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { BottomBar, PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
+import { nextRange } from "@/lib/staff-format";
 import { t } from "@/messages/en";
 import { type HoursState, saveHoursAction } from "../actions";
 import { BookingLines } from "../booking-lines";
@@ -46,8 +47,7 @@ export function HoursForm({
       {
         key: nextKey,
         weekday,
-        startTime: last ? last.endTime : "10:00",
-        endTime: last ? "20:00" : "19:00",
+        ...nextRange(last?.endTime),
         everyOtherWeek: false,
       },
     ]);
