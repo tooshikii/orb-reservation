@@ -119,7 +119,7 @@ async function Admin() {
               name="date"
               type="date"
               min={dateIn(now)}
-              label={a.closedDays}
+              label={t.me.timeOffPage.day}
               required
             />
           </div>
