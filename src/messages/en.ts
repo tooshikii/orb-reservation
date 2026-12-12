@@ -202,7 +202,8 @@ export const en = {
     oneClient: "Make a link for one client",
     oneClientHandle: "Their Instagram",
     oneClientHint: "The link fills in their handle when they book.",
-    emailNote: "You get an email for every new, changed or cancelled booking.",
+    emailNote:
+      "You get an email when a client books, moves or cancels. Not for changes you make.",
     bouncedTitle: "Emails that bounced",
     bouncedHint:
       "These clients didn't get our emails. Message them on Instagram.",
