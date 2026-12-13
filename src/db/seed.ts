@@ -1,15 +1,15 @@
 /**
- * Seed data for local and preview runs. Spec: architecture/testing.md (Seed data).
+ * Seed data for local, preview and staging runs. Spec: architecture/testing.md (Seed data).
  * Wipes app tables first. Placeholder prices, address and handles: OPEN OQ-07.
- * Usage: pnpm db:seed
+ * CLI: `pnpm db:seed` (src/db/seed-cli.ts).
  */
-import "./load-env";
 import { sql } from "drizzle-orm";
 import { busyParts } from "@/domain/availability/busy-parts";
 import { newManageCode } from "@/domain/booking/manage-code";
 import { addDays, dateIn, isoWeekday, wallToUtc } from "@/domain/time";
-import { createDb, type Db } from "./client";
+import type { Db } from "./client";
 import * as s from "./schema";
+import { type SeedMode, seedEmails } from "./seed-options";
 
 const PRIVACY_NOTICE_VERSION = "2026-12-placeholder";
 
@@ -26,7 +26,19 @@ export function seedWeekOff(today: string) {
   return { start, end: addDays(start, 7) };
 }
 
-export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
+export type SeedOptions = {
+  now?: Date;
+  /** `staging` seeds only salon, users, Sei, services and hours: nothing the calendar or reminder jobs would act on. */
+  mode?: SeedMode;
+  adminEmail?: string;
+  stylistEmail?: string;
+};
+
+export async function seed(
+  db: Db,
+  { now = new Date(), mode = "demo", ...emails }: SeedOptions = {},
+) {
+  const email = seedEmails(emails);
   await db.execute(
     sql`TRUNCATE "user", salon, client, manage_miss RESTART IDENTITY CASCADE`,
   );
@@ -41,13 +53,13 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
     .values([
       {
         name: "ORB Admin",
-        email: "admin@orb.test",
+        email: email.admin,
         role: "admin",
         emailVerified: true,
       },
       {
         name: "Sei",
-        email: "sei@orb.test",
+        email: email.stylist,
         role: "stylist",
         emailVerified: true,
       },
@@ -104,6 +116,9 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
       endTime: "19:00",
     })),
   );
+
+  const result = { admin, sei, services: { trim, cut, bleach } };
+  if (mode === "staging") return result;
 
   // One week off, starting the Monday three weeks out.
   const today = dateIn(now);
@@ -188,16 +203,5 @@ export async function seed(db: Db, { now = new Date() }: { now?: Date } = {}) {
     });
   }
 
-  return { admin, sei, services: { trim, cut, bleach } };
-}
-
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const { db, close } = createDb();
-  seed(db)
-    .then(() => console.log("seeded"))
-    .catch((err) => {
-      console.error(err);
-      process.exitCode = 1;
-    })
-    .finally(close);
+  return result;
 }

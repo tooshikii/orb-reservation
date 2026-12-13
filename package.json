@@ -16,7 +16,7 @@
     "test:watch": "vitest --project unit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts",
+    "db:seed": "tsx src/db/seed-cli.ts",
     "services:up": "docker compose up -d",
     "test:e2e": "playwright test"
   },

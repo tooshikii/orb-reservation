@@ -2,12 +2,26 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
+type Env = Record<string, string | undefined>;
+
 export type Db = ReturnType<typeof createDb>["db"];
 
-/** Opens a pooled connection. Call `close()` in scripts and tests. */
+/**
+ * postgres.js options. No prepared statements: Supabase's transaction pooler (Supavisor, 6543)
+ * can't hold them. One connection per Vercel function instance; 5 elsewhere.
+ */
+export function clientOptions(env: Env = process.env) {
+  return {
+    prepare: false,
+    max: env.VERCEL ? 1 : 5,
+    onnotice: () => {},
+  } satisfies postgres.Options<Record<string, never>>;
+}
+
+/** Opens a pooled connection. Call `close()` in scripts and tests. The app keeps one per instance (`server/deps.ts`). */
 export function createDb(url = process.env.DATABASE_URL) {
   if (!url) throw new Error("DATABASE_URL is not set");
-  const sql = postgres(url, { max: 5, onnotice: () => {} });
+  const sql = postgres(url, clientOptions());
   return {
     db: drizzle(sql, { schema, casing: "snake_case" }),
     close: () => sql.end(),

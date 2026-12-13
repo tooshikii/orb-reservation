@@ -5,8 +5,24 @@ import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import type { Auth } from "./auth";
 
-/** Test-only email login (integrations.md "Sign-in"). Off unless `NODE_ENV=test` or `E2E_LOGIN=1`. */
-export function testLoginEnabled(env = process.env): boolean {
+let warned = false;
+
+/**
+ * Test-only email login (integrations.md "Sign-in"). Off unless `NODE_ENV=test` or `E2E_LOGIN=1`.
+ * Always off on Vercel production; logs once if `E2E_LOGIN=1` is set there.
+ */
+export function testLoginEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (env.VERCEL_ENV === "production") {
+    if (env.E2E_LOGIN === "1" && !warned) {
+      warned = true;
+      console.error(
+        "E2E_LOGIN=1 is set on Vercel production. Test login stays off; unset E2E_LOGIN.",
+      );
+    }
+    return false;
+  }
   return env.NODE_ENV === "test" || env.E2E_LOGIN === "1";
 }
 

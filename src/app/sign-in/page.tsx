@@ -1,9 +1,9 @@
 import { Suspense } from "react";
-import { PrimaryButton } from "@/components/ui/button";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
 import { t } from "@/messages/en";
-import { signInWithGoogle } from "./actions";
+import { signInOptions } from "@/server/auth/sign-in-options";
+import { SignInView } from "./sign-in-view";
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
@@ -15,22 +15,14 @@ export default function SignInPage({ searchParams }: Props) {
       <Title>{t.auth.signInTitle}</Title>
       <p className="m-0">{t.auth.signInLead}</p>
       <Suspense>
-        <SignInError searchParams={searchParams} />
+        <SignInBody searchParams={searchParams} />
       </Suspense>
-      <form action={signInWithGoogle}>
-        <PrimaryButton>{t.auth.signInGoogle}</PrimaryButton>
-      </form>
     </Page>
   );
 }
 
-async function SignInError({ searchParams }: Props) {
+/** Dynamic: reads env per request, not at build time. */
+async function SignInBody({ searchParams }: Props) {
   const { error } = await searchParams;
-  if (!error) return null;
-  const e = t.auth.errors;
-  return (
-    <p role="alert" className="m-0">
-      {error in e ? e[error as keyof typeof e] : e.default}
-    </p>
-  );
+  return <SignInView error={error} {...signInOptions()} />;
 }
