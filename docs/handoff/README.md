@@ -17,6 +17,8 @@ Technical specs for building the ORB+ booking app. Read-only for the build.
 | design/ (Orb+ Flash UI) | ready | 2026-12-10 |
 | architecture/ | ready | 2026-12-10 |
 | stories/ | ready | 2026-12-10 |
+| staging-prep/ (staging release prep tasks) | ready | 2026-12-13 |
+| db-connections/ (DB connections exhaust Supabase pool; idle_timeout) | ready | 2026-12-13 |
 
 ## Latest changes to build (2026-12-10)
 
