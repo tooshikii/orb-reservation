@@ -11,22 +11,14 @@ describe("clientOptions", () => {
     expect(clientOptions({ VERCEL: "1" }).max).toBe(1);
     expect(clientOptions({}).max).toBe(5);
   });
-});
 
-describe("clientOptions: connection release (Supavisor pool)", () => {
-  for (const env of [{}, { VERCEL: "1" }]) {
-    const label = "VERCEL" in env ? "on Vercel" : "elsewhere";
-
-    it(`closes idle connections after 20 s ${label}`, () => {
-      expect(clientOptions(env).idle_timeout).toBe(20);
-    });
-
-    it(`gives up connecting after 10 s ${label}`, () => {
-      expect(clientOptions(env).connect_timeout).toBe(10);
-    });
-
-    it(`recycles connections after 5 min ${label}`, () => {
-      expect(clientOptions(env).max_lifetime).toBe(300);
-    });
-  }
+  it("releases idle connections and fails fast on a full pool", () => {
+    const timeouts = {
+      idle_timeout: 20,
+      connect_timeout: 10,
+      max_lifetime: 300,
+    };
+    expect(clientOptions({ VERCEL: "1" })).toMatchObject(timeouts);
+    expect(clientOptions({})).toMatchObject(timeouts);
+  });
 });
