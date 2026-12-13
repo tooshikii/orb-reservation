@@ -158,6 +158,11 @@ export const en = {
     signInTitle: "Stylists",
     signInLead: "Sign in with the Google account the salon invited.",
     signInGoogle: "Sign in with Google",
+    googleOff: "Google sign-in isn't set up on this server.",
+    devLead: "Test login (not in production):",
+    devAdmin: "Sign in as admin",
+    devSei: "Sign in as Sei",
+    devFailed: "Test login didn't work. Is the database seeded?",
     errors: {
       signup_disabled:
         "This Google account isn't invited. Ask the salon admin.",

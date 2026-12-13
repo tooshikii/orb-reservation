@@ -5,6 +5,7 @@ import { nextCookies } from "better-auth/next-js";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import { storeGoogleToken } from "./google-tokens";
+import { googleConfigured } from "./sign-in-options";
 
 /** Google consent covers sign-in and calendar (integrations.md "Sign-in"). */
 export const GOOGLE_SCOPES = [
@@ -38,16 +39,19 @@ export function createAuth(db: Db) {
     account: {
       accountLinking: { enabled: true, trustedProviders: ["google"] },
     },
-    socialProviders: {
-      google: {
-        clientId: process.env.GOOGLE_CLIENT_ID ?? "",
-        clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-        scope: GOOGLE_SCOPES,
-        accessType: "offline",
-        prompt: "select_account consent",
-        disableSignUp: true,
-      },
-    },
+    // Registered only with both keys: an empty client id crashes the sign-in button.
+    socialProviders: googleConfigured()
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID ?? "",
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+            scope: GOOGLE_SCOPES,
+            accessType: "offline",
+            prompt: "select_account consent",
+            disableSignUp: true,
+          },
+        }
+      : {},
     databaseHooks: {
       user: {
         create: {

@@ -3,9 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/server/auth";
+import { googleConfigured } from "@/server/auth/sign-in-options";
 
 /** Starts Google sign-in; Better Auth sets the state cookie. */
 export async function signInWithGoogle() {
+  if (!googleConfigured()) redirect("/sign-in");
   const res = await getAuth().api.signInSocial({
     body: {
       provider: "google",
