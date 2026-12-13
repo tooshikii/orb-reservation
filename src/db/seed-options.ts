@@ -7,6 +7,8 @@ export const SEED_EMAILS = {
   stylist: "sei@orb.test",
 } as const;
 
+type Env = Record<string, string | undefined>;
+
 export const seedModeSchema = z.enum(["demo", "staging"]);
 export type SeedMode = z.infer<typeof seedModeSchema>;
 
@@ -25,7 +27,7 @@ export function seedEmails(over: {
 }
 
 /** Seed options from env. Only the CLI calls this; empty values mean "use the default". */
-export function seedOptionsFromEnv(env: NodeJS.ProcessEnv) {
+export function seedOptionsFromEnv(env: Env) {
   const blank = (v?: string) => (v?.trim() ? v : undefined);
   return {
     mode: seedModeSchema.parse(blank(env.SEED_MODE) ?? "demo"),
@@ -43,10 +45,7 @@ export function dbHost(url: string): string {
 }
 
 /** Null if seeding may go ahead, else the reason to stop. */
-export function remoteSeedRefusal(
-  url: string,
-  env: NodeJS.ProcessEnv,
-): string | null {
+export function remoteSeedRefusal(url: string, env: Env): string | null {
   const host = dbHost(url);
   if (LOCAL_DB_HOSTS.includes(host) || env.SEED_ALLOW_REMOTE === "1")
     return null;
