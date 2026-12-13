@@ -176,10 +176,35 @@ describe("createOnlineBooking", () => {
   });
 
   it("lets only one of two simultaneous bookings win", async () => {
-    const results = await Promise.allSettled([
-      book(tue("16:00"), asHandle("a")),
-      book(tue("16:00"), asHandle("b")),
-    ]);
+    // Hold both writes until both callers passed the availability check, so the
+    // DB constraint (not timing) decides. Without this a slow DB lets the winner
+    // commit first and the loser fails the check with not_offered instead.
+    let arrived = 0;
+    let release = () => {};
+    const bothReady = new Promise<void>((r) => {
+      release = r;
+    });
+    const racingDb = new Proxy(db, {
+      get(target, key, receiver) {
+        if (key !== "transaction") return Reflect.get(target, key, receiver);
+        return async (...args: Parameters<typeof db.transaction>) => {
+          if (++arrived === 2) release();
+          await bothReady;
+          return target.transaction(...args);
+        };
+      },
+    });
+    const racing = (handle: string) =>
+      createOnlineBooking(
+        { db: racingDb, calendar, now: NOW },
+        {
+          slug: "sei",
+          serviceId: seeded.services.cut.id,
+          startsAt: tue("16:00"),
+          details: asHandle(handle),
+        },
+      );
+    const results = await Promise.allSettled([racing("a"), racing("b")]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const lost = results.find(
       (r) => r.status === "rejected",
