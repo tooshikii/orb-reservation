@@ -153,6 +153,9 @@ export const en = {
     past_cutoff:
       "Less than 24 h to go. Please message your stylist on Instagram.",
     already_cancelled: "This booking is already cancelled.",
+    conflict: "Someone just took this time. Pick another.",
+    validation: "Please check the fields marked !",
+    generic: "Something went wrong on our side. Please try again.",
   },
   auth: {
     signInTitle: "Stylists",
