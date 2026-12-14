@@ -1,0 +1,116 @@
+/*
+ * Loader and page motion (loading-and-optimistic handoff + design/handoff-draft-loading.md).
+ * The only motion besides the 150 ms tap colour change. Colours: currentColor and tokens only.
+ */
+
+/* ---------- Timing helpers (handoff section 1) ---------- */
+
+/* Loader: hidden for 300 ms, then 120 ms fade. Fast loads never show it. */
+.orb-loader {
+  animation: orb-fade 120ms ease-out 300ms both;
+}
+/* "Still working…" after 8 s (delay set inline from slowAfterMs). */
+.orb-slow {
+  animation: orb-show 0s linear 8s both;
+}
+/* Swap after 300 ms (L3 button label) and the 1 s "Saving…" tag. */
+.after-300 {
+  animation: orb-show 0s linear 300ms both;
+}
+.before-300 {
+  animation: orb-hide 0s linear 300ms both;
+}
+.after-1s {
+  animation: orb-show 0s linear 1s both;
+}
+
+/* ---------- Loader F: "Orb+" letters hop in a wave; the + spins mid-air ---------- */
+
+.orb-hop {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: orb-hop 0.9s ease-in-out calc(var(--i) * 110ms) infinite both;
+}
+.orb-hop:last-child {
+  animation-name: orb-hop-spin;
+}
+
+@keyframes orb-hop {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) scale(0.92, 1.08);
+  }
+  75% {
+    transform: none;
+  }
+}
+@keyframes orb-hop-spin {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) rotate(180deg);
+  }
+  75% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes orb-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes orb-hide {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Reduced motion: system setting ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Static logotype. */
+  .orb-hop {
+    animation: none;
+  }
+  /* Timing steps stay (they are not motion); the fade goes. */
+  .orb-loader {
+    animation: orb-show 0s linear 300ms both;
+  }
+  .orb-slow {
+    animation: orb-show 0s linear 8s both;
+  }
+  .after-300 {
+    animation: orb-show 0s linear 300ms both;
+  }
+  .before-300 {
+    animation: orb-hide 0s linear 300ms both;
+  }
+  .after-1s {
+    animation: orb-show 0s linear 1s both;
+  }
+}

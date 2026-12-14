@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Unbounded } from "next/font/google";
 import "./globals.css";
+import "./motion.css";
 
 const unbounded = Unbounded({
   variable: "--font-unbounded",

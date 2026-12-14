@@ -27,6 +27,11 @@ export const en = {
     payAtSalon: "pay at the salon",
     messageOnInstagram: (name: string) => `Message ${name} on Instagram`,
   },
+  loader: {
+    loading: "Loading",
+    slow: "Still working… the connection is slow.",
+    findingTimes: "Finding free times",
+  },
   stylist: {
     title: (name: string) => `+${name.toUpperCase()}`,
     role: "Hair stylist at Orb+",
