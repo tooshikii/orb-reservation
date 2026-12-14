@@ -102,6 +102,11 @@
   }
 }
 
+/* Toasts sit above a pinned primary button (BottomBar: 60 px button + 44 px padding). */
+body:has([data-bottom-bar]) [data-toast] {
+  bottom: 104px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0s;
