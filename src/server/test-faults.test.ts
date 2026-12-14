@@ -10,17 +10,31 @@ describe("readFaults", () => {
       ({ "e2e-delay": "800", "e2e-fail": "setServiceHidden" })[k];
     expect(readFaults(get, on, "setServiceHidden")).toEqual({
       delayMs: 800,
+      actionDelayMs: 0,
       fail: true,
     });
     expect(readFaults(get, on, "saveHours")).toEqual({
       delayMs: 800,
+      actionDelayMs: 0,
       fail: false,
+    });
+  });
+
+  it("reads an action-only delay", () => {
+    const get = (k: string) => ({ "e2e-action-delay": "1500" })[k];
+    expect(readFaults(get, on, "x")).toMatchObject({
+      delayMs: 0,
+      actionDelayMs: 1500,
     });
   });
 
   it("is off without the E2E guard", () => {
     const get = () => "800";
-    expect(readFaults(get, off, "x")).toEqual({ delayMs: 0, fail: false });
+    expect(readFaults(get, off, "x")).toEqual({
+      delayMs: 0,
+      actionDelayMs: 0,
+      fail: false,
+    });
   });
 
   it("ignores bad or huge delays", () => {
