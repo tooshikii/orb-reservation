@@ -9,7 +9,7 @@ export const secondary =
   "tap flex min-h-field items-center justify-center rounded-pill line px-5 text-body no-underline hover:bg-surface";
 
 /** A lone arrow or plus is decoration; a word like "Next →" must be read out. */
-const isSymbol = (n: ReactNode) =>
+export const isSymbol = (n: ReactNode) =>
   typeof n === "string" && /^[→+]$/.test(n.trim());
 
 type Content = { children: ReactNode; arrow?: ReactNode };
@@ -71,7 +71,10 @@ export function TextLink({ className = "", ...props }: ComponentProps<"a">) {
 /** Primary action pinned 28px from the bottom on booking steps. */
 export function BottomBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-page mt-auto flex flex-col gap-2 bg-paper px-page pt-3 pb-7">
+    <div
+      data-bottom-bar
+      className="sticky bottom-0 -mx-page mt-auto flex flex-col gap-2 bg-paper px-page pt-3 pb-7"
+    >
       {children}
     </div>
   );

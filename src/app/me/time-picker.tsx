@@ -15,17 +15,24 @@ export function TimePicker({
   initialDate,
   excludeBookingId,
   error,
+  squeezeRequest = 0,
 }: {
   serviceId: string;
   initialDate: string;
   excludeBookingId?: string;
   error?: string;
+  /** Bump to switch "squeeze in" on from outside (S6 slot-taken box). */
+  squeezeRequest?: number;
 }) {
   const [date, setDate] = useState(initialDate);
   const [list, setList] = useState<SlotList | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   const [squeeze, setSqueeze] = useState(false);
   const a = t.me.add;
+
+  useEffect(() => {
+    if (squeezeRequest > 0) setSqueeze(true);
+  }, [squeezeRequest]);
 
   useEffect(() => {
     let live = true;

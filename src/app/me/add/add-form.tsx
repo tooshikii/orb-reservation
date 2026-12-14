@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { BottomBar } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { Field } from "@/components/ui/field";
@@ -30,6 +30,12 @@ export function AddForm({
   );
   const [name, setName] = useState(v.name ?? "");
   const [email, setEmail] = useState(v.email ?? "");
+  const [squeezeRequest, setSqueezeRequest] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.taken) box.current?.focus();
+  }, [state]);
 
   return (
     <form
@@ -37,6 +43,23 @@ export function AddForm({
       className="flex flex-1 flex-col gap-[18px]"
       noValidate
     >
+      {state.taken && (
+        <div
+          ref={box}
+          tabIndex={-1}
+          role="alert"
+          className="flex flex-col gap-1 rounded-card line bg-surface px-[18px] py-3.5"
+        >
+          <b>! {t.errors.conflict}</b>
+          <button
+            type="button"
+            onClick={() => setSqueezeRequest((n) => n + 1)}
+            className="tap flex min-h-tap items-center self-start underline hover:text-muted"
+          >
+            {a.squeeze}
+          </button>
+        </div>
+      )}
       <Field
         id="name"
         name="name"
@@ -84,6 +107,7 @@ export function AddForm({
         serviceId={serviceId}
         initialDate={v.date ?? today}
         error={e.startsAt}
+        squeezeRequest={squeezeRequest}
       />
       {email.trim() && (
         <Check name="sendConfirmation" defaultChecked>

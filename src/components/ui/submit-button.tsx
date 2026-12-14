@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { primaryClass, secondary } from "./button";
+import { isSymbol, primaryClass, secondary } from "./button";
 import { OrbLoader } from "./orb-loader";
 
 /**
@@ -58,7 +58,7 @@ export function SubmitButton({
       {label}
       <span className="grid justify-items-end">
         <span
-          aria-hidden="true"
+          aria-hidden={isSymbol(arrow) || undefined}
           className={pending ? `${cell} before-300` : cell}
         >
           {arrow}

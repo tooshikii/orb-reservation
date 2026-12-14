@@ -37,13 +37,11 @@ async function DetailsPage({
   const timePath = `/${stylistSlug}/${serviceId}/time`;
   if (Number.isNaN(startsAt.getTime())) redirect(`${timePath}${qs({ ig })}`);
   const handle = ig ? instagramHandle.safeParse(ig) : null;
+  const timesHref = `${timePath}${qs({ ig, d: dateIn(startsAt) })}`;
 
   return (
     <Page accent={stylist.accent}>
-      <Header
-        back={`${timePath}${qs({ ig, d: dateIn(startsAt) })}`}
-        right={t.details.step}
-      />
+      <Header back={timesHref} right={t.details.step} />
       <Title>{t.details.title}</Title>
       <SummaryCard>
         <b>
@@ -60,6 +58,7 @@ async function DetailsPage({
         stylistName={stylist.displayName}
         prefilledHandle={handle?.success ? handle.data : undefined}
         ig={ig}
+        timesHref={timesHref}
       />
     </Page>
   );

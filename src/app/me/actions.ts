@@ -18,6 +18,7 @@ import {
 import { syncCalendarLater } from "@/server/calendar/after";
 import { getDeps } from "@/server/deps";
 import { emailLater } from "@/server/email/after";
+import { toFailure } from "@/server/errors";
 import { requireStylist } from "@/server/stylist/access";
 import { setAccent } from "@/server/stylist/home";
 import { saveHours } from "@/server/stylist/hours";
@@ -238,6 +239,8 @@ function startFrom(f: FormData): string | undefined {
 export type DmFormState = {
   errors?: Record<string, string>;
   values?: Record<string, string | boolean>;
+  /** Someone took the time meanwhile: show the box with the squeeze-in offer. */
+  taken?: boolean;
 };
 
 export async function addBookingAction(
@@ -271,6 +274,8 @@ export async function addBookingAction(
     if (parsed.data.sendConfirmation)
       emailLater(deps, booking.id, { type: "booked", by: "stylist" });
   } catch (err) {
+    if (toFailure(err)?.code === "conflict")
+      return { taken: true, values: raw };
     if (err instanceof BookingError)
       return { errors: { startsAt: t.errors[err.code] }, values: raw };
     throw err;

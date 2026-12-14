@@ -24,6 +24,7 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     dismiss: "Dismiss",
+    tryAgain: "Try again",
     payAtSalon: "pay at the salon",
     messageOnInstagram: (name: string) => `Message ${name} on Instagram`,
   },
@@ -71,6 +72,8 @@ export const en = {
     legend: "Dot: free times · grey: off · struck: fully booked",
   },
   details: {
+    detailsKept: "Pick another time; your details are kept.",
+    pickAnother: "← Pick another time",
     step: "2 / 2",
     title: "Almost done",
     name: "Your name",
