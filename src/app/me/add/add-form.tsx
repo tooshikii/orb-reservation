@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { BottomBar } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
+import { ConflictBox } from "@/components/ui/conflict-box";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -44,13 +45,7 @@ export function AddForm({
       noValidate
     >
       {state.taken && (
-        <div
-          ref={box}
-          tabIndex={-1}
-          role="alert"
-          className="flex flex-col gap-1 rounded-card line bg-surface px-[18px] py-3.5"
-        >
-          <b>! {t.errors.conflict}</b>
+        <ConflictBox ref={box}>
           <button
             type="button"
             onClick={() => setSqueezeRequest((n) => n + 1)}
@@ -58,7 +53,7 @@ export function AddForm({
           >
             {a.squeeze}
           </button>
-        </div>
+        </ConflictBox>
       )}
       <Field
         id="name"

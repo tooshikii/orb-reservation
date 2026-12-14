@@ -3,11 +3,24 @@
  * The only motion besides the 150 ms tap colour change. Colours: currentColor and tokens only.
  */
 
+/* Motion tokens: values from the handoff timing tables (tokens.json has only `tap`). */
+:root {
+  --motion-quick: 150ms; /* tokens.motion.tap; T1/T3 fade-out, T4 crossfade */
+  --motion-reveal: 210ms; /* T1/T3 fade-in */
+  --motion-page: 300ms; /* T1 slide, T2 morph; also the "show pending" delay */
+  --motion-loader-fade: 120ms;
+  --motion-hop-step: 110ms;
+  --motion-slide: 60px;
+  --motion-rise: 16px;
+  --wait-show: 300ms; /* L1/L3: show pending UI only after this */
+  --wait-saving: 1s; /* "Saving…" tag */
+}
+
 /* ---------- Timing helpers (handoff section 1) ---------- */
 
 /* Loader: hidden for 300 ms, then 120 ms fade. Fast loads never show it. */
 .orb-loader {
-  animation: orb-fade 120ms ease-out 300ms both;
+  animation: orb-fade var(--motion-loader-fade) ease-out var(--wait-show) both;
 }
 /* "Still working…" after 8 s (delay set inline from slowAfterMs). */
 .orb-slow {
@@ -15,13 +28,13 @@
 }
 /* Swap after 300 ms (L3 button label) and the 1 s "Saving…" tag. */
 .after-300 {
-  animation: orb-show 0s linear 300ms both;
+  animation: orb-show 0s linear var(--wait-show) both;
 }
 .before-300 {
-  animation: orb-hide 0s linear 300ms both;
+  animation: orb-hide 0s linear var(--wait-show) both;
 }
 .after-1s {
-  animation: orb-show 0s linear 1s both;
+  animation: orb-show 0s linear var(--wait-saving) both;
 }
 
 /* ---------- Loader F: "Orb+" letters hop in a wave; the + spins mid-air ---------- */
@@ -29,7 +42,8 @@
 .orb-hop {
   display: inline-block;
   transform-origin: 50% 100%;
-  animation: orb-hop 0.9s ease-in-out calc(var(--i) * 110ms) infinite both;
+  animation: orb-hop 0.9s ease-in-out calc(var(--i) * var(--motion-hop-step))
+    infinite both;
 }
 .orb-hop:last-child {
   animation-name: orb-hop-spin;
@@ -97,21 +111,10 @@
   .orb-hop {
     animation: none;
   }
-  /* Timing steps stay (they are not motion); the fade goes. */
+  /* The fade goes; the 300 ms wait stays (it is timing, not motion). Class rules
+     above already beat the global `* { animation: none }`. */
   .orb-loader {
-    animation: orb-show 0s linear 300ms both;
-  }
-  .orb-slow {
-    animation: orb-show 0s linear 8s both;
-  }
-  .after-300 {
-    animation: orb-show 0s linear 300ms both;
-  }
-  .before-300 {
-    animation: orb-hide 0s linear 300ms both;
-  }
-  .after-1s {
-    animation: orb-show 0s linear 1s both;
+    animation: orb-show 0s linear var(--wait-show) both;
   }
 }
 
@@ -141,58 +144,58 @@
 
 /* T1: old page fades out 150 ms and slides 60 px over 300 ms; new page slides in, fades in from 150 ms. */
 ::view-transition-old(.nav-forward) {
-  --slide: -60px;
+  --slide: calc(-1 * var(--motion-slide));
   animation:
-    150ms ease-in both orb-fade reverse,
-    300ms ease-in-out both orb-slide reverse;
+    var(--motion-quick) ease-in both orb-fade reverse,
+    var(--motion-page) ease-in-out both orb-slide reverse;
 }
 ::view-transition-new(.nav-forward) {
-  --slide: 60px;
+  --slide: var(--motion-slide);
   animation:
-    210ms ease-out 150ms both orb-fade,
-    300ms ease-in-out both orb-slide;
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-page) ease-in-out both orb-slide;
 }
 ::view-transition-old(.nav-back) {
-  --slide: 60px;
+  --slide: var(--motion-slide);
   animation:
-    150ms ease-in both orb-fade reverse,
-    300ms ease-in-out both orb-slide reverse;
+    var(--motion-quick) ease-in both orb-fade reverse,
+    var(--motion-page) ease-in-out both orb-slide reverse;
 }
 ::view-transition-new(.nav-back) {
-  --slide: -60px;
+  --slide: calc(-1 * var(--motion-slide));
   animation:
-    210ms ease-out 150ms both orb-fade,
-    300ms ease-in-out both orb-slide;
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-page) ease-in-out both orb-slide;
 }
 
 /* T2: the shared card travels and reshapes; its new text fades in at the end. */
 ::view-transition-group(.morph) {
-  animation-duration: 300ms;
+  animation-duration: var(--motion-page);
   animation-timing-function: ease-in-out;
 }
 ::view-transition-old(.morph) {
-  animation: 120ms ease-in both orb-fade reverse;
+  animation: var(--motion-loader-fade) ease-in both orb-fade reverse;
 }
 ::view-transition-new(.morph) {
-  animation: 150ms ease-out 150ms both orb-fade;
+  animation: var(--motion-quick) ease-out var(--motion-quick) both orb-fade;
 }
 
 /* T3: loader out 150 ms, content in 210 ms + rise 16 px, from 150 ms. */
 ::view-transition-old(.loader-out) {
-  animation: 150ms ease-in both orb-fade reverse;
+  animation: var(--motion-quick) ease-in both orb-fade reverse;
 }
 ::view-transition-new(.content-in) {
   animation:
-    210ms ease-out 150ms both orb-fade,
-    210ms ease-out 150ms both orb-rise;
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-rise;
 }
 
 /* T4: slot grid / month grid crossfade 150 ms. */
 ::view-transition-old(.grid-xfade) {
-  animation: 150ms ease-in both orb-fade reverse;
+  animation: var(--motion-quick) ease-in both orb-fade reverse;
 }
 ::view-transition-new(.grid-xfade) {
-  animation: 150ms ease-out both orb-fade;
+  animation: var(--motion-quick) ease-out both orb-fade;
 }
 
 @keyframes orb-slide {
@@ -205,7 +208,7 @@
 }
 @keyframes orb-rise {
   from {
-    translate: 0 16px;
+    translate: 0 var(--motion-rise);
   }
   to {
     translate: 0 0;

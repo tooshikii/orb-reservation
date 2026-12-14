@@ -10,6 +10,7 @@ import {
   useTransition,
 } from "react";
 import { BottomBar } from "@/components/ui/button";
+import { ConflictBox } from "@/components/ui/conflict-box";
 import { Field } from "@/components/ui/field";
 import { BACK } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -80,13 +81,7 @@ export function DetailsForm({
       {ig && <input type="hidden" name="ig" value={ig} />}
 
       {taken && (
-        <div
-          ref={box}
-          tabIndex={-1}
-          role="alert"
-          className="flex flex-col gap-1 rounded-card line bg-surface px-[18px] py-3.5"
-        >
-          <b>! {t.errors.conflict}</b>
+        <ConflictBox ref={box}>
           <span className="text-small">{t.details.detailsKept}</span>
           <Link
             href={timesHref}
@@ -95,7 +90,7 @@ export function DetailsForm({
           >
             {t.details.pickAnother}
           </Link>
-        </div>
+        </ConflictBox>
       )}
 
       <fieldset
