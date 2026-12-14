@@ -8,7 +8,7 @@ import { fieldErrors } from "@/lib/field-errors";
 import { dayTime } from "@/lib/format";
 import { managePath } from "@/lib/links";
 import { t } from "@/messages/en";
-import { runAction } from "@/server/action";
+import { runOptimistic } from "@/server/action";
 import { BookingError } from "@/server/booking/errors";
 import { publicPagesChanged } from "@/server/booking/public-cache";
 import {
@@ -21,7 +21,6 @@ import { syncCalendarLater } from "@/server/calendar/after";
 import { type AppDeps, getDeps } from "@/server/deps";
 import { emailLater } from "@/server/email/after";
 import { toFailure, ValidationError } from "@/server/errors";
-import { log } from "@/server/log";
 import { requireStylist } from "@/server/stylist/access";
 import { setAccent } from "@/server/stylist/home";
 import { saveHours } from "@/server/stylist/hours";
@@ -54,19 +53,15 @@ const lines = (bookings: UpcomingBooking[]): BookingLine[] =>
     line: `${b.serviceName} · ${b.clientName} · ${dayTime(b.startsAt)}`,
   }));
 
-/**
- * A stylist write behind an optimistic screen (O1–O4): result shape (ADR 0002),
- * one `optimistic_rollback` log line per failure. Never retried here (A6).
- */
+/** A stylist write behind an optimistic screen (O1–O4). */
 async function stylistWrite<T>(
   name: string,
   fn: (stylistId: string, deps: AppDeps) => Promise<T>,
 ): Promise<ActionResult<T>> {
   const { stylist } = await requireStylist();
-  const r = await runAction(name, async () => fn(stylist.id, await getDeps()));
-  if (!r.ok)
-    log.warn("optimistic_rollback", { code: r.code, stylistId: stylist.id });
-  return r;
+  return runOptimistic(name, { stylistId: stylist.id }, async () =>
+    fn(stylist.id, await getDeps()),
+  );
 }
 
 /** After a write that C1–C3 or the stylist screens show. */
@@ -196,14 +191,14 @@ export async function addTimeOffAction(
     });
     if (!parsed.success)
       throw new ValidationError(fieldErrors(parsed.error, e, e.generic));
-    const { clashes } = await addTimeOff(
+    const { entry, clashes } = await addTimeOff(
       deps.db,
       stylistId,
       deps.now,
       parsed.data,
     );
     revalidatePath("/me", "layout");
-    return { clashes: lines(clashes) };
+    return { id: entry.id, clashes: lines(clashes) };
   });
 }
 

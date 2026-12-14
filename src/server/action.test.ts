@@ -5,7 +5,10 @@ vi.mock("./test-faults", () => ({
   applyFaults: async () => fail.next,
 }));
 
-import { runAction } from "./action";
+const warn = vi.hoisted(() => vi.fn());
+vi.mock("./log", () => ({ log: { warn } }));
+
+import { runAction, runOptimistic } from "./action";
 import { ConflictError } from "./errors";
 
 describe("runAction", () => {
@@ -35,5 +38,25 @@ describe("runAction", () => {
     fail.next = false;
     expect(fn).not.toHaveBeenCalled();
     expect(r).toMatchObject({ ok: false, code: "db_unavailable" });
+  });
+});
+
+describe("runOptimistic", () => {
+  it("logs one optimistic_rollback line per failure, with who", async () => {
+    warn.mockClear();
+    const r = await runOptimistic("x", { stylistId: "s1" }, async () => {
+      throw new ConflictError();
+    });
+    expect(r.ok).toBe(false);
+    expect(warn).toHaveBeenCalledWith("optimistic_rollback", {
+      code: "conflict",
+      stylistId: "s1",
+    });
+  });
+
+  it("logs nothing on success", async () => {
+    warn.mockClear();
+    await runOptimistic("x", { userId: "u1" }, async () => 1);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

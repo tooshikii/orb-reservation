@@ -15,7 +15,7 @@ import { Toast } from "@/components/ui/toast";
 import {
   type ActionFailed,
   type ActionResult,
-  failureMessage,
+  toastMessage,
 } from "@/lib/action-result";
 import { createWriteQueue } from "@/lib/write-queue";
 
@@ -39,10 +39,7 @@ export type Write<T> = {
   onSuccess?: (data: T) => void;
   /** Form to reopen with the typed values if the save fails. */
   form?: { href: string; values: FormValues };
-  /**
-   * Send only once this settles. For "save, then go back" (S3, see `useLeft`): a pending
-   * action is an async transition, and React would hold the navigation until it ends.
-   */
+  /** Send once this settles. S3 uses `useLeft` so the save can't hold back its navigation. */
   after?: Promise<void>;
 };
 
@@ -110,10 +107,7 @@ export function PendingWrites({ children }: { children: ReactNode }) {
               if (r.code === "validation") return;
             }
             setToast({
-              message:
-                r.code === "db_unavailable" || r.code === "validation"
-                  ? w.rollback
-                  : failureMessage(r),
+              message: toastMessage(r, w.rollback),
               retry: () => write(w),
             });
           }),

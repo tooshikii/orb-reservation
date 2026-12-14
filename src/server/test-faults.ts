@@ -41,7 +41,7 @@ export async function testDelay(): Promise<void> {
   if (delayMs) await sleep(delayMs);
 }
 
-/** In an action: waits the action delay; true if this call must fail (the cookie is cleared, so a retry works). */
+/** In an action: wait the action delay. True if this call must fail (once). */
 export async function applyFaults(action: string): Promise<boolean> {
   if (!testLoginEnabled()) return false;
   const { cookies } = await import("next/headers");

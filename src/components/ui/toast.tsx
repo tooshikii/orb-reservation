@@ -4,9 +4,8 @@ import { useState } from "react";
 import { t } from "@/messages/en";
 
 /**
- * Ink pill 20 px from the bottom and sides (104 px above a pinned primary button),
- * "!" + message, optional Try again, ✕. `role="alert"`. Stays until closed. No animation.
- * Without `onClose` it closes itself; with it, the caller owns it (rollback toast).
+ * Bottom ink pill: "!", message, optional Try again, ✕. Stays until closed.
+ * Pass `onClose` to own it (rollback toast); otherwise it closes itself.
  */
 export function Toast({
   message,

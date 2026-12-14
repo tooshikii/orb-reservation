@@ -5,7 +5,7 @@ import { after } from "next/server";
 import type { Db } from "@/db/client";
 import type { ActionResult } from "@/lib/action-result";
 import { t } from "@/messages/en";
-import { runAction } from "@/server/action";
+import { runOptimistic } from "@/server/action";
 import {
   addClosedDate,
   inviteStylist,
@@ -17,7 +17,6 @@ import {
 import { publicPagesChanged } from "@/server/booking/public-cache";
 import { getDeps } from "@/server/deps";
 import { ValidationError } from "@/server/errors";
-import { log } from "@/server/log";
 import { requireAdmin } from "@/server/stylist/access";
 import {
   closedDateSchema,
@@ -93,16 +92,16 @@ export async function saveSalonAction(
   return { saved: (prev.saved ?? 0) + 1 };
 }
 
-/** An admin write behind an optimistic switch (O5): result shape, one log line per failure. */
+/** An admin write behind an optimistic switch (O5). */
 async function adminWrite<T>(
   name: string,
   fn: (db: Db) => Promise<T>,
 ): Promise<ActionResult<T>> {
   const staff = await requireAdmin();
-  const r = await runAction(name, async () => fn((await getDeps()).db));
-  if (!r.ok)
-    log.warn("optimistic_rollback", { code: r.code, userId: staff.user.id });
-  else {
+  const r = await runOptimistic(name, { userId: staff.user.id }, async () =>
+    fn((await getDeps()).db),
+  );
+  if (r.ok) {
     publicPagesChanged();
     revalidatePath("/admin");
   }

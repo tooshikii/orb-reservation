@@ -14,7 +14,10 @@ build, an error thrown from a server action reaches the client with its class an
 Server code throws `AppError` subclasses (`ConflictError`, `ValidationError`, `DbUnavailableError`;
 `BookingError` maps in). `runAction()` (`src/server/action.ts`) catches them and returns
 `{ ok: true, data } | { ok: false, code, messageKey, fields? }`. Redirects and unknown errors are rethrown.
-On the client, `unwrap()` turns a failure back into a throw inside the transition, so `useOptimistic` rolls back.
+On the client, `PendingWrites` (`src/components/staff/pending-writes.tsx`) reads the result: a failure
+clears the pending value (the rollback) and picks the toast copy with `toastMessage()`. Pending values are
+plain state, not `useOptimistic`: a pending action is an async transition and would hold back navigations
+(S3 saves, then goes back to S2 at once).
 
 ## Why
 
@@ -26,4 +29,4 @@ On the client, `unwrap()` turns a failure back into a throw inside the transitio
 
 - Only the minimum of A4/A6 exists: no 15 s limits, error pages, `submit_key` or logging. When the error
   handoff lands, replace `src/server/errors.ts`; the result shape stays.
-- E2E fault cookies (`e2e-delay`, `e2e-fail`) are read in `runAction` only behind `testLoginEnabled()`.
+- E2E fault cookies (`e2e-delay`, `e2e-action-delay`, `e2e-fail`) are read only behind `testLoginEnabled()`.

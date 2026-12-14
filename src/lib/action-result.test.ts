@@ -1,27 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { ActionFailure, failureMessage, unwrap } from "./action-result";
-
-describe("unwrap", () => {
-  it("returns data of an ok result", () => {
-    expect(unwrap({ ok: true, data: 3 })).toBe(3);
-  });
-
-  it("throws an ActionFailure for a failed result", () => {
-    const run = () =>
-      unwrap({ ok: false, code: "conflict", messageKey: "conflict" });
-    expect(run).toThrow(ActionFailure);
-    try {
-      run();
-    } catch (e) {
-      expect((e as ActionFailure).code).toBe("conflict");
-    }
-  });
-});
+import { failureMessage, toastMessage } from "./action-result";
 
 describe("failureMessage", () => {
   it("reads the message for the key", () => {
     expect(
       failureMessage({ ok: false, code: "conflict", messageKey: "conflict" }),
+    ).toMatch(/just took this time/);
+  });
+});
+
+describe("toastMessage", () => {
+  const rollback = "Couldn't hide Cut. It's back as it was.";
+  it("uses the rollback copy when the error has no copy of its own", () => {
+    for (const code of ["db_unavailable", "validation"] as const)
+      expect(
+        toastMessage({ ok: false, code, messageKey: "generic" }, rollback),
+      ).toBe(rollback);
+  });
+  it("uses the error's own copy otherwise", () => {
+    expect(
+      toastMessage(
+        { ok: false, code: "conflict", messageKey: "conflict" },
+        rollback,
+      ),
     ).toMatch(/just took this time/);
   });
 });
