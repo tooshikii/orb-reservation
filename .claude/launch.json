@@ -4,8 +4,32 @@
     {
       "name": "dev",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "proto",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "dev:proto"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "proto-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "exec",
+        "next",
+        "start",
+        "-H",
+        "0.0.0.0",
+        "-p",
+        "3001"
+      ],
+      "port": 3001
     }
   ]
 }

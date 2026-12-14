@@ -1,0 +1,252 @@
+/* Prototype-only motion. Loaded by app/proto/layout.tsx. Colours from tokens (globals.css). */
+
+/* ---------- Loader timing (HANDOFF section 1) ---------- */
+
+.orb-loader {
+  animation: proto-fade 120ms ease-out 300ms both;
+}
+.orb-slow {
+  animation: proto-show 0s linear 8s both;
+}
+.orb-static {
+  display: none;
+}
+
+/* Delayed swaps for L3 buttons and the 1 s "Saving…" tag. */
+.proto-before-300 {
+  animation: proto-hide 0s linear 300ms both;
+}
+.proto-after-300 {
+  animation: proto-show 0s linear 300ms both;
+}
+.proto-after-1s {
+  animation: proto-show 0s linear 1s both;
+}
+
+/* Loader B: globes take turns filling with the accent, left to right, 1.2 s loop. */
+.orb-fill {
+  fill: var(--accent);
+  opacity: 0;
+  animation: proto-fill 1.2s linear infinite;
+}
+.orb-fill-1 {
+  animation-delay: 0.4s;
+}
+.orb-fill-2 {
+  animation-delay: 0.8s;
+}
+.orb-fill-solo {
+  animation-name: proto-pulse;
+}
+
+@keyframes proto-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes proto-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes proto-hide {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes proto-fill {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  30% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0;
+  }
+}
+@keyframes proto-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  50% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 0;
+  }
+}
+@keyframes proto-slide {
+  from {
+    translate: var(--proto-slide) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes proto-rise {
+  from {
+    translate: 0 16px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* L3: keep the primary button ink while pending (real button greys out when disabled). */
+.proto-pending button:disabled {
+  background-color: var(--color-ink);
+}
+
+/* L2: old slot grid dims while the new day loads. */
+.proto-dim {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ---------- View transitions (HANDOFF section 4) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(site-header),
+::view-transition-group(proto-panel) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(proto-panel) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(proto-panel) {
+  animation: none;
+}
+
+/* Transition A: 60 px directional slide + fade. */
+::view-transition-old(.p-fwd) {
+  --proto-slide: -60px;
+  animation:
+    150ms ease-in both proto-fade reverse,
+    300ms ease-in-out both proto-slide reverse;
+}
+::view-transition-new(.p-fwd) {
+  --proto-slide: 60px;
+  animation:
+    210ms ease-out 150ms both proto-fade,
+    300ms ease-in-out both proto-slide;
+}
+::view-transition-old(.p-back) {
+  --proto-slide: 60px;
+  animation:
+    150ms ease-in both proto-fade reverse,
+    300ms ease-in-out both proto-slide reverse;
+}
+::view-transition-new(.p-back) {
+  --proto-slide: -60px;
+  animation:
+    210ms ease-out 150ms both proto-fade,
+    300ms ease-in-out both proto-slide;
+}
+
+/* Transition B: crossfade only. */
+::view-transition-old(.p-xfade) {
+  animation: 150ms ease-in both proto-fade reverse;
+}
+::view-transition-new(.p-xfade) {
+  animation: 210ms ease-out both proto-fade;
+}
+
+/* T2 shared card. */
+::view-transition-group(.morph) {
+  animation-duration: 300ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* T3 Suspense reveal. */
+::view-transition-old(.loader-out) {
+  animation: 150ms ease-in both proto-fade reverse;
+}
+::view-transition-new(.content-in) {
+  animation:
+    210ms ease-out 150ms both proto-fade,
+    210ms ease-out 150ms both proto-rise;
+}
+
+/* T4 slot grid crossfade on day change. */
+::view-transition-old(.grid-xfade) {
+  animation: 150ms ease-in both proto-fade reverse;
+}
+::view-transition-new(.grid-xfade) {
+  animation: 150ms ease-out both proto-fade;
+}
+
+/* ---------- Reduced motion: system setting or panel "force on" ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-anim {
+    display: none;
+  }
+  .orb-static {
+    display: inline;
+  }
+  .orb-loader {
+    animation: proto-show 0s linear 300ms both;
+  }
+  .orb-slow {
+    animation: proto-show 0s linear 8s both;
+  }
+  .proto-before-300 {
+    animation: proto-hide 0s linear 300ms both;
+  }
+  .proto-after-300 {
+    animation: proto-show 0s linear 300ms both;
+  }
+  .proto-after-1s {
+    animation: proto-show 0s linear 1s both;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: spec rule, must beat React's inline view-transition animations */
+    animation: none !important;
+  }
+}
+
+:root[data-proto-rm] .orb-anim {
+  display: none;
+}
+:root[data-proto-rm] .orb-static {
+  display: inline;
+}
+:root[data-proto-rm] .orb-loader {
+  animation: proto-show 0s linear 300ms both;
+}
+:root[data-proto-rm]::view-transition-group(*),
+:root[data-proto-rm]::view-transition-old(*),
+:root[data-proto-rm]::view-transition-new(*) {
+  /* biome-ignore lint/complexity/noImportantStyles: spec rule, must beat React's inline view-transition animations */
+  animation: none !important;
+}
+
+/* Rollback toast sits above a pinned primary button (BottomBar). */
+body:has(.sticky.bottom-0) .proto-toast {
+  bottom: 104px;
+}
