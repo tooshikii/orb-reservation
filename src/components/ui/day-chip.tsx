@@ -14,13 +14,11 @@ export function DayChip({
   status,
   chosen,
   href,
-  transitionTypes,
 }: {
   date: string;
   status: DayStatus;
   chosen: boolean;
   href: string;
-  transitionTypes?: string[];
 }) {
   const target = useNavTarget();
   const on = target ? target === href : chosen;
@@ -40,7 +38,6 @@ export function DayChip({
       href={href}
       aria-current={on ? "date" : undefined}
       className={`${base} ${look}`}
-      transitionTypes={transitionTypes}
     >
       {weekdayShort(date)}
       <b

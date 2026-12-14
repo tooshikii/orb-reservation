@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { usePendingWrites } from "@/components/staff/pending-writes";
 import { SavingTag } from "@/components/staff/saving-tag";
 import { timeOffLabel } from "@/lib/staff-format";
@@ -41,7 +41,11 @@ export function TimeOffList({
   today: string;
 }) {
   const { write, pending, clearFailed } = usePendingWrites();
-  const [clashes, setClashes] = useState<BookingLine[] | null>(null);
+  // The last add: its result shows under its row (O2).
+  const [added, setAdded] = useState<{
+    id: string;
+    clashes: BookingLine[];
+  } | null>(null);
   const [n, setN] = useState(0);
   const c = t.me.timeOffPage;
 
@@ -55,7 +59,7 @@ export function TimeOffList({
     const parsed = timeOffSchema.safeParse(values);
     if (!parsed.success) return false;
     const x = parsed.data;
-    setClashes(null);
+    setAdded(null);
     clearFailed();
     setN((i) => i + 1);
     write({
@@ -67,7 +71,7 @@ export function TimeOffList({
         x.kind === "off" ? c.offItem : c.extraItem,
       ),
       form: { href: "/me/time-off", values },
-      onSuccess: (d) => setClashes(d.clashes),
+      onSuccess: setAdded,
     });
     return true;
   };
@@ -101,36 +105,43 @@ export function TimeOffList({
               </li>
             ))}
             {shown.map((x) => (
-              <li
-                key={x.id}
-                className="flex items-center justify-between gap-2 line-b py-2"
-              >
-                <Item row={x} />
-                <button
-                  type="button"
-                  onClick={() => remove(x)}
-                  aria-label={`${c.remove} ${x.span}`}
-                  className="tap min-h-tap shrink-0 whitespace-nowrap rounded-pill line px-4 hover:bg-surface"
-                >
-                  {c.remove}
-                </button>
-              </li>
+              <Fragment key={x.id}>
+                <li className="flex items-center justify-between gap-2 line-b py-2">
+                  <Item row={x} />
+                  <button
+                    type="button"
+                    onClick={() => remove(x)}
+                    aria-label={`${c.remove} ${x.span}`}
+                    className="tap min-h-tap shrink-0 whitespace-nowrap rounded-pill line px-4 hover:bg-surface"
+                  >
+                    {c.remove}
+                  </button>
+                </li>
+                {added?.id === x.id && (
+                  <li className="line-b py-2">
+                    <AddResult clashes={added.clashes} />
+                  </li>
+                )}
+              </Fragment>
             ))}
           </ul>
         )}
-        {clashes &&
-          (clashes.length ? (
-            <BookingLines
-              title={c.clashTitle}
-              hint={c.clashHint}
-              items={clashes}
-            />
-          ) : (
-            <output className="block">{c.added}</output>
-          ))}
+        {added && !shown.some((x) => x.id === added.id) && (
+          <AddResult clashes={added.clashes} />
+        )}
       </section>
       <TimeOffForm today={today} onAdd={add} />
     </>
+  );
+}
+
+/** Clash box (bookings inside the new time off) or "Added." */
+function AddResult({ clashes }: { clashes: BookingLine[] }) {
+  const c = t.me.timeOffPage;
+  return clashes.length ? (
+    <BookingLines title={c.clashTitle} hint={c.clashHint} items={clashes} />
+  ) : (
+    <output className="block">{c.added}</output>
   );
 }
 
