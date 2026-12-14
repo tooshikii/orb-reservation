@@ -11,4 +11,14 @@ describe("clientOptions", () => {
     expect(clientOptions({ VERCEL: "1" }).max).toBe(1);
     expect(clientOptions({}).max).toBe(5);
   });
+
+  it("releases idle connections and fails fast on a full pool", () => {
+    const timeouts = {
+      idle_timeout: 20,
+      connect_timeout: 10,
+      max_lifetime: 300,
+    };
+    expect(clientOptions({ VERCEL: "1" })).toMatchObject(timeouts);
+    expect(clientOptions({})).toMatchObject(timeouts);
+  });
 });
