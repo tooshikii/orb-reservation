@@ -39,6 +39,122 @@
   animation-name: proto-pulse;
 }
 
+/* Loader D: each stroke (pathLength 1) draws on, holds, then draws off. 2.4 s loop, --d staggers. */
+.orb-draw {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: proto-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s)
+    infinite both;
+}
+
+/* Loader E: each letter's outline draws on, fills, holds, then empties and draws off. 2.4 s loop. */
+.orb-word-draw {
+  fill: currentColor;
+  fill-opacity: 0;
+  stroke: currentColor;
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: proto-word-draw 2.4s cubic-bezier(0.65, 0, 0.35, 1)
+    calc(var(--i) * 120ms) infinite both;
+}
+@keyframes proto-word-draw {
+  0% {
+    stroke-dashoffset: 160;
+    fill-opacity: 0;
+  }
+  40% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+  55%,
+  78% {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+  88% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+  100% {
+    stroke-dashoffset: -160;
+    fill-opacity: 0;
+  }
+}
+
+/* Loader G: letters rise in one by one with a bounce, hold, fade out. 2.4 s loop. */
+.orb-rise {
+  animation: proto-rise-letter 2.4s cubic-bezier(0.34, 1.56, 0.64, 1)
+    calc(var(--i) * 70ms) infinite both;
+}
+@keyframes proto-rise-letter {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+  14%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* Loader F: "Orb+" letters hop in a wave with squash and stretch; the + spins mid-air. */
+.orb-hop {
+  transform-origin: 50% 100%;
+  animation: proto-hop 0.9s ease-in-out calc(var(--i) * 110ms) infinite both;
+}
+.orb-hop:last-child {
+  animation-name: proto-hop-spin;
+}
+@keyframes proto-hop {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) scale(0.92, 1.08);
+  }
+  75% {
+    transform: none;
+  }
+}
+@keyframes proto-hop-spin {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) rotate(180deg);
+  }
+  75% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes proto-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45%,
+  75% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+  }
+}
+
 @keyframes proto-fade {
   from {
     opacity: 0;

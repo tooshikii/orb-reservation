@@ -1,13 +1,15 @@
 "use client";
 
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import { type Settings, useSettings } from "../_lib/settings";
 
 /*
  * ORB loader, three prototype variants. Marks are inlined from
  * docs/handoff/loading-and-optimistic/*.svg so currentColor works.
  * A: 3 globes, spinning meridians (spec). B: 3 globes take turns filling with accent.
- * C: one spinning globe at page size. Timing (300 ms delay, 8 s line) and the
+ * C: one spinning globe at page size. D: lines draw on into the final mark,
+ * hold, then draw off. E: "Orb+" logotype outlines draw on, then fill.
+ * F: "Orb+" letters hop. G: "Orb+" letters rise in with a bounce. Timing (300 ms delay, 8 s line) and the
  * reduced-motion swap are CSS in proto.css.
  */
 
@@ -79,19 +81,41 @@ function Masks({ id }: { id: string }) {
   );
 }
 
+type Mode = "spin" | "fill" | "static" | "draw";
+
+/** Loader D: props that make one stroke draw on after `delay` seconds. */
+const drawn = (mode: Mode, delay: number) =>
+  mode === "draw"
+    ? {
+        pathLength: 1,
+        className: "orb-draw",
+        style: { "--d": `${delay.toFixed(2)}s` } as CSSProperties,
+      }
+    : {};
+
 /** Equator + 2 parallels; they never move. `w` is the mark width (160 or 80). */
-const Parallels = ({ w = 160 }: { w?: number }) => {
+const Parallels = ({ w = 160, mode }: { w?: number; mode: Mode }) => {
   const [eq, par] = w === 160 ? [2.5, 7.7] : [1.5, 6.7];
   return (
     <>
-      <line x1={eq} y1={30} x2={w - eq} y2={30} />
-      <line x1={par} y1={15.75} x2={w - par} y2={15.75} />
-      <line x1={par} y1={44.25} x2={w - par} y2={44.25} />
+      <line x1={eq} y1={30} x2={w - eq} y2={30} {...drawn(mode, 0.55)} />
+      <line
+        x1={par}
+        y1={15.75}
+        x2={w - par}
+        y2={15.75}
+        {...drawn(mode, 0.65)}
+      />
+      <line
+        x1={par}
+        y1={44.25}
+        x2={w - par}
+        y2={44.25}
+        {...drawn(mode, 0.65)}
+      />
     </>
   );
 };
-
-type Mode = "spin" | "fill" | "static";
 
 /** 3-globe mark, viewBox 160×60. */
 function Globes({ mode, className }: { mode: Mode; className: string }) {
@@ -118,21 +142,45 @@ function Globes({ mode, className }: { mode: Mode; className: string }) {
                 className={`orb-fill orb-fill-${i}`}
               />
             )}
-            <ellipse cx={cx} cy={30} rx={38.5} ry={28.5} />
+            <ellipse
+              cx={cx}
+              cy={30}
+              rx={38.5}
+              ry={28.5}
+              {...drawn(mode, i * 0.12)}
+            />
             {mode === "spin" ? (
               [0, 0.4, 0.8].map((b) => (
                 <Meridian key={b} cx={cx} begin={b + i * 0.1} />
               ))
             ) : (
               <>
-                <ellipse cx={cx} cy={30} rx={25} ry={28.5} />
-                <ellipse cx={cx} cy={30} rx={12} ry={28.5} />
-                <line x1={cx} y1={1.5} x2={cx} y2={58.5} />
+                <ellipse
+                  cx={cx}
+                  cy={30}
+                  rx={25}
+                  ry={28.5}
+                  {...drawn(mode, 0.2 + i * 0.12)}
+                />
+                <ellipse
+                  cx={cx}
+                  cy={30}
+                  rx={12}
+                  ry={28.5}
+                  {...drawn(mode, 0.3 + i * 0.12)}
+                />
+                <line
+                  x1={cx}
+                  y1={1.5}
+                  x2={cx}
+                  y2={58.5}
+                  {...drawn(mode, 0.4 + i * 0.12)}
+                />
               </>
             )}
           </g>
         ))}
-        <Parallels />
+        <Parallels mode={mode} />
       </g>
     </svg>
   );
@@ -169,25 +217,114 @@ function Globe({
             className="orb-fill orb-fill-solo"
           />
         )}
-        <ellipse cx={40} cy={30} rx={38.5} ry={28.5} />
+        <ellipse cx={40} cy={30} rx={38.5} ry={28.5} {...drawn(mode, 0)} />
         {mode === "spin" ? (
           [0, 0.4, 0.8].map((b) => <Meridian key={b} cx={40} begin={b} />)
         ) : (
           <>
-            <ellipse cx={40} cy={30} rx={30.54} ry={28.5} />
-            <ellipse cx={40} cy={30} rx={5.03} ry={28.5} />
-            <ellipse cx={40} cy={30} rx={35.57} ry={28.5} />
+            <ellipse
+              cx={40}
+              cy={30}
+              rx={30.54}
+              ry={28.5}
+              {...drawn(mode, 0.2)}
+            />
+            <ellipse
+              cx={40}
+              cy={30}
+              rx={5.03}
+              ry={28.5}
+              {...drawn(mode, 0.3)}
+            />
+            <ellipse
+              cx={40}
+              cy={30}
+              rx={35.57}
+              ry={28.5}
+              {...drawn(mode, 0.4)}
+            />
           </>
         )}
-        <Parallels w={80} />
+        <Parallels w={80} mode={mode} />
       </g>
+    </svg>
+  );
+}
+
+const WORD = [..."Orb+"];
+
+/** "Orb+" logotype (logo/orb-lockup.png), one span per letter. F hops them, G rises them in. */
+function Wordmark({ motion, size }: { motion?: "hop" | "rise"; size: Size }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex font-display font-extrabold leading-none ${size === "page" ? "pt-3 text-display-l" : "text-small"}`}
+    >
+      {WORD.map((ch, i) => (
+        <span
+          key={ch}
+          className={motion ? `orb-${motion} inline-block` : undefined}
+          style={{ "--i": i } as CSSProperties}
+        >
+          {ch}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Loader E: letter outlines draw on, fill in, hold, draw off. */
+function WordDraw({ size }: { size: Size }) {
+  const h = size === "page" ? 40 : 18;
+  return (
+    <svg
+      viewBox="0 0 110 32"
+      aria-hidden="true"
+      height={h}
+      width={Math.round((h * 110) / 32)}
+      className="overflow-visible"
+    >
+      <text
+        x={55}
+        y={27}
+        textAnchor="middle"
+        className="font-display font-extrabold"
+        fontSize={28}
+        strokeWidth={size === "page" ? 1 : 1.6}
+      >
+        {WORD.map((ch, i) => (
+          <tspan
+            key={ch}
+            className="orb-word-draw"
+            style={{ "--i": i } as CSSProperties}
+          >
+            {ch}
+          </tspan>
+        ))}
+      </text>
     </svg>
   );
 }
 
 /** Animated + static mark; CSS shows one (reduced motion = static). */
 function Mark({ size, variant }: { size: Size; variant: Variant }) {
-  const motion: Mode = variant === "B" ? "fill" : "spin";
+  if (variant === "E" || variant === "F" || variant === "G")
+    return (
+      <>
+        <span className="orb-anim">
+          {variant === "E" ? (
+            <WordDraw size={size} />
+          ) : (
+            <Wordmark motion={variant === "F" ? "hop" : "rise"} size={size} />
+          )}
+        </span>
+        <span className="orb-static">
+          <Wordmark size={size} />
+        </span>
+      </>
+    );
+  const motion: Mode =
+    variant === "B" ? "fill" : variant === "D" ? "draw" : "spin";
   if (size === "inline")
     return (
       <>

@@ -7,7 +7,7 @@ export type Settings = {
   latency: number;
   fail: boolean;
   reducedMotion: "system" | "on";
-  loader: "A" | "B" | "C";
+  loader: "A" | "B" | "C" | "D" | "E" | "F" | "G";
   transition: "A" | "B" | "C";
   morph: boolean;
 };

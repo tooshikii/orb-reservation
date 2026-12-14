@@ -10,9 +10,13 @@ const VARIANTS = [
   { v: "A", what: "Spec: 3 globes, spinning meridians" },
   { v: "B", what: "Same mark, globes fill with accent in turn" },
   { v: "C", what: "One spinning globe at page size" },
+  { v: "D", what: "Lines draw on into the mark, hold, draw off" },
+  { v: "E", what: "Orb+ logotype: outlines draw on, then fill" },
+  { v: "F", what: "Orb+ logotype: letters hop" },
+  { v: "G", what: "Orb+ logotype: letters rise in, hold, fade" },
 ] as const;
 
-/** All 3 loaders at page and inline sizes, on paper, accent and the ink button. */
+/** All loaders at page and inline sizes, on paper, accent and the ink button. */
 export default function LoadersPage() {
   const [run, setRun] = useState(0);
   return (

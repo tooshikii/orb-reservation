@@ -44,6 +44,10 @@ const abc = ["A", "B", "C"].map((v) => ({ value: v, label: v })) as {
   value: "A" | "B" | "C";
   label: string;
 }[];
+const loaders = ["A", "B", "C", "D", "E", "F", "G"].map((v) => ({
+  value: v,
+  label: v,
+})) as { value: Settings["loader"]; label: string }[];
 const onOff = [
   { value: true, label: "On" },
   { value: false, label: "Off" },
@@ -95,7 +99,7 @@ export function ControlPanel() {
           <Choice
             legend="Loader"
             value={s.loader}
-            options={abc}
+            options={loaders}
             onChange={(loader) => set({ loader })}
           />
           <Choice
@@ -111,8 +115,9 @@ export function ControlPanel() {
             onChange={(morph) => set({ morph })}
           />
           <p className="m-0 text-label text-muted">
-            Loader: A spin · B fill · C one globe. Transition: A slide · B fade
-            · C none. Fail resets after one failed save.
+            Loader: A spin · B fill · C one globe · D draw · E word draw · F
+            word hop · G word rise. Transition: A slide · B fade · C none. Fail
+            resets after one failed save.
           </p>
         </div>
       )}

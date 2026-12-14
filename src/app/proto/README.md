@@ -59,7 +59,7 @@ under reduced motion. Inline size uses the mini globe for A and C, a filling min
 ## Decisions (2026-12-14)
 
 - **Reduced motion:** follow the system setting.
-- **Loader:** none of A/B/C is good enough. Needs a better animation (not chosen yet).
+- **Loader:** F ("Orb+" letters hop, + spins; static logotype under reduced motion). A–C rejected; D, E, G kept for reference.
 - **Page transition:** A (60 px slide + fade, header fixed).
 - **Shared card morph:** on. Only pairs if the summary card renders before the data, so each step's
   `loading.tsx` (or static shell) must already hold the card, with the inline loader where the data goes.
