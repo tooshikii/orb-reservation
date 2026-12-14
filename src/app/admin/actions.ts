@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import type { Db } from "@/db/client";
+import type { ActionResult } from "@/lib/action-result";
 import { t } from "@/messages/en";
+import { runAction } from "@/server/action";
 import {
   addClosedDate,
   inviteStylist,
@@ -13,6 +16,8 @@ import {
 } from "@/server/admin/admin";
 import { publicPagesChanged } from "@/server/booking/public-cache";
 import { getDeps } from "@/server/deps";
+import { ValidationError } from "@/server/errors";
+import { log } from "@/server/log";
 import { requireAdmin } from "@/server/stylist/access";
 import {
   closedDateSchema,
@@ -88,26 +93,43 @@ export async function saveSalonAction(
   return { saved: (prev.saved ?? 0) + 1 };
 }
 
-export async function addClosedDateAction(f: FormData) {
-  await requireAdmin();
-  const d = closedDateSchema.safeParse(str(f, "date"));
-  if (d.success) await addClosedDate((await getDeps()).db, d.data);
-  publicPagesChanged();
-  revalidatePath("/admin");
+/** An admin write behind an optimistic switch (O5): result shape, one log line per failure. */
+async function adminWrite<T>(
+  name: string,
+  fn: (db: Db) => Promise<T>,
+): Promise<ActionResult<T>> {
+  const staff = await requireAdmin();
+  const r = await runAction(name, async () => fn((await getDeps()).db));
+  if (!r.ok)
+    log.warn("optimistic_rollback", { code: r.code, userId: staff.user.id });
+  else {
+    publicPagesChanged();
+    revalidatePath("/admin");
+  }
+  return r;
 }
 
-export async function removeClosedDateAction(f: FormData) {
-  await requireAdmin();
-  const d = closedDateSchema.safeParse(str(f, "date"));
-  if (d.success) await removeClosedDate((await getDeps()).db, d.data);
-  publicPagesChanged();
-  revalidatePath("/admin");
+export async function addClosedDateAction(date: string) {
+  return adminWrite("addClosedDate", async (db) => {
+    const d = closedDateSchema.safeParse(date);
+    if (!d.success) throw new ValidationError({ date: e.date ?? e.name });
+    await addClosedDate(db, d.data);
+    return null;
+  });
+}
+
+export async function removeClosedDateAction(date: string) {
+  return adminWrite("removeClosedDate", async (db) => {
+    const d = closedDateSchema.safeParse(date);
+    if (d.success) await removeClosedDate(db, d.data);
+    return null;
+  });
 }
 
 /** OPEN OQ-01 switch. */
-export async function setApprovalAction(f: FormData) {
-  await requireAdmin();
-  await setBookingApproval((await getDeps()).db, str(f, "on") === "1");
-  publicPagesChanged();
-  revalidatePath("/admin");
+export async function setApprovalAction(on: boolean) {
+  return adminWrite("setApproval", async (db) => {
+    await setBookingApproval(db, on);
+    return null;
+  });
 }
