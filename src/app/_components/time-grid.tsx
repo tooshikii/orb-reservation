@@ -1,7 +1,9 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useState } from "react";
 import { BottomBar, PrimaryLink } from "@/components/ui/button";
+import { FORWARD } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { t } from "@/messages/en";
 import { rescheduleAction } from "../actions/booking";
@@ -32,6 +34,12 @@ export function TimeGrid({
   const pick = slots.find((s) => s.iso === chosen);
   const withT = (href: string, iso: string) =>
     `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(iso)}`;
+  const next = pick && mode.kind === "book" ? withT(mode.href, pick.iso) : null;
+  const router = useRouter();
+  // T2 pairs only if C3 renders in its first frame: fetch it all once a slot is chosen.
+  useEffect(() => {
+    if (next) router.prefetch(next, { kind: "navigation" });
+  }, [next, router]);
 
   return (
     <>
@@ -65,7 +73,9 @@ export function TimeGrid({
         <BottomBar>
           {mode.kind === "book" ? (
             <PrimaryLink
-              href={withT(mode.href, pick.iso)}
+              href={next ?? ""}
+              transitionTypes={FORWARD}
+              prefetch="navigation"
               arrow={t.pickTime.next}
             >
               {dayLabel} · {pick.label}

@@ -90,7 +90,10 @@ test("a 30-character handle wraps on C4b instead of overflowing", async ({
   await page.getByLabel("Your Instagram").fill(handle);
   await page.getByRole("button", { name: /Book it/ }).click();
 
-  await expect(page.getByText(`@${handle}.`)).toBeVisible();
+  // Not getByText: Next's route announcer reads the same h1 out.
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`@${handle}\\.`) }),
+  ).toBeVisible();
   const overflows = await page.evaluate(
     () =>
       document.documentElement.scrollWidth >

@@ -11,6 +11,7 @@ import {
 } from "react";
 import { BottomBar } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { BACK } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
 import { failureMessage } from "@/lib/action-result";
@@ -89,6 +90,7 @@ export function DetailsForm({
           <span className="text-small">{t.details.detailsKept}</span>
           <Link
             href={timesHref}
+            transitionTypes={BACK}
             className="flex min-h-tap items-center self-start underline"
           >
             {t.details.pickAnother}

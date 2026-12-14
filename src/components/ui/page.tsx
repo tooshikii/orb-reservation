@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { PageTransition } from "./page-transition";
 
-/** 390px-first page column with 20px side margins. Sets the stylist accent. Long words (handles, emails) wrap. */
+/** T1 slide on navigation. 390px-first page column with 20px side margins. Sets the stylist accent. Long words (handles, emails) wrap. */
 export function Page({
   children,
   accent,
@@ -9,12 +10,14 @@ export function Page({
   accent?: string;
 }) {
   return (
-    <div
-      data-accent={accent}
-      className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-4 px-page pt-3 pb-6 wrap-anywhere"
-    >
-      {children}
-    </div>
+    <PageTransition>
+      <div
+        data-accent={accent}
+        className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col gap-4 px-page pt-3 pb-6 wrap-anywhere"
+      >
+        {children}
+      </div>
+    </PageTransition>
   );
 }
 

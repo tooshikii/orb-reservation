@@ -112,7 +112,9 @@ async function openC3(page: Page, day: string, name: string) {
     .first()
     .click();
   await page.getByRole("link", { name: /Next(?! free)/ }).click();
-  await expect(page.getByRole("heading", { name: "Almost done" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Almost done" }),
+  ).toBeVisible();
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Your Instagram").fill("@e2e.loading");
   return page.url();
@@ -155,17 +157,23 @@ test("slot taken: box on C3, typed values kept, focus on the box", async ({
 }) => {
   const c3 = await openC3(page, workingDayAhead(6), "E2E First");
   await page.getByRole("button", { name: /Book it/ }).click();
-  await expect(page.getByRole("heading", { name: /You're booked/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /You're booked/ }),
+  ).toBeVisible();
 
   await page.goto(c3);
   await page.getByLabel("Your name").fill("E2E Second");
   await page.getByLabel("Your Instagram").fill("@e2e.second");
   await page.getByRole("button", { name: /Book it/ }).click();
-  const box = page.getByRole("alert").filter({ hasText: "just took this time" });
+  const box = page
+    .getByRole("alert")
+    .filter({ hasText: "just took this time" });
   await expect(box).toBeVisible();
   await expect(box).toBeFocused();
   await expect(page.getByLabel("Your name")).toHaveValue("E2E Second");
   await expect(page).toHaveURL(c3);
   await box.getByRole("link").click();
-  await expect(page.getByRole("heading", { name: "Pick a time" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pick a time" }),
+  ).toBeVisible();
 });

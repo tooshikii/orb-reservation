@@ -114,3 +114,110 @@
     animation: orb-show 0s linear 1s both;
   }
 }
+
+/* ---------- Page transitions (handoff section 4) ---------- */
+
+/* Clicks pass through to the live page while a transition runs. */
+::view-transition {
+  pointer-events: none;
+}
+/* Only named or classed parts move; the rest swaps. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Header and logo never move. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* T1: old page fades out 150 ms and slides 60 px over 300 ms; new page slides in, fades in from 150 ms. */
+::view-transition-old(.nav-forward) {
+  --slide: -60px;
+  animation:
+    150ms ease-in both orb-fade reverse,
+    300ms ease-in-out both orb-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide: 60px;
+  animation:
+    210ms ease-out 150ms both orb-fade,
+    300ms ease-in-out both orb-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide: 60px;
+  animation:
+    150ms ease-in both orb-fade reverse,
+    300ms ease-in-out both orb-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide: -60px;
+  animation:
+    210ms ease-out 150ms both orb-fade,
+    300ms ease-in-out both orb-slide;
+}
+
+/* T2: the shared card travels and reshapes; its new text fades in at the end. */
+::view-transition-group(.morph) {
+  animation-duration: 300ms;
+  animation-timing-function: ease-in-out;
+}
+::view-transition-old(.morph) {
+  animation: 120ms ease-in both orb-fade reverse;
+}
+::view-transition-new(.morph) {
+  animation: 150ms ease-out 150ms both orb-fade;
+}
+
+/* T3: loader out 150 ms, content in 210 ms + rise 16 px, from 150 ms. */
+::view-transition-old(.loader-out) {
+  animation: 150ms ease-in both orb-fade reverse;
+}
+::view-transition-new(.content-in) {
+  animation:
+    210ms ease-out 150ms both orb-fade,
+    210ms ease-out 150ms both orb-rise;
+}
+
+/* T4: slot grid / month grid crossfade 150 ms. */
+::view-transition-old(.grid-xfade) {
+  animation: 150ms ease-in both orb-fade reverse;
+}
+::view-transition-new(.grid-xfade) {
+  animation: 150ms ease-out both orb-fade;
+}
+
+@keyframes orb-slide {
+  from {
+    translate: var(--slide) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes orb-rise {
+  from {
+    translate: 0 16px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* Reduced motion: instant swap ("no motion at all"). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat React's inline view-transition animations */
+    animation: none !important;
+  }
+}

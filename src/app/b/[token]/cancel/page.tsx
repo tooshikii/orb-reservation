@@ -1,9 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { cancelAction } from "@/app/actions/booking";
 import { BottomBar } from "@/components/ui/button";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
+import { BACK, PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import {
   PendingFieldset,
@@ -18,9 +18,9 @@ import { getDeps } from "@/server/deps";
 /** C7 cancel. */
 export default function CancelRoute(props: PageProps<"/b/[token]/cancel">) {
   return (
-    <Suspense fallback={<RouteLoader />}>
+    <PageSuspense fallback={<RouteLoader />}>
       <CancelPage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -60,7 +60,7 @@ async function CancelPage({ params }: PageProps<"/b/[token]/cancel">) {
           <SubmitButton pendingLabel={t.pending.cancelling}>
             {t.cancel.confirm}
           </SubmitButton>
-          <PendingSecondaryLink href={`/b/${token}`}>
+          <PendingSecondaryLink href={`/b/${token}`} transitionTypes={BACK}>
             {t.cancel.keep}
           </PendingSecondaryLink>
         </BottomBar>

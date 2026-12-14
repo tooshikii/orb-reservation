@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { Header } from "@/components/ui/header";
+import { MorphCard } from "@/components/ui/morph-card";
 import { Page, Title } from "@/components/ui/page";
+import { PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { dateIn } from "@/domain/time";
@@ -17,9 +18,9 @@ export default function DetailsRoute(
   props: PageProps<"/[stylistSlug]/[serviceId]/details">,
 ) {
   return (
-    <Suspense fallback={<RouteLoader right={t.details.step} />}>
+    <PageSuspense fallback={<RouteLoader right={t.details.step} />}>
       <DetailsPage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -43,14 +44,16 @@ async function DetailsPage({
     <Page accent={stylist.accent}>
       <Header back={timesHref} right={t.details.step} />
       <Title>{t.details.title}</Title>
-      <SummaryCard>
-        <b>
-          {service.name} with {t.stylist.title(stylist.displayName)}
-        </b>
-        <span className="text-small">
-          {dayTime(startsAt)} · {price(service.priceCents, service.priceFrom)}
-        </span>
-      </SummaryCard>
+      <MorphCard serviceId={service.id}>
+        <SummaryCard>
+          <b>
+            {service.name} with {t.stylist.title(stylist.displayName)}
+          </b>
+          <span className="text-small">
+            {dayTime(startsAt)} · {price(service.priceCents, service.priceFrom)}
+          </span>
+        </SummaryCard>
+      </MorphCard>
       <DetailsForm
         slug={stylist.slug}
         serviceId={service.id}

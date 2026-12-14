@@ -1,13 +1,15 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 import { DayChip } from "@/components/ui/day-chip";
 import { Header } from "@/components/ui/header";
+import { MorphCard } from "@/components/ui/morph-card";
 import {
   NavPending,
   PendingLink,
   PendingRegion,
 } from "@/components/ui/nav-pending";
 import { Page, Title } from "@/components/ui/page";
+import { BACK } from "@/components/ui/page-transition";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { addDays, dateIn, type IsoDate } from "@/domain/time";
@@ -103,26 +105,29 @@ export function PickTimeShell({
       <Title>
         {mode.kind === "book" ? t.pickTime.title : t.pickTime.changeTitle}
       </Title>
-      <SummaryCard
-        action={
-          mode.kind === "book" && (
-            <Link
-              href={back}
-              className="flex min-h-tap items-center text-small"
-            >
-              {t.common.change}
-            </Link>
-          )
-        }
-      >
-        <b>
-          {service.name} with {t.stylist.title(stylist.displayName)}
-        </b>
-        <span className="text-small">
-          {aboutTime(service.durationMin)} ·{" "}
-          {price(service.priceCents, service.priceFrom)}
-        </span>
-      </SummaryCard>
+      <MorphCard serviceId={service.id}>
+        <SummaryCard
+          action={
+            mode.kind === "book" && (
+              <Link
+                href={back}
+                transitionTypes={BACK}
+                className="flex min-h-tap items-center text-small"
+              >
+                {t.common.change}
+              </Link>
+            )
+          }
+        >
+          <b>
+            {service.name} with {t.stylist.title(stylist.displayName)}
+          </b>
+          <span className="text-small">
+            {aboutTime(service.durationMin)} ·{" "}
+            {price(service.priceCents, service.priceFrom)}
+          </span>
+        </SummaryCard>
+      </MorphCard>
       {children}
     </Page>
   );
@@ -232,30 +237,41 @@ export async function PickTimeSlots({
 
       {day && (
         <PendingRegion label={t.loader.findingTimes}>
-          <TimeGrid
-            key={`${day.date}:${query.t ?? ""}`}
-            initial={query.t}
-            heading={t.pickTime.freeOn(dateLabel(day.date))}
-            slots={day.slots.map((s) => ({
-              iso: s.start.toISOString(),
-              label: s.label,
-            }))}
-            dayLabel={dateLabel(day.date)}
-            mode={
-              mode.kind === "book"
-                ? { kind: "book", href: `${mode.detailsPath}${qs(keep)}` }
-                : { kind: "change", token: mode.token }
-            }
+          {/* T4: the grid crossfades when the day changes. */}
+          <ViewTransition
+            key={day.date}
+            name="slot-grid"
+            share="grid-xfade"
+            enter="grid-xfade"
+            default="none"
           >
-            {stylist.instagramHandle && (
-              <p className="m-0 text-small">
-                {t.pickTime.nothingFits}{" "}
-                <a href={instagramDm(stylist.instagramHandle)}>
-                  {t.common.messageOnInstagram(stylist.displayName)}
-                </a>
-              </p>
-            )}
-          </TimeGrid>
+            <div className="flex flex-1 flex-col gap-4">
+              <TimeGrid
+                key={`${day.date}:${query.t ?? ""}`}
+                initial={query.t}
+                heading={t.pickTime.freeOn(dateLabel(day.date))}
+                slots={day.slots.map((s) => ({
+                  iso: s.start.toISOString(),
+                  label: s.label,
+                }))}
+                dayLabel={dateLabel(day.date)}
+                mode={
+                  mode.kind === "book"
+                    ? { kind: "book", href: `${mode.detailsPath}${qs(keep)}` }
+                    : { kind: "change", token: mode.token }
+                }
+              >
+                {stylist.instagramHandle && (
+                  <p className="m-0 text-small">
+                    {t.pickTime.nothingFits}{" "}
+                    <a href={instagramDm(stylist.instagramHandle)}>
+                      {t.common.messageOnInstagram(stylist.displayName)}
+                    </a>
+                  </p>
+                )}
+              </TimeGrid>
+            </div>
+          </ViewTransition>
         </PendingRegion>
       )}
     </NavPending>

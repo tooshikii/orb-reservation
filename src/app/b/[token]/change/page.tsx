@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 import { PickTimeShell, PickTimeSlots } from "@/app/_components/pick-time";
+import { PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { dateIn } from "@/domain/time";
 import { one } from "@/lib/links";
@@ -10,9 +10,9 @@ import { getDeps } from "@/server/deps";
 /** C-07 change time: C2 for an existing booking. Its own time counts as free. */
 export default function ChangeRoute(props: PageProps<"/b/[token]/change">) {
   return (
-    <Suspense fallback={<RouteLoader />}>
+    <PageSuspense fallback={<RouteLoader />}>
       <ChangePage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 

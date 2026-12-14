@@ -7,6 +7,7 @@ import {
   PickTimeSlots,
 } from "@/app/_components/pick-time";
 import { OrbLoader } from "@/components/ui/orb-loader";
+import { PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { one } from "@/lib/links";
 import { t } from "@/messages/en";
@@ -18,9 +19,9 @@ type Props = PageProps<"/[stylistSlug]/[serviceId]/time">;
 /** C2 pick a time (C2b with `?view=month`). Card from cache; free times stream in. */
 export default function TimeRoute(props: Props) {
   return (
-    <Suspense fallback={<RouteLoader right={t.pickTime.step} />}>
+    <PageSuspense fallback={<RouteLoader right={t.pickTime.step} />}>
       <TimePage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 

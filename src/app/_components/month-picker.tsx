@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "react";
 import {
   NavPending,
   PendingLink,
@@ -100,43 +101,62 @@ export function MonthPicker({
         )}
       </div>
       <PendingRegion label={t.loader.findingTimes}>
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {WEEKDAYS.map((w) => (
-            <span key={w} className="text-label text-muted" aria-hidden="true">
-              {w[0]}
-            </span>
-          ))}
-          {cells.map((d) => {
-            const s = status.get(d);
-            const start = d === first ? COL_START[isoWeekday(first) - 1] : "";
-            const cell = `flex h-tap flex-col items-center justify-center rounded-pill no-underline ${start}`;
-            if (!s || s === "off") {
-              return (
-                <span key={d} className={`${cell} text-muted`}>
-                  {dayOfMonth(d)}
+        {/* T4: the month grid crossfades on month change. */}
+        <ViewTransition
+          key={month}
+          name="month-grid"
+          share="grid-xfade"
+          enter="grid-xfade"
+          default="none"
+        >
+          <div className="flex flex-col gap-4">
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {WEEKDAYS.map((w) => (
+                <span
+                  key={w}
+                  className="text-label text-muted"
+                  aria-hidden="true"
+                >
+                  {w[0]}
                 </span>
-              );
-            }
-            return (
-              <Link
-                key={d}
-                href={dayHref(d)}
-                className={`${cell} tap hover:bg-surface`}
-              >
-                <span className={s === "full" ? "line-through" : ""}>
-                  {dayOfMonth(d)}
-                </span>
-                <span aria-hidden="true" className="text-[10px] leading-none">
-                  {s === "free" ? "●" : " "}
-                </span>
-                <span className="sr-only">
-                  {s === "full" ? t.pickTime.full : ""}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-        <p className="m-0 text-label text-muted">{t.pickDate.legend}</p>
+              ))}
+              {cells.map((d) => {
+                const s = status.get(d);
+                const start =
+                  d === first ? COL_START[isoWeekday(first) - 1] : "";
+                const cell = `flex h-tap flex-col items-center justify-center rounded-pill no-underline ${start}`;
+                if (!s || s === "off") {
+                  return (
+                    <span key={d} className={`${cell} text-muted`}>
+                      {dayOfMonth(d)}
+                    </span>
+                  );
+                }
+                return (
+                  <Link
+                    key={d}
+                    href={dayHref(d)}
+                    className={`${cell} tap hover:bg-surface`}
+                  >
+                    <span className={s === "full" ? "line-through" : ""}>
+                      {dayOfMonth(d)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-[10px] leading-none"
+                    >
+                      {s === "free" ? "●" : " "}
+                    </span>
+                    <span className="sr-only">
+                      {s === "full" ? t.pickTime.full : ""}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+            <p className="m-0 text-label text-muted">{t.pickDate.legend}</p>
+          </div>
+        </ViewTransition>
       </PendingRegion>
     </NavPending>
   );
