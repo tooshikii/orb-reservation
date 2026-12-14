@@ -1,30 +1,103 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type FormEvent, useState } from "react";
+import { useFailedForm } from "@/components/staff/pending-writes";
 import { PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { Field } from "@/components/ui/field";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
+import { fieldErrors } from "@/lib/field-errors";
 import { t } from "@/messages/en";
-import { addTimeOffAction, type TimeOffState } from "../actions";
-import { BookingLines } from "../booking-lines";
+import { timeOffSchema } from "@/server/stylist/schemas";
 
-/** S5 add form: I'm off / Extra hours, dates, whole days or times, private note. */
-export function TimeOffForm({ today }: { today: string }) {
-  const [state, action, pending] = useActionState<TimeOffState, FormData>(
-    addTimeOffAction,
-    {},
+export type TimeOffValues = {
+  kind: string;
+  fromDate: string;
+  toDate: string;
+  wholeDays: boolean;
+  fromTime: string;
+  toTime: string;
+  note: string;
+};
+
+const valuesOf = (f: FormData): TimeOffValues => ({
+  kind: String(f.get("kind") ?? "off"),
+  fromDate: String(f.get("fromDate") ?? ""),
+  toDate: String(f.get("toDate") ?? ""),
+  wholeDays: f.get("wholeDays") === "on",
+  fromTime: String(f.get("fromTime") ?? ""),
+  toTime: String(f.get("toTime") ?? ""),
+  note: String(f.get("note") ?? ""),
+});
+
+/**
+ * S5 add form: I'm off / Extra hours, dates, whole days or times, private note.
+ * Checked here, then added optimistically (`onAdd`). After a failed save it reopens
+ * with what was typed.
+ */
+export function TimeOffForm({
+  today,
+  onAdd,
+}: {
+  today: string;
+  onAdd: (values: TimeOffValues) => boolean;
+}) {
+  const failed = useFailedForm("/me/time-off");
+  return (
+    <Form
+      key={failed ? JSON.stringify(failed.values) : "new"}
+      today={today}
+      onAdd={onAdd}
+      initial={failed?.values as TimeOffValues | undefined}
+      serverErrors={failed?.fields}
+    />
   );
-  const [kind, setKind] = useState<"off" | "extra">("off");
-  const [whole, setWhole] = useState(true);
+}
+
+function Form({
+  today,
+  onAdd,
+  initial,
+  serverErrors,
+}: {
+  today: string;
+  onAdd: (values: TimeOffValues) => boolean;
+  initial?: TimeOffValues;
+  serverErrors?: Record<string, string>;
+}) {
+  const [kind, setKind] = useState<"off" | "extra">(
+    initial?.kind === "extra" ? "extra" : "off",
+  );
+  const [whole, setWhole] = useState(initial?.wholeDays ?? true);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [reset, setReset] = useState(0);
   const c = t.me.timeOffPage;
-  const e = state.errors ?? {};
+  const e: Record<string, string | undefined> = { ...serverErrors, ...errors };
   const withTimes = kind === "extra" || !whole;
+  const v = reset ? undefined : initial;
+
+  const submit = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const values = valuesOf(new FormData(ev.currentTarget));
+    const parsed = timeOffSchema.safeParse({
+      ...values,
+      toDate: values.toDate || undefined,
+    });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error, c.errors, c.errors.generic));
+      return;
+    }
+    setErrors({});
+    if (onAdd(values)) {
+      ev.currentTarget.reset();
+      setReset((n) => n + 1);
+    }
+  };
 
   return (
     <form
-      key={state.added ?? 0}
-      action={action}
+      key={reset}
+      onSubmit={submit}
       className="flex flex-col gap-4"
       noValidate
     >
@@ -42,6 +115,7 @@ export function TimeOffForm({ today }: { today: string }) {
         <Field
           id="fromDate"
           name="fromDate"
+          defaultValue={v?.fromDate}
           type="date"
           min={today}
           label={kind === "extra" ? c.day : c.from}
@@ -51,6 +125,7 @@ export function TimeOffForm({ today }: { today: string }) {
           <Field
             id="toDate"
             name="toDate"
+            defaultValue={v?.toDate}
             type="date"
             min={today}
             label={c.to}
@@ -72,6 +147,7 @@ export function TimeOffForm({ today }: { today: string }) {
           <Field
             id="fromTime"
             name="fromTime"
+            defaultValue={v?.fromTime}
             type="time"
             step={900}
             label={c.fromTime}
@@ -80,6 +156,7 @@ export function TimeOffForm({ today }: { today: string }) {
           <Field
             id="toTime"
             name="toTime"
+            defaultValue={v?.toTime}
             type="time"
             step={900}
             label={c.toTime}
@@ -90,6 +167,7 @@ export function TimeOffForm({ today }: { today: string }) {
       <Field
         id="note"
         name="note"
+        defaultValue={v?.note}
         label={c.note}
         maxLength={200}
         error={e.note}
@@ -99,17 +177,7 @@ export function TimeOffForm({ today }: { today: string }) {
           ! {e.form ?? e.kind}
         </p>
       )}
-      <PrimaryButton disabled={pending}>{c.add}</PrimaryButton>
-      {state.added && !state.clashes?.length && (
-        <output className="block">{c.added}</output>
-      )}
-      {!!state.clashes?.length && (
-        <BookingLines
-          title={c.clashTitle}
-          hint={c.clashHint}
-          items={state.clashes}
-        />
-      )}
+      <PrimaryButton>{c.add}</PrimaryButton>
     </form>
   );
 }

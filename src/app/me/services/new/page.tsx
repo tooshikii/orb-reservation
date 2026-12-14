@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import { Title } from "@/components/ui/page";
+import { PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { t } from "@/messages/en";
 import { requireStylist } from "@/server/stylist/access";
@@ -9,9 +9,9 @@ import { ServiceForm } from "../service-form";
 /** S3 for a new service. */
 export default function NewServiceRoute() {
   return (
-    <Suspense fallback={<RouteLoader right={t.me.label} />}>
+    <PageSuspense fallback={<RouteLoader right={t.me.label} />}>
       <NewService />
-    </Suspense>
+    </PageSuspense>
   );
 }
 

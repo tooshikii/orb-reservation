@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PrimaryButton, SecondaryLink, TextLink } from "@/components/ui/button";
 import { Title } from "@/components/ui/page";
+import { BACK, PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
@@ -19,9 +19,9 @@ import { MoveForm } from "./move-form";
 /** S-08: the stylist's view of one booking: move (no cut-off) or cancel. `?cancel=1` asks to confirm. */
 export default function StylistBookingRoute(props: PageProps<"/me/b/[code]">) {
   return (
-    <Suspense fallback={<RouteLoader right={t.me.label} />}>
+    <PageSuspense fallback={<RouteLoader right={t.me.label} />}>
       <StylistBooking {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -65,7 +65,9 @@ async function StylistBooking({
           <input type="hidden" name="code" value={b.manageToken} />
           <input type="hidden" name="bookingId" value={b.id} />
           <PrimaryButton>{c.cancelConfirm}</PrimaryButton>
-          <SecondaryLink href={path}>{c.keep}</SecondaryLink>
+          <SecondaryLink href={path} transitionTypes={BACK}>
+            {c.keep}
+          </SecondaryLink>
         </form>
       </StaffPage>
     );

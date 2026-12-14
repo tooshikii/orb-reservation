@@ -1,12 +1,25 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useActionState, useState } from "react";
+import {
+  useFailedForm,
+  useLeft,
+  usePendingWrites,
+} from "@/components/staff/pending-writes";
 import { BottomBar, PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { Field } from "@/components/ui/field";
 import { TextArea } from "@/components/ui/text-area";
+import { fieldErrors } from "@/lib/field-errors";
 import { t } from "@/messages/en";
-import { type ServiceFormState, saveServiceAction } from "../actions";
+import { serviceSchema } from "@/server/stylist/schemas";
+import {
+  type ServiceFormState,
+  saveServiceAction,
+  updateServiceAction,
+} from "../actions";
+import { serviceKey } from "./service-list";
 
 export type ServiceValues = {
   id?: string;
@@ -21,15 +34,75 @@ export type ServiceValues = {
   hidden: boolean;
 };
 
-/** S3 edit a service, with the processing-gap bar. */
+const valuesOf = (f: FormData) => ({
+  name: String(f.get("name") ?? ""),
+  description: String(f.get("description") ?? ""),
+  price: String(f.get("price") ?? ""),
+  priceFrom: f.get("priceFrom") === "on",
+  durationMin: String(f.get("durationMin") ?? ""),
+  hasGap: f.get("hasGap") === "on",
+  gapStartMin: String(f.get("gapStartMin") ?? ""),
+  gapLengthMin: String(f.get("gapLengthMin") ?? ""),
+  hidden: f.get("hidden") === "on",
+});
+
+/**
+ * S3 new / edit a service, with the processing-gap bar.
+ * Edit is optimistic (O1): checked here, then back to S2 at once while it saves.
+ * If the save fails, this form reopens with what was typed. New stays server-confirmed.
+ */
 export function ServiceForm({ initial }: { initial: ServiceValues }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState<ServiceFormState, FormData>(
     saveServiceAction,
     {},
   );
-  const v = { ...initial, ...(state.values as Partial<ServiceValues>) };
-  const e = state.errors ?? {};
+  const { write, clearFailed } = usePendingWrites();
+  const left = useLeft();
+  const href = initial.id ? `/me/services/${initial.id}` : "";
+  const failed = useFailedForm(href);
+  const [local, setLocal] = useState<Record<string, string>>({});
+  const v = {
+    ...initial,
+    ...(state.values as Partial<ServiceValues>),
+    ...(failed?.values as Partial<ServiceValues> | undefined),
+  };
+  const e: Record<string, string | undefined> = {
+    ...state.errors,
+    ...failed?.fields,
+    ...local,
+  };
   const c = t.me.service;
+
+  const saveEdit = (ev: FormEvent<HTMLFormElement>) => {
+    const id = initial.id;
+    if (!id) return;
+    ev.preventDefault();
+    const values = valuesOf(new FormData(ev.currentTarget));
+    const parsed = serviceSchema.safeParse(values);
+    if (!parsed.success) {
+      setLocal(fieldErrors(parsed.error, c.errors, c.errors.generic));
+      return;
+    }
+    const x = parsed.data;
+    clearFailed();
+    write({
+      key: serviceKey(id),
+      value: {
+        name: x.name,
+        priceCents: x.priceCents,
+        priceFrom: x.priceFrom,
+        durationMin: x.durationMin,
+        gapLengthMin: x.gapLengthMin,
+        hidden: x.hidden,
+      },
+      send: () => updateServiceAction(id, values),
+      rollback: t.optimistic.rollback("save", x.name),
+      form: { href, values },
+      after: left(),
+    });
+    router.push("/me/services", { transitionTypes: ["nav-back"] });
+  };
   const [duration, setDuration] = useState(v.durationMin);
   const [hasGap, setHasGap] = useState(v.hasGap);
   const [gapStart, setGapStart] = useState(v.gapStartMin);
@@ -42,6 +115,7 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
   return (
     <form
       action={action}
+      onSubmit={saveEdit}
       className="flex flex-1 flex-col gap-[18px]"
       noValidate
     >

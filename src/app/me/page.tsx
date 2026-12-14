@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 import {
   SecondaryButton,
   SecondaryLink,
@@ -7,6 +6,7 @@ import {
 } from "@/components/ui/button";
 import { CopyLink } from "@/components/ui/copy-link";
 import { Title } from "@/components/ui/page";
+import { FORWARD, PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { SettingsRow } from "@/components/ui/settings-row";
 import { appUrl } from "@/lib/app-url";
@@ -17,18 +17,17 @@ import { t } from "@/messages/en";
 import { getDeps } from "@/server/deps";
 import { requireStylist } from "@/server/stylist/access";
 import { getHome } from "@/server/stylist/home";
-import { accentSchema } from "@/server/stylist/schemas";
 import { signInWithGoogle, signOut } from "../sign-in/actions";
-import { setAccentAction } from "./actions";
+import { AccentPicker } from "./accent-picker";
 import { ClientLink } from "./client-link";
 import { Section, StaffPage } from "./staff-page";
 
 /** S1 stylist home. */
 export default function MePage() {
   return (
-    <Suspense fallback={<RouteLoader right={t.me.label} />}>
+    <PageSuspense fallback={<RouteLoader right={t.me.label} />}>
       <Home />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -118,6 +117,7 @@ async function Home() {
 
       <Link
         href="/me/add"
+        transitionTypes={FORWARD}
         className="tap flex min-h-field items-center justify-between rounded-pill line px-5 font-bold no-underline hover:bg-surface"
       >
         <span>{m.addBooking}</span>
@@ -143,33 +143,7 @@ async function Home() {
       </nav>
 
       <Section title={m.colour}>
-        <form action={setAccentAction} className="flex flex-wrap gap-2">
-          {accentSchema.options.map((key) => {
-            const on = key === stylist.accent;
-            return (
-              <button
-                key={key}
-                type="submit"
-                name="accent"
-                value={key}
-                data-accent={key}
-                aria-label={m.accents[key]}
-                aria-pressed={on}
-                className="tap flex size-tap items-center justify-center rounded-pill line bg-accent font-bold"
-              >
-                {on && <span aria-hidden="true">✓</span>}
-              </button>
-            );
-          })}
-        </form>
-        <div className="flex items-center gap-3">
-          <span className="flex h-slot shrink-0 items-center whitespace-nowrap rounded-pill line bg-accent px-5 font-bold">
-            ✓ 16:00
-          </span>
-          <span className="text-small">
-            {m.colourPreview(m.accents[stylist.accent])}
-          </span>
-        </div>
+        <AccentPicker accent={stylist.accent} />
       </Section>
 
       <Section title={m.link}>

@@ -1,6 +1,6 @@
-import { Suspense } from "react";
 import { OrbLoader } from "@/components/ui/orb-loader";
 import { Title } from "@/components/ui/page";
+import { PageSuspense } from "@/components/ui/page-transition";
 import { daysBetween } from "@/domain/time";
 import { t } from "@/messages/en";
 import { getDeps } from "@/server/deps";
@@ -14,9 +14,9 @@ export default function HoursRoute() {
   return (
     <StaffPage back="/me">
       <Title>{t.me.hoursPage.title}</Title>
-      <Suspense fallback={<OrbLoader size="page" />}>
+      <PageSuspense fallback={<OrbLoader size="page" />}>
         <Hours />
-      </Suspense>
+      </PageSuspense>
     </StaffPage>
   );
 }
