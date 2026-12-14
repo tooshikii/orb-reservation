@@ -9,6 +9,8 @@ const DIRECTION = {
   "nav-back": "nav-back",
   default: "none",
 };
+/** T3 reveal, unless this is a navigation (then T1). */
+const REVEAL = { ...DIRECTION, default: "content-in" };
 
 /**
  * T1: directional slide on in-app navigation. Goes in each page (via `Page`), never in a
@@ -23,8 +25,8 @@ export function PageTransition({ children }: { children: ReactNode }) {
 }
 
 /**
- * Suspense with T3: the loader fades out, the content fades in and rises. Only when the
- * loader actually showed (a reveal has no navigation type).
+ * Suspense with T3: loader fades out, content fades in and rises. On navigation it
+ * slides (T1) instead: only the outermost ViewTransition animates, so it must carry T1.
  */
 export function PageSuspense({
   fallback,
@@ -36,19 +38,12 @@ export function PageSuspense({
   return (
     <Suspense
       fallback={
-        <ViewTransition exit="loader-out" default="none">
+        <ViewTransition enter={DIRECTION} exit="loader-out" default="none">
           {fallback}
         </ViewTransition>
       }
     >
-      <ViewTransition
-        enter={{
-          default: "content-in",
-          "nav-forward": "none",
-          "nav-back": "none",
-        }}
-        default="none"
-      >
+      <ViewTransition enter={REVEAL} exit={DIRECTION} default="none">
         {children}
       </ViewTransition>
     </Suspense>
