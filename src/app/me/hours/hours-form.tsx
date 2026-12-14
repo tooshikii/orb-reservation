@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 import { usePendingWrites } from "@/components/staff/pending-writes";
+import { SavingTag } from "@/components/staff/saving-tag";
 import { BottomBar, PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
@@ -30,7 +31,7 @@ export function HoursForm({
   initial: Range[];
   startsWeek: "this" | "next";
 }) {
-  const { write } = usePendingWrites();
+  const { write, pending } = usePendingWrites();
   const [outside, setOutside] = useState<BookingLine[] | null>(null);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(0);
@@ -190,6 +191,11 @@ export function HoursForm({
         ) : (
           <output className="block">{h.savedNone}</output>
         ))}
+      {"hours" in pending && (
+        <span className="self-end">
+          <SavingTag />
+        </span>
+      )}
       <BottomBar>
         <PrimaryButton arrow={saved ? "" : undefined}>
           {saved ? t.optimistic.saved : h.save}

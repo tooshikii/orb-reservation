@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePendingWrites } from "@/components/staff/pending-writes";
+import { SavingTag } from "@/components/staff/saving-tag";
 import { t } from "@/messages/en";
 import { accentSchema } from "@/server/stylist/schemas";
 import { setAccentAction } from "./actions";
@@ -54,6 +55,7 @@ export function AccentPicker({ accent }: { accent: Accent }) {
           ✓ 16:00
         </span>
         <span className="text-small">{m.colourPreview(m.accents[shown])}</span>
+        {"accent" in pending && <SavingTag />}
       </div>
     </>
   );

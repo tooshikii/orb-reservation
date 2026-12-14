@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { usePendingWrites } from "@/components/staff/pending-writes";
+import { SavingTag } from "@/components/staff/saving-tag";
 import { SecondaryButton } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { dateLabel } from "@/lib/format";
@@ -59,6 +60,11 @@ export function ClosedDays({
 
   return (
     <>
+      {CLOSED in pending && (
+        <span className="self-end">
+          <SavingTag />
+        </span>
+      )}
       {shown.length === 0 ? (
         <p className="m-0">{a.noClosed}</p>
       ) : (
@@ -113,7 +119,10 @@ export function ApprovalSwitch({ on: confirmed }: { on: boolean }) {
   const on = (pending.approval as boolean | undefined) ?? confirmed;
   return (
     <>
-      <p className="m-0">{on ? a.approvalOn : a.approvalOff}</p>
+      <p className="m-0 flex items-center justify-between gap-2">
+        {on ? a.approvalOn : a.approvalOff}
+        {"approval" in pending && <SavingTag />}
+      </p>
       <SecondaryButton
         className="w-full"
         aria-pressed={on}
