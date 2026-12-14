@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SecondaryLink } from "@/components/ui/button";
+import { OrbLoader } from "@/components/ui/orb-loader";
 import { Title } from "@/components/ui/page";
 import { aboutTime, price } from "@/lib/format";
 import { t } from "@/messages/en";
@@ -16,7 +17,7 @@ export default function ServicesRoute() {
     <StaffPage back="/me">
       <Title>{t.me.servicesPage.title}</Title>
       <p className="m-0 text-small">{t.me.servicesPage.lead}</p>
-      <Suspense>
+      <Suspense fallback={<OrbLoader size="page" />}>
         <Services />
       </Suspense>
     </StaffPage>

@@ -4,6 +4,7 @@ import type { EmailPort } from "@/ports/email";
 import type { BookingDeps } from "./booking/bookings";
 import { getCalendar } from "./calendar/driver";
 import { getEmail } from "./email/driver";
+import { testDelay } from "./test-faults";
 
 const g = globalThis as { __orbDb?: Db };
 
@@ -18,6 +19,7 @@ export type AppDeps = BookingDeps & { email: EmailPort };
 /** Request-time deps for pages, actions and jobs. Awaits `connection()` so `now` is per request. */
 export async function getDeps(): Promise<AppDeps> {
   await connection();
+  await testDelay();
   return {
     db: db(),
     calendar: getCalendar(db()),

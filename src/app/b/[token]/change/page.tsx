@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PickTime } from "@/app/_components/pick-time";
+import { PickTimeShell, PickTimeSlots } from "@/app/_components/pick-time";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { dateIn } from "@/domain/time";
 import { one } from "@/lib/links";
 import { getBookingByToken } from "@/server/booking/bookings";
@@ -9,7 +10,7 @@ import { getDeps } from "@/server/deps";
 /** C-07 change time: C2 for an existing booking. Its own time counts as free. */
 export default function ChangeRoute(props: PageProps<"/b/[token]/change">) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader />}>
       <ChangePage {...props} />
     </Suspense>
   );
@@ -25,23 +26,23 @@ async function ChangePage({
   const view = await getBookingByToken(deps, token);
   if (!view) notFound();
   if (!view.canChange) redirect(`/b/${token}`);
-  const d = one(sp.d) ?? dateIn(view.booking.startsAt);
+  const common = {
+    stylist: view.stylist,
+    service: view.service,
+    query: {
+      d: one(sp.d) ?? dateIn(view.booking.startsAt),
+      w: one(sp.w),
+      view: one(sp.view),
+      m: one(sp.m),
+      err: one(sp.err),
+      t: one(sp.t),
+    },
+    path: `/b/${token}/change`,
+    mode: { kind: "change", token, bookingId: view.booking.id } as const,
+  };
   return (
-    <PickTime
-      deps={deps}
-      stylist={view.stylist}
-      service={view.service}
-      query={{
-        d,
-        w: one(sp.w),
-        view: one(sp.view),
-        m: one(sp.m),
-        err: one(sp.err),
-        t: one(sp.t),
-      }}
-      path={`/b/${token}/change`}
-      back={`/b/${token}`}
-      mode={{ kind: "change", token, bookingId: view.booking.id }}
-    />
+    <PickTimeShell {...common} back={`/b/${token}`}>
+      <PickTimeSlots {...common} deps={deps} />
+    </PickTimeShell>
   );
 }

@@ -6,6 +6,7 @@ import { PrimaryLink, SecondaryLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { appUrl } from "@/lib/app-url";
@@ -25,7 +26,7 @@ import { type Contact, Ticket } from "./ticket";
 /** `/b/{token}`: C4 right after booking (`?booked=email|instagram`), C6 my booking later, or the cancelled state. */
 export default function BookingRoute(props: PageProps<"/b/[token]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader />}>
       <BookingPage {...props} />
     </Suspense>
   );

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PrimaryButton, SecondaryLink, TextLink } from "@/components/ui/button";
 import { Title } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { dateIn } from "@/domain/time";
@@ -18,7 +19,7 @@ import { MoveForm } from "./move-form";
 /** S-08: the stylist's view of one booking: move (no cut-off) or cancel. `?cancel=1` asks to confirm. */
 export default function StylistBookingRoute(props: PageProps<"/me/b/[code]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader right={t.me.label} />}>
       <StylistBooking {...props} />
     </Suspense>
   );

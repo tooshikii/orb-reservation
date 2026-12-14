@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { PrimaryLink, SecondaryLink } from "@/components/ui/button";
 import { Title } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { dateIn } from "@/domain/time";
 import { managePath, one } from "@/lib/links";
 import { t } from "@/messages/en";
@@ -13,7 +14,7 @@ import { AddForm } from "./add-form";
 /** S6 add a booking from a DM. After: "Added to your Google Calendar." (`?done={code}`). */
 export default function AddRoute(props: PageProps<"/me/add">) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader right={t.me.label} />}>
       <Add {...props} />
     </Suspense>
   );

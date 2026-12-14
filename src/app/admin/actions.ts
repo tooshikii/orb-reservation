@@ -11,6 +11,7 @@ import {
   sendInviteEmail,
   setBookingApproval,
 } from "@/server/admin/admin";
+import { publicPagesChanged } from "@/server/booking/public-cache";
 import { getDeps } from "@/server/deps";
 import { requireAdmin } from "@/server/stylist/access";
 import {
@@ -59,6 +60,7 @@ export async function inviteAction(
       values: raw,
     };
   after(() => sendInviteEmail(deps, parsed.data));
+  publicPagesChanged();
   revalidatePath("/admin");
   return { invited: parsed.data.name };
 }
@@ -81,6 +83,7 @@ export async function saveSalonAction(
     return { errors };
   }
   await saveSalon((await getDeps()).db, parsed.data);
+  publicPagesChanged();
   revalidatePath("/admin");
   return { saved: (prev.saved ?? 0) + 1 };
 }
@@ -89,6 +92,7 @@ export async function addClosedDateAction(f: FormData) {
   await requireAdmin();
   const d = closedDateSchema.safeParse(str(f, "date"));
   if (d.success) await addClosedDate((await getDeps()).db, d.data);
+  publicPagesChanged();
   revalidatePath("/admin");
 }
 
@@ -96,6 +100,7 @@ export async function removeClosedDateAction(f: FormData) {
   await requireAdmin();
   const d = closedDateSchema.safeParse(str(f, "date"));
   if (d.success) await removeClosedDate((await getDeps()).db, d.data);
+  publicPagesChanged();
   revalidatePath("/admin");
 }
 
@@ -103,5 +108,6 @@ export async function removeClosedDateAction(f: FormData) {
 export async function setApprovalAction(f: FormData) {
   await requireAdmin();
   await setBookingApproval((await getDeps()).db, str(f, "on") === "1");
+  publicPagesChanged();
   revalidatePath("/admin");
 }

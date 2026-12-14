@@ -5,6 +5,7 @@ import {
   TextLink,
 } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { OrbLoader } from "@/components/ui/orb-loader";
 import { Title } from "@/components/ui/page";
 import { bookingRules } from "@/config/booking-rules";
 import { dateIn } from "@/domain/time";
@@ -27,7 +28,7 @@ export default function AdminRoute() {
   return (
     <StaffPage label={t.admin.label}>
       <Title>{t.admin.title}</Title>
-      <Suspense>
+      <Suspense fallback={<OrbLoader size="page" />}>
         <Admin />
       </Suspense>
     </StaffPage>

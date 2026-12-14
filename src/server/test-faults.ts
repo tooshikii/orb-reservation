@@ -23,7 +23,7 @@ export function readFaults(
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Wait the test delay, if set. For data reads in pages (call inside Suspense). */
+/** Wait the test delay, if set. Called by `getDeps()`, so it slows page data and actions. */
 export async function testDelay(): Promise<void> {
   if (!testLoginEnabled()) return;
   const { cookies } = await import("next/headers");
@@ -32,13 +32,12 @@ export async function testDelay(): Promise<void> {
   if (delayMs) await sleep(delayMs);
 }
 
-/** In an action: wait the delay; true if this call must fail (cookie is cleared). */
+/** In an action: true if this call must fail (the cookie is cleared, so a retry works). */
 export async function applyFaults(action: string): Promise<boolean> {
   if (!testLoginEnabled()) return false;
   const { cookies } = await import("next/headers");
   const jar = await cookies();
   const f = readFaults((k) => jar.get(k)?.value, process.env, action);
-  if (f.delayMs) await sleep(f.delayMs);
   if (f.fail) jar.delete(FAIL_COOKIE);
   return f.fail;
 }

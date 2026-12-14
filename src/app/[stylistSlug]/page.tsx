@@ -3,16 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/ui/header";
 import { Page } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { aboutTime, price } from "@/lib/format";
 import { instagramProfile, one, qs } from "@/lib/links";
 import { t } from "@/messages/en";
-import { getStylistPage } from "@/server/booking/bookings";
-import { getDeps } from "@/server/deps";
+import { cachedStylistPage } from "@/server/booking/public-cache";
 
 /** C1 stylist page. `?ig={handle}` is passed on to C3 to pre-fill the handle. */
 export default function StylistRoute(props: PageProps<"/[stylistSlug]">) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader right={t.salon.city} rule={false} />}>
       <StylistPage {...props} />
     </Suspense>
   );
@@ -24,7 +24,7 @@ async function StylistPage({
 }: PageProps<"/[stylistSlug]">) {
   const { stylistSlug } = await params;
   const ig = one((await searchParams).ig);
-  const data = await getStylistPage(await getDeps(), stylistSlug);
+  const data = await cachedStylistPage(stylistSlug);
   if (!data) notFound();
   const { stylist, services, salon } = data;
 

@@ -1,20 +1,29 @@
-import Link from "next/link";
+"use client";
+
 import type { DayStatus } from "@/domain/availability/availability";
 import { dayOfMonth, weekdayShort } from "@/lib/format";
 import { t } from "@/messages/en";
+import { PendingLink, useNavTarget } from "./nav-pending";
 
-/** 60px pill. Free: outline. Chosen: ink fill. Off: dashed muted, "off". Full: struck through. */
+/**
+ * 60px pill. Free: outline. Chosen: ink fill. Off: dashed muted, "off". Full: struck through.
+ * Inside `NavPending` the tapped chip turns chosen at once (L2).
+ */
 export function DayChip({
   date,
   status,
   chosen,
   href,
+  transitionTypes,
 }: {
   date: string;
   status: DayStatus;
   chosen: boolean;
   href: string;
+  transitionTypes?: string[];
 }) {
+  const target = useNavTarget();
+  const on = target ? target === href : chosen;
   const base =
     "tap flex h-chip flex-col items-center justify-center rounded-pill text-[12px] no-underline";
   if (status === "off") {
@@ -25,13 +34,13 @@ export function DayChip({
       </span>
     );
   }
-  const look = chosen ? "bg-ink text-paper" : "line hover:bg-surface";
+  const look = on ? "bg-ink text-paper" : "line hover:bg-surface";
   return (
-    <Link
+    <PendingLink
       href={href}
-      aria-current={chosen ? "date" : undefined}
+      aria-current={on ? "date" : undefined}
       className={`${base} ${look}`}
-      scroll={false}
+      transitionTypes={transitionTypes}
     >
       {weekdayShort(date)}
       <b
@@ -40,6 +49,6 @@ export function DayChip({
         {dayOfMonth(date)}
       </b>
       {status === "full" && <span className="sr-only">{t.pickTime.full}</span>}
-    </Link>
+    </PendingLink>
   );
 }

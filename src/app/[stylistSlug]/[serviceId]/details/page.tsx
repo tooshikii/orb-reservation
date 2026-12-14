@@ -2,22 +2,22 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { dateIn } from "@/domain/time";
 import { dayTime, price } from "@/lib/format";
 import { one, qs } from "@/lib/links";
 import { t } from "@/messages/en";
-import { getStylistService } from "@/server/booking/bookings";
+import { cachedStylistService } from "@/server/booking/public-cache";
 import { instagramHandle } from "@/server/booking/schemas";
-import { getDeps } from "@/server/deps";
 import { DetailsForm } from "./details-form";
 
-/** C3 details. `?t=` is the chosen start (UTC ISO); `?ig=` pre-fills the handle. */
+/** C3 details. `?t=` is the chosen start (UTC ISO); `?ig=` pre-fills the handle. All from cache + URL. */
 export default function DetailsRoute(
   props: PageProps<"/[stylistSlug]/[serviceId]/details">,
 ) {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader right={t.details.step} />}>
       <DetailsPage {...props} />
     </Suspense>
   );
@@ -29,11 +29,7 @@ async function DetailsPage({
 }: PageProps<"/[stylistSlug]/[serviceId]/details">) {
   const { stylistSlug, serviceId } = await params;
   const sp = await searchParams;
-  const found = await getStylistService(
-    await getDeps(),
-    stylistSlug,
-    serviceId,
-  );
+  const found = await cachedStylistService(stylistSlug, serviceId);
   if (!found) notFound();
   const { stylist, service } = found;
   const ig = one(sp.ig);

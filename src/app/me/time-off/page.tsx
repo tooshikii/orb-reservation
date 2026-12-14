@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { OrbLoader } from "@/components/ui/orb-loader";
 import { Title } from "@/components/ui/page";
 import { dateIn } from "@/domain/time";
 import { timeOffLabel } from "@/lib/staff-format";
@@ -15,7 +16,7 @@ export default function TimeOffRoute() {
   return (
     <StaffPage back="/me">
       <Title>{t.me.timeOffPage.title}</Title>
-      <Suspense>
+      <Suspense fallback={<OrbLoader size="page" />}>
         <TimeOff />
       </Suspense>
     </StaffPage>

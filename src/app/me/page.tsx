@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/button";
 import { CopyLink } from "@/components/ui/copy-link";
 import { Title } from "@/components/ui/page";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { SettingsRow } from "@/components/ui/settings-row";
 import { appUrl } from "@/lib/app-url";
 import { dayTime } from "@/lib/format";
@@ -25,7 +26,7 @@ import { Section, StaffPage } from "./staff-page";
 /** S1 stylist home. */
 export default function MePage() {
   return (
-    <Suspense>
+    <Suspense fallback={<RouteLoader right={t.me.label} />}>
       <Home />
     </Suspense>
   );

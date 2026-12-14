@@ -8,6 +8,7 @@ import { dayTime } from "@/lib/format";
 import { managePath } from "@/lib/links";
 import { t } from "@/messages/en";
 import { BookingError } from "@/server/booking/errors";
+import { publicPagesChanged } from "@/server/booking/public-cache";
 import {
   cancelBookingAsStylist,
   createStylistBooking,
@@ -70,6 +71,7 @@ export async function setAccentAction(f: FormData) {
   if (accent.success) {
     const { db } = await getDeps();
     await setAccent(db, stylist.id, accent.data);
+    publicPagesChanged();
   }
   revalidatePath("/me");
 }
@@ -81,6 +83,7 @@ export async function moveServiceAction(f: FormData) {
   const dir = str(f, "dir") === "up" ? "up" : "down";
   const { db } = await getDeps();
   await moveService(db, stylist.id, str(f, "id") ?? "", dir);
+  publicPagesChanged();
   revalidatePath("/me/services");
 }
 
@@ -115,6 +118,7 @@ export async function saveServiceAction(
     ? await updateService(db, stylist.id, id, parsed.data)
     : await createService(db, stylist.id, parsed.data);
   if (!saved) return { errors: { form: e.generic }, values: raw };
+  publicPagesChanged();
   revalidatePath("/me", "layout");
   redirect("/me/services");
 }
@@ -145,6 +149,7 @@ export async function saveHoursAction(
   }
   const deps = await getDeps();
   const { outside } = await saveHours(deps, stylist.id, parsed.data);
+  publicPagesChanged(); // live/draft status may change
   revalidatePath("/me", "layout");
   return { outside: lines(outside) };
 }
