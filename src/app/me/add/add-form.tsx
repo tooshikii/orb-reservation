@@ -1,10 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { BottomBar, PrimaryButton } from "@/components/ui/button";
+import { BottomBar } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { t } from "@/messages/en";
 import { addBookingAction, type DmFormState } from "../actions";
 import { TimePicker } from "../time-picker";
@@ -90,7 +91,9 @@ export function AddForm({
         </Check>
       )}
       <BottomBar>
-        <PrimaryButton disabled={pending}>{a.submit}</PrimaryButton>
+        <SubmitButton pending={pending} pendingLabel={t.pending.adding}>
+          {a.submit}
+        </SubmitButton>
       </BottomBar>
     </form>
   );

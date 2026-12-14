@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { BottomBar, PrimaryButton } from "@/components/ui/button";
+import { BottomBar } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
 import { t } from "@/messages/en";
 import { bookAction, type FormState } from "../../../actions/booking";
@@ -152,7 +153,9 @@ export function DetailsForm({
         </p>
       )}
       <BottomBar>
-        <PrimaryButton disabled={pending}>{t.details.book}</PrimaryButton>
+        <SubmitButton pending={pending} pendingLabel={t.pending.booking}>
+          {t.details.book}
+        </SubmitButton>
         <p className="m-0 text-center text-label">{t.details.cutoffNote}</p>
       </BottomBar>
     </form>

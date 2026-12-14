@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { addReminderAction, type ReminderState } from "@/app/actions/booking";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { t } from "@/messages/en";
 
 /** C4b "Remind me by email ›": opens an email field + Add in place (sets reminder on). */
@@ -36,16 +37,17 @@ export function ReminderForm({ token }: { token: string }) {
           autoComplete="email"
           // biome-ignore lint/a11y/noAutofocus: the client just tapped "Remind me by email"
           autoFocus
+          readOnly={pending}
           aria-invalid={state.error ? true : undefined}
           className="min-h-field min-w-0 flex-1 rounded-pill line bg-surface px-[18px]"
         />
-        <button
-          type="submit"
-          disabled={pending}
-          className="tap min-h-field rounded-pill line px-5 hover:bg-surface"
+        <SubmitButton
+          look="secondary"
+          pending={pending}
+          pendingLabel={t.pending.adding}
         >
           {t.booked.reminderAdd}
-        </button>
+        </SubmitButton>
       </div>
       {state.error && <p className="m-0 text-small">! {state.error}</p>}
     </form>

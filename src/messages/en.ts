@@ -27,6 +27,13 @@ export const en = {
     payAtSalon: "pay at the salon",
     messageOnInstagram: (name: string) => `Message ${name} on Instagram`,
   },
+  pending: {
+    booking: "Booking…",
+    moving: "Moving…",
+    cancelling: "Cancelling…",
+    adding: "Adding…",
+    sending: "Sending…",
+  },
   loader: {
     loading: "Loading",
     slow: "Still working… the connection is slow.",

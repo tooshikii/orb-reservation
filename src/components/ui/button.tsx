@@ -1,9 +1,11 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-const primary =
-  "tap flex min-h-button w-full items-center justify-between rounded-pill bg-ink px-6 font-display text-display-s text-paper no-underline hover:bg-muted disabled:bg-muted";
-const secondary =
+/** Ink pill classes. A pending button stays ink (L3); only "not allowed yet" greys out. */
+export const primaryClass = (pending = false) =>
+  `tap flex min-h-button w-full items-center justify-between rounded-pill bg-ink px-6 font-display text-display-s text-paper no-underline hover:bg-muted ${pending ? "disabled:bg-ink" : "disabled:bg-muted"}`;
+const primary = primaryClass();
+export const secondary =
   "tap flex min-h-field items-center justify-center rounded-pill line px-5 text-body no-underline hover:bg-surface";
 
 /** A lone arrow or plus is decoration; a word like "Next →" must be read out. */

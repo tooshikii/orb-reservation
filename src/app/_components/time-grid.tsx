@@ -1,7 +1,8 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { BottomBar, PrimaryButton, PrimaryLink } from "@/components/ui/button";
+import { BottomBar, PrimaryLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { t } from "@/messages/en";
 import { rescheduleAction } from "../actions/booking";
 
@@ -73,9 +74,12 @@ export function TimeGrid({
             <form action={rescheduleAction}>
               <input type="hidden" name="token" value={mode.token} />
               <input type="hidden" name="t" value={pick.iso} />
-              <PrimaryButton arrow={t.pickTime.move}>
+              <SubmitButton
+                arrow={t.pickTime.move}
+                pendingLabel={t.pending.moving}
+              >
                 {dayLabel} · {pick.label}
-              </PrimaryButton>
+              </SubmitButton>
             </form>
           )}
         </BottomBar>
