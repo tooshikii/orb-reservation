@@ -187,3 +187,27 @@ Routes: `/me` S1, `/me/services` S2, `/me/services/new|{id}` S3, `/me/hours` S4,
   `filter({ visible: true })` or exact labels after client navigation.
 - Local runs in a worktree need a `.env.local` (gitignored): test DB, `CALENDAR_DRIVER=fake`, `EMAIL_DRIVER=smtp`,
   `E2E_LOGIN=1`.
+
+## Loading, transitions, optimistic (branch feat/loading-transitions)
+
+- No `loading.tsx`: each page wraps its data in its own `<Suspense>` (now `PageSuspense`), so a route
+  `loading.tsx` would never show. The page fallbacks are `RouteLoader` (public, S1 subpages) or the page-size
+  `OrbLoader` inside `StaffPage`.
+- Loader lives at `src/components/ui/orb-loader.tsx` (HANDOFF says `src/components/OrbLoader.tsx`; repo convention).
+- Public C1–C3 data comes from `cachedStylistPage` / `cachedStylistService` (`'use cache'`, tag `public-pages`,
+  life `hours`). Every stylist/service/salon write calls `publicPagesChanged()` (`updateTag`).
+- Actions return `ActionResult` (ADR 0002). E2E fault cookies (only with `E2E_LOGIN=1`): `e2e-delay` (all data
+  + actions), `e2e-action-delay` (actions only), `e2e-fail=<action>` (fails once with db_unavailable).
+- Optimistic writes go through `PendingWrites` (`/me` and `/admin` layouts). Pending values are plain state,
+  not `useOptimistic`. A pending server action is an async transition and holds back navigations, so S3
+  navigates first and sends the save once the form has unmounted (`after: useLeft()()`).
+- T1 lives in `Page` (every page renders one), never in a layout. Header has `view-transition-name: site-header`.
+  T3 is `PageSuspense`; T4 crossfades the slot grid (key = day) and month grid (key = month).
+- T2: `MorphCard` (name `booking-summary-{serviceId}`) on the C1 row, C2/C3 card, C4 ticket. Off in Instagram /
+  TikTok in-app browsers (`CARD_MORPH_IN_APP = false` in `src/lib/in-app-browser.ts`) until tested on phones.
+- T2 C3 → C4: ships as T1 only. C4 reads the booking by token (dynamic), so its first frame is the route
+  loader and the ticket can't pair with the C3 card. Making it pair needs C4's ticket outside the data wait
+  (e.g. pass the summary from C3), which is more than the one-day budget. The ticket keeps its `MorphCard`
+  so it pairs if C4 ever renders in the first frame.
+- Browser back/forward does not animate (Next skips popstate), per HANDOFF.
+- `pnpm lint` fails on stray `.claude/worktrees/*/biome.json` (old worktrees); `biome check src e2e` is clean.

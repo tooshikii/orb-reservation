@@ -66,6 +66,23 @@ export async function updateService(
   return row;
 }
 
+/** S2 switch. False if the service isn't this stylist's. */
+export async function setServiceHidden(
+  db: Db,
+  stylistId: string,
+  id: string,
+  hidden: boolean,
+) {
+  const [row] = await db
+    .update(s.service)
+    .set({ hidden })
+    .where(own(stylistId, id))
+    .returning({ id: s.service.id });
+  if (!row) return false;
+  await refreshStatus(db, stylistId);
+  return true;
+}
+
 /** Swaps a service with its neighbour. Renumbers the list 1…n. */
 export async function moveService(
   db: Db,

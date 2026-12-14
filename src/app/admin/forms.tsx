@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { SecondaryButton } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { TextArea } from "@/components/ui/text-area";
 import { t } from "@/messages/en";
 import {
@@ -61,9 +62,13 @@ export function InviteForm() {
         defaultValue={v.instagramHandle}
         error={e.instagramHandle}
       />
-      <SecondaryButton type="submit" disabled={pending}>
+      <SubmitButton
+        look="secondary"
+        pending={pending}
+        pendingLabel={t.pending.sending}
+      >
         {a.inviteSubmit}
-      </SecondaryButton>
+      </SubmitButton>
       {state.invited && (
         <output className="block">{a.invited(state.invited)}</output>
       )}

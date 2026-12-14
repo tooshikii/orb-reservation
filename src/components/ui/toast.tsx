@@ -1,29 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { t } from "@/messages/en";
 
-/** Ink pill 20px from the top, role=alert, stays until dismissed or 6 s. No animation. */
-export function Toast({ message }: { message: string }) {
+/**
+ * Bottom ink pill: "!", message, optional Try again, ✕. Stays until closed.
+ * Pass `onClose` to own it (rollback toast); otherwise it closes itself.
+ */
+export function Toast({
+  message,
+  onRetry,
+  onClose,
+}: {
+  message: string;
+  onRetry?: () => void;
+  onClose?: () => void;
+}) {
   const [open, setOpen] = useState(true);
-  useEffect(() => {
-    const id = setTimeout(() => setOpen(false), 6000);
-    return () => clearTimeout(id);
-  }, []);
-  if (!open) return null;
+  if (!onClose && !open) return null;
+  const close = onClose ?? (() => setOpen(false));
   return (
     <div
       role="alert"
-      className="fixed inset-x-page top-5 z-10 mx-auto flex max-w-[440px] items-center justify-between gap-3 rounded-pill bg-ink px-5 py-3 text-paper"
+      data-toast
+      className="fixed inset-x-page bottom-5 z-40 mx-auto flex max-w-[440px] items-start gap-3 rounded-card bg-ink px-5 py-3.5 text-paper"
     >
-      <span>{message}</span>
+      <span aria-hidden="true">!</span>
+      <span className="flex-1">{message}</span>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="min-h-tap underline underline-offset-4"
+        >
+          {t.common.tryAgain}
+        </button>
+      )}
       <button
         type="button"
-        onClick={() => setOpen(false)}
+        onClick={close}
         aria-label={t.common.dismiss}
-        className="min-h-tap px-2"
+        className="min-h-tap px-1"
       >
-        ×
+        ✕
       </button>
     </div>
   );

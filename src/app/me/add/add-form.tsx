@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { BottomBar, PrimaryButton } from "@/components/ui/button";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { BottomBar } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
+import { ConflictBox } from "@/components/ui/conflict-box";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { t } from "@/messages/en";
 import { addBookingAction, type DmFormState } from "../actions";
 import { TimePicker } from "../time-picker";
@@ -29,6 +31,12 @@ export function AddForm({
   );
   const [name, setName] = useState(v.name ?? "");
   const [email, setEmail] = useState(v.email ?? "");
+  const [squeezeRequest, setSqueezeRequest] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state.taken) box.current?.focus();
+  }, [state]);
 
   return (
     <form
@@ -36,6 +44,17 @@ export function AddForm({
       className="flex flex-1 flex-col gap-[18px]"
       noValidate
     >
+      {state.taken && (
+        <ConflictBox ref={box}>
+          <button
+            type="button"
+            onClick={() => setSqueezeRequest((n) => n + 1)}
+            className="tap flex min-h-tap items-center self-start underline hover:text-muted"
+          >
+            {a.squeeze}
+          </button>
+        </ConflictBox>
+      )}
       <Field
         id="name"
         name="name"
@@ -83,6 +102,7 @@ export function AddForm({
         serviceId={serviceId}
         initialDate={v.date ?? today}
         error={e.startsAt}
+        squeezeRequest={squeezeRequest}
       />
       {email.trim() && (
         <Check name="sendConfirmation" defaultChecked>
@@ -90,7 +110,9 @@ export function AddForm({
         </Check>
       )}
       <BottomBar>
-        <PrimaryButton disabled={pending}>{a.submit}</PrimaryButton>
+        <SubmitButton pending={pending} pendingLabel={t.pending.adding}>
+          {a.submit}
+        </SubmitButton>
       </BottomBar>
     </form>
   );

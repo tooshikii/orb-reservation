@@ -1,7 +1,15 @@
 import Link from "next/link";
+import { type ReactNode, ViewTransition } from "react";
 import { DayChip } from "@/components/ui/day-chip";
 import { Header } from "@/components/ui/header";
+import { MorphCard } from "@/components/ui/morph-card";
+import {
+  NavPending,
+  PendingLink,
+  PendingRegion,
+} from "@/components/ui/nav-pending";
 import { Page, Title } from "@/components/ui/page";
+import { BACK } from "@/components/ui/page-transition";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { addDays, dateIn, type IsoDate } from "@/domain/time";
@@ -30,38 +38,47 @@ export type PickTimeQuery = {
   t?: string;
 };
 
-type Props = {
-  deps: BookingDeps;
-  stylist: {
-    id: string;
-    slug: string;
-    displayName: string;
-    accent: string;
-    instagramHandle: string | null;
-  };
-  service: {
-    id: string;
-    name: string;
-    durationMin: number;
-    gapStartMin: number | null;
-    gapLengthMin: number | null;
-    priceCents: number;
-    priceFrom: boolean;
-  };
+type Stylist = {
+  id: string;
+  slug: string;
+  displayName: string;
+  accent: string;
+  instagramHandle: string | null;
+};
+type Service = {
+  id: string;
+  name: string;
+  durationMin: number;
+  gapStartMin: number | null;
+  gapLengthMin: number | null;
+  priceCents: number;
+  priceFrom: boolean;
+};
+type Mode =
+  | { kind: "book"; detailsPath: string }
+  | { kind: "change"; token: string; bookingId: string };
+
+type Common = {
+  stylist: Stylist;
+  service: Service;
   query: PickTimeQuery;
   /** This page's path, for chip and month links. */
   path: string;
   /** Kept on every link (e.g. `ig`). */
   keep?: Record<string, string | undefined>;
-  mode:
-    | { kind: "book"; detailsPath: string }
-    | { kind: "change"; token: string; bookingId: string };
-  back: string;
+  mode: Mode;
 };
 
-/** C2 pick a time (and C2b month picker), for booking and for changing a booking. */
-export async function PickTime({
-  deps,
+const linkFor =
+  (path: string, keep: Record<string, string | undefined>) =>
+  (p: Record<string, string | undefined>) =>
+    `${path}${qs({ ...keep, ...p })}`;
+
+/**
+ * C2 / C2b shell: header, title and summary card. No DB wait, so it shows at once
+ * (and the card can morph, T2). The free times go in `children`, inside Suspense.
+ */
+export function PickTimeShell({
   stylist,
   service,
   query,
@@ -69,7 +86,63 @@ export async function PickTime({
   keep = {},
   mode,
   back,
-}: Props) {
+  children,
+}: Common & { back: string; children: ReactNode }) {
+  const step = mode.kind === "book" ? t.pickTime.step : "";
+  if (query.view === "month") {
+    const link = linkFor(path, keep);
+    return (
+      <Page accent={stylist.accent}>
+        <Header back={link({ d: query.d, w: query.w })} right={step} />
+        {children}
+      </Page>
+    );
+  }
+  return (
+    <Page accent={stylist.accent}>
+      {query.err === "taken" && <Toast message={t.pickTime.taken} />}
+      <Header back={back} right={step} />
+      <Title>
+        {mode.kind === "book" ? t.pickTime.title : t.pickTime.changeTitle}
+      </Title>
+      <MorphCard serviceId={service.id}>
+        <SummaryCard
+          action={
+            mode.kind === "book" && (
+              <Link
+                href={back}
+                transitionTypes={BACK}
+                className="flex min-h-tap items-center text-small"
+              >
+                {t.common.change}
+              </Link>
+            )
+          }
+        >
+          <b>
+            {service.name} with {t.stylist.title(stylist.displayName)}
+          </b>
+          <span className="text-small">
+            {aboutTime(service.durationMin)} ·{" "}
+            {price(service.priceCents, service.priceFrom)}
+          </span>
+        </SummaryCard>
+      </MorphCard>
+      {children}
+    </Page>
+  );
+}
+
+/** C2 / C2b data: "Next free", day chips and free times, or the month grid. */
+export async function PickTimeSlots({
+  deps,
+  stylist,
+  service,
+  query,
+  path,
+  keep = {},
+  mode,
+}: Common & { deps: BookingDeps }) {
   const today = dateIn(deps.now);
   const last = bookableUntil(deps.now);
   const clamp = (d: string | undefined, fallback: IsoDate) =>
@@ -82,8 +155,7 @@ export async function PickTime({
       : fallback;
   const chosen = clamp(query.d, today);
   const windowStart = clamp(query.w, chosen);
-  const link = (p: Record<string, string | undefined>) =>
-    `${path}${qs({ ...keep, ...p })}`;
+  const link = linkFor(path, keep);
   const dayQuery = {
     stylistId: stylist.id,
     service,
@@ -105,21 +177,15 @@ export async function PickTime({
       to: monthEnd,
     });
     return (
-      <Page accent={stylist.accent}>
-        <Header
-          back={link({ d: chosen, w: windowStart })}
-          right={mode.kind === "book" ? t.pickTime.step : ""}
-        />
-        <MonthPicker
-          month={month}
-          days={days.map((d) => ({ date: d.date, status: d.status }))}
-          today={today}
-          last={last}
-          nextFreeHref={nextHref}
-          dayHref={(d) => link({ d, w: d })}
-          monthHref={(m) => link({ view: "month", m, d: chosen })}
-        />
-      </Page>
+      <MonthPicker
+        month={month}
+        days={days.map((d) => ({ date: d.date, status: d.status }))}
+        today={today}
+        last={last}
+        nextFreeHref={nextHref}
+        dayHref={(d) => link({ d, w: d })}
+        monthHref={(m) => link({ view: "month", m, d: chosen })}
+      />
     );
   }
 
@@ -132,35 +198,9 @@ export async function PickTime({
   const day = days.find((d) => d.date === chosen) ?? days[0];
 
   return (
-    <Page accent={stylist.accent}>
-      {query.err === "taken" && <Toast message={t.pickTime.taken} />}
-      <Header back={back} right={mode.kind === "book" ? t.pickTime.step : ""} />
-      <Title>
-        {mode.kind === "book" ? t.pickTime.title : t.pickTime.changeTitle}
-      </Title>
-      <SummaryCard
-        action={
-          mode.kind === "book" && (
-            <Link
-              href={back}
-              className="flex min-h-tap items-center text-small"
-            >
-              {t.common.change}
-            </Link>
-          )
-        }
-      >
-        <b>
-          {service.name} with {t.stylist.title(stylist.displayName)}
-        </b>
-        <span className="text-small">
-          {aboutTime(service.durationMin)} ·{" "}
-          {price(service.priceCents, service.priceFrom)}
-        </span>
-      </SummaryCard>
-
+    <NavPending>
       {next && nextHref && (
-        <Link
+        <PendingLink
           href={nextHref}
           className="tap flex min-h-tap items-center justify-between gap-3 rounded-pill line px-5 no-underline hover:bg-surface"
         >
@@ -169,7 +209,7 @@ export async function PickTime({
             {dayShort(next.date)} · {next.label}{" "}
             <span aria-hidden="true">→</span>
           </span>
-        </Link>
+        </PendingLink>
       )}
 
       <div className="flex flex-col gap-2.5">
@@ -196,31 +236,44 @@ export async function PickTime({
       </div>
 
       {day && (
-        <TimeGrid
-          key={`${day.date}:${query.t ?? ""}`}
-          initial={query.t}
-          heading={t.pickTime.freeOn(dateLabel(day.date))}
-          slots={day.slots.map((s) => ({
-            iso: s.start.toISOString(),
-            label: s.label,
-          }))}
-          dayLabel={dateLabel(day.date)}
-          mode={
-            mode.kind === "book"
-              ? { kind: "book", href: `${mode.detailsPath}${qs(keep)}` }
-              : { kind: "change", token: mode.token }
-          }
-        >
-          {stylist.instagramHandle && (
-            <p className="m-0 text-small">
-              {t.pickTime.nothingFits}{" "}
-              <a href={instagramDm(stylist.instagramHandle)}>
-                {t.common.messageOnInstagram(stylist.displayName)}
-              </a>
-            </p>
-          )}
-        </TimeGrid>
+        <PendingRegion label={t.loader.findingTimes}>
+          {/* T4: the grid crossfades when the day changes. */}
+          <ViewTransition
+            key={day.date}
+            name="slot-grid"
+            share="grid-xfade"
+            enter="grid-xfade"
+            default="none"
+          >
+            <div className="flex flex-1 flex-col gap-4">
+              <TimeGrid
+                key={`${day.date}:${query.t ?? ""}`}
+                initial={query.t}
+                heading={t.pickTime.freeOn(dateLabel(day.date))}
+                slots={day.slots.map((s) => ({
+                  iso: s.start.toISOString(),
+                  label: s.label,
+                }))}
+                dayLabel={dateLabel(day.date)}
+                mode={
+                  mode.kind === "book"
+                    ? { kind: "book", href: `${mode.detailsPath}${qs(keep)}` }
+                    : { kind: "change", token: mode.token }
+                }
+              >
+                {stylist.instagramHandle && (
+                  <p className="m-0 text-small">
+                    {t.pickTime.nothingFits}{" "}
+                    <a href={instagramDm(stylist.instagramHandle)}>
+                      {t.common.messageOnInstagram(stylist.displayName)}
+                    </a>
+                  </p>
+                )}
+              </TimeGrid>
+            </div>
+          </ViewTransition>
+        </PendingRegion>
       )}
-    </Page>
+    </NavPending>
   );
 }

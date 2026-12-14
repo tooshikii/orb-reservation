@@ -1,0 +1,226 @@
+/*
+ * Loader and page motion (loading-and-optimistic handoff + design/handoff-draft-loading.md).
+ * The only motion besides the 150 ms tap colour change. Colours: currentColor and tokens only.
+ */
+
+/* Motion tokens: values from the handoff timing tables (tokens.json has only `tap`). */
+:root {
+  --motion-quick: 150ms; /* tokens.motion.tap; T1/T3 fade-out, T4 crossfade */
+  --motion-reveal: 210ms; /* T1/T3 fade-in */
+  --motion-page: 300ms; /* T1 slide, T2 morph; also the "show pending" delay */
+  --motion-loader-fade: 120ms;
+  --motion-hop-step: 110ms;
+  --motion-slide: 60px;
+  --motion-rise: 16px;
+  --wait-show: 300ms; /* L1/L3: show pending UI only after this */
+  --wait-saving: 1s; /* "Saving…" tag */
+}
+
+/* ---------- Timing helpers (handoff section 1) ---------- */
+
+/* Loader: hidden for 300 ms, then 120 ms fade. Fast loads never show it. */
+.orb-loader {
+  animation: orb-fade var(--motion-loader-fade) ease-out var(--wait-show) both;
+}
+/* "Still working…" after 8 s (delay set inline from slowAfterMs). */
+.orb-slow {
+  animation: orb-show 0s linear 8s both;
+}
+/* Swap after 300 ms (L3 button label) and the 1 s "Saving…" tag. */
+.after-300 {
+  animation: orb-show 0s linear var(--wait-show) both;
+}
+.before-300 {
+  animation: orb-hide 0s linear var(--wait-show) both;
+}
+.after-1s {
+  animation: orb-show 0s linear var(--wait-saving) both;
+}
+
+/* ---------- Loader F: "Orb+" letters hop in a wave; the + spins mid-air ---------- */
+
+.orb-hop {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: orb-hop 0.9s ease-in-out calc(var(--i) * var(--motion-hop-step))
+    infinite both;
+}
+.orb-hop:last-child {
+  animation-name: orb-hop-spin;
+}
+
+@keyframes orb-hop {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) scale(0.92, 1.08);
+  }
+  75% {
+    transform: none;
+  }
+}
+@keyframes orb-hop-spin {
+  0%,
+  100% {
+    transform: scale(1.15, 0.85);
+  }
+  15% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-0.55em) rotate(180deg);
+  }
+  75% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes orb-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes orb-show {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+@keyframes orb-hide {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Reduced motion: system setting ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Static logotype. */
+  .orb-hop {
+    animation: none;
+  }
+  /* The fade goes; the 300 ms wait stays (it is timing, not motion). Class rules
+     above already beat the global `* { animation: none }`. */
+  .orb-loader {
+    animation: orb-show 0s linear var(--wait-show) both;
+  }
+}
+
+/* ---------- Page transitions (handoff section 4) ---------- */
+
+/* Clicks pass through to the live page while a transition runs. */
+::view-transition {
+  pointer-events: none;
+}
+/* Only named or classed parts move; the rest swaps. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+/* Header and logo never move. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* T1: old page fades out 150 ms and slides 60 px over 300 ms; new page slides in, fades in from 150 ms. */
+::view-transition-old(.nav-forward) {
+  --slide: calc(-1 * var(--motion-slide));
+  animation:
+    var(--motion-quick) ease-in both orb-fade reverse,
+    var(--motion-page) ease-in-out both orb-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide: var(--motion-slide);
+  animation:
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-page) ease-in-out both orb-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide: var(--motion-slide);
+  animation:
+    var(--motion-quick) ease-in both orb-fade reverse,
+    var(--motion-page) ease-in-out both orb-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide: calc(-1 * var(--motion-slide));
+  animation:
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-page) ease-in-out both orb-slide;
+}
+
+/* T2: the shared card travels and reshapes; its new text fades in at the end. */
+::view-transition-group(.morph) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: ease-in-out;
+}
+::view-transition-old(.morph) {
+  animation: var(--motion-loader-fade) ease-in both orb-fade reverse;
+}
+::view-transition-new(.morph) {
+  animation: var(--motion-quick) ease-out var(--motion-quick) both orb-fade;
+}
+
+/* T3: loader out 150 ms, content in 210 ms + rise 16 px, from 150 ms. */
+::view-transition-old(.loader-out) {
+  animation: var(--motion-quick) ease-in both orb-fade reverse;
+}
+::view-transition-new(.content-in) {
+  animation:
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-fade,
+    var(--motion-reveal) ease-out var(--motion-quick) both orb-rise;
+}
+
+/* T4: slot grid / month grid crossfade 150 ms. */
+::view-transition-old(.grid-xfade) {
+  animation: var(--motion-quick) ease-in both orb-fade reverse;
+}
+::view-transition-new(.grid-xfade) {
+  animation: var(--motion-quick) ease-out both orb-fade;
+}
+
+@keyframes orb-slide {
+  from {
+    translate: var(--slide) 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes orb-rise {
+  from {
+    translate: 0 var(--motion-rise);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+/* Reduced motion: instant swap ("no motion at all"). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat React's inline view-transition animations */
+    animation: none !important;
+  }
+}

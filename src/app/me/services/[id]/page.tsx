@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Title } from "@/components/ui/page";
+import { PageSuspense } from "@/components/ui/page-transition";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { t } from "@/messages/en";
 import { getDeps } from "@/server/deps";
 import { requireStylist } from "@/server/stylist/access";
@@ -15,9 +16,9 @@ export default function EditServiceRoute(
   props: PageProps<"/me/services/[id]">,
 ) {
   return (
-    <Suspense>
+    <PageSuspense fallback={<RouteLoader right={t.me.label} />}>
       <EditService {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 

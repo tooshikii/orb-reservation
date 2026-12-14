@@ -2,10 +2,13 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { z } from "zod";
 import { dateIn } from "@/domain/time";
+import type { ActionResult } from "@/lib/action-result";
 import { clientIp } from "@/lib/client-ip";
 import { managePath, qs } from "@/lib/links";
 import { t } from "@/messages/en";
+import { runAction } from "@/server/action";
 import {
   addReminderEmail,
   cancelBooking,
@@ -18,6 +21,7 @@ import { detailsSchema } from "@/server/booking/schemas";
 import { syncCalendarLater } from "@/server/calendar/after";
 import { getDeps } from "@/server/deps";
 import { emailLater } from "@/server/email/after";
+import { ValidationError } from "@/server/errors";
 
 export type FormValues = {
   name?: string;
@@ -26,11 +30,11 @@ export type FormValues = {
   note?: string;
   reminder?: boolean;
 };
-export type FormState = {
-  errors?: Partial<
-    Record<"name" | "handle" | "email" | "note" | "form", string>
-  >;
-  /** What the client typed, so a failed submit doesn't clear the form. */
+export type DetailField = "name" | "handle" | "email" | "note" | "form";
+
+/** C3 state: the last result, and what the client typed so nothing is lost. */
+export type BookState = {
+  result?: ActionResult<{ href: string }>;
   values?: FormValues;
 };
 
@@ -44,68 +48,57 @@ function parseStart(f: FormData): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** C3 → C4. On a lost race, back to C2 with the "just taken" toast. */
+function detailErrors(error: z.ZodError) {
+  const errors: Partial<Record<DetailField, string>> = {};
+  for (const issue of error.issues) {
+    const field = issue.path[0];
+    if (field === "name") errors.name = t.details.errors.name;
+    else if (field === "instagramHandle")
+      errors.handle = t.details.errors.handle;
+    else if (field === "email") errors.email = t.details.errors.email;
+    else if (field === "note") errors.note = t.details.errors.note;
+    else errors.form = t.details.errors.generic;
+  }
+  return errors;
+}
+
+/**
+ * C3 Book it. Returns the C4 link; the form pushes to it (so the card can morph, T2).
+ * A lost race comes back as `conflict`: C3 shows the box and keeps the typed values (A6).
+ */
 export async function bookAction(
-  _prev: FormState,
+  _prev: BookState,
   f: FormData,
-): Promise<FormState> {
-  const slug = str(f, "slug") ?? "";
-  const serviceId = str(f, "serviceId") ?? "";
+): Promise<BookState> {
   const startsAt = parseStart(f);
-  const contact = str(f, "contact");
   const raw = {
-    contact,
+    contact: str(f, "contact"),
     name: str(f, "name"),
     instagramHandle: str(f, "instagramHandle"),
     email: str(f, "email"),
     reminder: f.get("reminder") === "on",
     note: str(f, "note") || undefined,
   };
-  const parsed = detailsSchema.safeParse(raw);
-  if (!parsed.success) {
-    const errors: FormState["errors"] = {};
-    for (const issue of parsed.error.issues) {
-      const field = issue.path[0];
-      if (field === "name") errors.name = t.details.errors.name;
-      else if (field === "instagramHandle")
-        errors.handle = t.details.errors.handle;
-      else if (field === "email") errors.email = t.details.errors.email;
-      else if (field === "note") errors.note = t.details.errors.note;
-      else errors.form = t.details.errors.generic;
-    }
-    return { errors, values: raw };
-  }
-  if (!startsAt)
-    return { errors: { form: t.details.errors.generic }, values: raw };
-
-  let token: string;
-  try {
+  const result = await runAction("book", async () => {
+    const parsed = detailsSchema.safeParse(raw);
+    if (!parsed.success) throw new ValidationError(detailErrors(parsed.error));
+    if (!startsAt)
+      throw new ValidationError({ form: t.details.errors.generic });
     const deps = await getDeps();
     const booking = await createOnlineBooking(deps, {
-      slug,
-      serviceId,
+      slug: str(f, "slug") ?? "",
+      serviceId: str(f, "serviceId") ?? "",
       startsAt,
       details: parsed.data,
     });
-    token = booking.manageToken;
     syncCalendarLater(deps, booking.id);
     emailLater(deps, booking.id, { type: "booked" });
-  } catch (err) {
-    if (
-      err instanceof BookingError &&
-      (err.code === "slot_taken" || err.code === "not_offered")
-    ) {
-      const d = dateIn(startsAt);
-      redirect(
-        `/${slug}/${serviceId}/time${qs({ d, err: "taken", ig: str(f, "ig") })}`,
-      );
-    }
-    if (err instanceof BookingError)
-      return { errors: { form: t.errors[err.code] }, values: raw };
-    throw err;
-  }
-  // C4 shows what was entered here, not the merged returning-client record.
-  redirect(`${managePath(token)}?booked=${parsed.data.contact}`);
+    // C4 shows what was entered here, not the merged returning-client record.
+    return {
+      href: `${managePath(booking.manageToken)}?booked=${parsed.data.contact}`,
+    };
+  });
+  return { result, values: raw };
 }
 
 /**

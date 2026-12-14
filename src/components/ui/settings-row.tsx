@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FORWARD } from "./page-transition";
 
 /** 60px row: bold title + muted sub-line, "›" right. Rules between rows. */
 export function SettingsRow({
@@ -14,6 +15,7 @@ export function SettingsRow({
   return (
     <Link
       href={href}
+      transitionTypes={FORWARD}
       className="tap flex min-h-button items-center justify-between gap-3 line-b py-2 no-underline hover:bg-surface"
     >
       <span className="flex flex-col">

@@ -1,20 +1,21 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Header } from "@/components/ui/header";
+import { MorphCard } from "@/components/ui/morph-card";
 import { Page } from "@/components/ui/page";
+import { FORWARD, PageSuspense } from "@/components/ui/page-transition";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { aboutTime, price } from "@/lib/format";
 import { instagramProfile, one, qs } from "@/lib/links";
 import { t } from "@/messages/en";
-import { getStylistPage } from "@/server/booking/bookings";
-import { getDeps } from "@/server/deps";
+import { cachedStylistPage } from "@/server/booking/public-cache";
 
 /** C1 stylist page. `?ig={handle}` is passed on to C3 to pre-fill the handle. */
 export default function StylistRoute(props: PageProps<"/[stylistSlug]">) {
   return (
-    <Suspense>
+    <PageSuspense fallback={<RouteLoader right={t.salon.city} rule={false} />}>
       <StylistPage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -24,7 +25,7 @@ async function StylistPage({
 }: PageProps<"/[stylistSlug]">) {
   const { stylistSlug } = await params;
   const ig = one((await searchParams).ig);
-  const data = await getStylistPage(await getDeps(), stylistSlug);
+  const data = await cachedStylistPage(stylistSlug);
   if (!data) notFound();
   const { stylist, services, salon } = data;
 
@@ -76,19 +77,23 @@ async function StylistPage({
               key={s.id}
               className={`line-t ${i === services.length - 1 ? "line-b" : ""}`}
             >
-              <Link
-                href={`/${stylist.slug}/${s.id}/time${qs({ ig })}`}
-                className="tap flex flex-col gap-1 px-1 py-3.5 no-underline hover:bg-surface"
-              >
-                <span className="flex justify-between gap-3 font-bold">
-                  <span>{s.name}</span>
-                  <span>{price(s.priceCents, s.priceFrom)} →</span>
-                </span>
-                <span className="text-small leading-[1.45]">
-                  {aboutTime(s.durationMin)}.
-                  {s.description && ` ${s.description}`}
-                </span>
-              </Link>
+              <MorphCard serviceId={s.id}>
+                <Link
+                  href={`/${stylist.slug}/${s.id}/time${qs({ ig })}`}
+                  transitionTypes={FORWARD}
+                  prefetch="navigation"
+                  className="tap flex flex-col gap-1 px-1 py-3.5 no-underline hover:bg-surface"
+                >
+                  <span className="flex justify-between gap-3 font-bold">
+                    <span>{s.name}</span>
+                    <span>{price(s.priceCents, s.priceFrom)} →</span>
+                  </span>
+                  <span className="text-small leading-[1.45]">
+                    {aboutTime(s.durationMin)}.
+                    {s.description && ` ${s.description}`}
+                  </span>
+                </Link>
+              </MorphCard>
             </li>
           ))}
         </ul>

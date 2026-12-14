@@ -52,7 +52,7 @@ export async function getSalon(db: Db | Tx) {
 }
 
 /** C1: a live stylist, their visible services in order, and the salon. Null if missing or draft. */
-export async function getStylistPage({ db }: BookingDeps, slug: string) {
+export async function getStylistPage({ db }: { db: Db }, slug: string) {
   const [stylist] = await db
     .select()
     .from(s.stylist)
@@ -70,7 +70,7 @@ export async function getStylistPage({ db }: BookingDeps, slug: string) {
 
 /** C2/C3: one visible service of a live stylist. Null if missing. */
 export async function getStylistService(
-  deps: BookingDeps,
+  deps: { db: Db },
   slug: string,
   serviceId: string,
 ) {

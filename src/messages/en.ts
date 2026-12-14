@@ -24,8 +24,27 @@ export const en = {
     copy: "Copy",
     copied: "Copied",
     dismiss: "Dismiss",
+    tryAgain: "Try again",
     payAtSalon: "pay at the salon",
     messageOnInstagram: (name: string) => `Message ${name} on Instagram`,
+  },
+  pending: {
+    booking: "Booking…",
+    moving: "Moving…",
+    cancelling: "Cancelling…",
+    adding: "Adding…",
+    sending: "Sending…",
+  },
+  optimistic: {
+    saving: "Saving…",
+    saved: "Saved ✓",
+    rollback: (verb: string, item: string) =>
+      `Couldn't ${verb} ${item}. It's back as it was.`,
+  },
+  loader: {
+    loading: "Loading",
+    slow: "Still working… the connection is slow.",
+    findingTimes: "Finding free times",
   },
   stylist: {
     title: (name: string) => `+${name.toUpperCase()}`,
@@ -59,6 +78,8 @@ export const en = {
     legend: "Dot: free times · grey: off · struck: fully booked",
   },
   details: {
+    detailsKept: "Pick another time; your details are kept.",
+    pickAnother: "← Pick another time",
     step: "2 / 2",
     title: "Almost done",
     name: "Your name",
@@ -153,6 +174,9 @@ export const en = {
     past_cutoff:
       "Less than 24 h to go. Please message your stylist on Instagram.",
     already_cancelled: "This booking is already cancelled.",
+    conflict: "Someone just took this time. Pick another.",
+    validation: "Please check the fields marked !",
+    generic: "Something went wrong on our side. Please try again.",
   },
   auth: {
     signInTitle: "Stylists",
@@ -194,6 +218,7 @@ export const en = {
     colour: "My colour",
     colourPreview: (name: string) =>
       `${name} · how clients see your chosen times`,
+    yourColour: "your colour",
     accents: {
       ice: "Ice",
       acid: "Acid",
@@ -242,6 +267,7 @@ export const en = {
       gap: (min: number) => `break ${min} min`,
       up: (name: string) => `Move ${name} up`,
       down: (name: string) => `Move ${name} down`,
+      show: (name: string) => `Show ${name} to clients`,
       none: "No services yet.",
     },
     service: {
@@ -279,6 +305,7 @@ export const en = {
       remove: "Remove",
       everyOther: "every other week",
       startsWeek: "Every other week starts",
+      yourHours: "your hours",
       thisWeek: "This week",
       nextWeek: "Next week",
       save: "Save hours",
@@ -313,6 +340,8 @@ export const en = {
         "Busy times in your Google Calendar also block slots, so you don't need to add them twice.",
       offRow: "Off",
       extraRow: "Extra",
+      offItem: "the time off",
+      extraItem: "the extra hours",
       errors: {
         date: "Please pick a date.",
         time: "Please add a time like 10:00.",
@@ -377,6 +406,7 @@ export const en = {
     },
   },
   admin: {
+    approvalItem: "booking approval",
     label: "Admin",
     title: "Run the trial",
     stylists: "Stylists",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isInAppBrowser } from "./in-app-browser";
+import { cardMorphOn, isInAppBrowser } from "./in-app-browser";
 
 describe("isInAppBrowser", () => {
   it.each([
@@ -18,5 +18,17 @@ describe("isInAppBrowser", () => {
     ["", false],
   ])("%s → %s", (ua, expected) => {
     expect(isInAppBrowser(ua)).toBe(expected);
+  });
+});
+
+describe("cardMorphOn", () => {
+  const ig = "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Instagram 350.0.0";
+  const safari = "Mozilla/5.0 (iPhone) Version/18.0 Mobile/15E148 Safari/604.1";
+  it("is on in normal browsers", () => {
+    expect(cardMorphOn(safari, false)).toBe(true);
+  });
+  it("is off in in-app browsers until the flag allows it", () => {
+    expect(cardMorphOn(ig, false)).toBe(false);
+    expect(cardMorphOn(ig, true)).toBe(true);
   });
 });

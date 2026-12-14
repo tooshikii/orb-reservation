@@ -1,12 +1,15 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { usePendingWrites } from "@/components/staff/pending-writes";
+import { SavingTag } from "@/components/staff/saving-tag";
 import { BottomBar, PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
 import { nextRange } from "@/lib/staff-format";
 import { t } from "@/messages/en";
-import { type HoursState, saveHoursAction } from "../actions";
+import { hoursSchema } from "@/server/stylist/schemas";
+import { type BookingLine, saveHoursAction } from "../actions";
 import { BookingLines } from "../booking-lines";
 
 export type Range = {
@@ -28,10 +31,10 @@ export function HoursForm({
   initial: Range[];
   startsWeek: "this" | "next";
 }) {
-  const [state, action, pending] = useActionState<HoursState, FormData>(
-    saveHoursAction,
-    {},
-  );
+  const { write, pending } = usePendingWrites();
+  const [outside, setOutside] = useState<BookingLine[] | null>(null);
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState(0);
   const [rows, setRows] = useState<Row[]>(
     initial.map((r, key) => ({ ...r, key })),
   );
@@ -55,8 +58,37 @@ export function HoursForm({
   };
   const payload = rows.map(({ key: _, ...r }) => r);
 
+  // "Saved ✓" on the button for 2 s.
+  useEffect(() => {
+    if (!saved) return;
+    const id = setTimeout(() => setSaved(0), 2000);
+    return () => clearTimeout(id);
+  }, [saved]);
+
+  /** O3: the rows already show the new values; save in the background. */
+  const save = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const input = { ranges: payload, startsWeek };
+    const parsed = hoursSchema.safeParse(input);
+    if (!parsed.success) {
+      const key = parsed.error.issues[0]?.message as keyof typeof h.errors;
+      setError(h.errors[key] ?? h.errors.generic);
+      return;
+    }
+    setError(undefined);
+    setOutside(null);
+    setSaved((n) => n + 1);
+    write({
+      key: "hours",
+      value: payload,
+      send: () => saveHoursAction(input),
+      rollback: t.optimistic.rollback("save", h.yourHours),
+      onSuccess: (d) => setOutside(d.outside),
+    });
+  };
+
   return (
-    <form action={action} className="flex flex-1 flex-col gap-4">
+    <form onSubmit={save} className="flex flex-1 flex-col gap-4">
       <input type="hidden" name="ranges" value={JSON.stringify(payload)} />
       <input type="hidden" name="startsWeek" value={startsWeek} />
       <ul className="m-0 flex list-none flex-col p-0 line-t">
@@ -144,23 +176,30 @@ export function HoursForm({
           ]}
         />
       )}
-      {state.error && (
+      {error && (
         <p role="alert" className="m-0">
-          ! {state.error}
+          ! {error}
         </p>
       )}
-      {state.outside &&
-        (state.outside.length ? (
+      {outside &&
+        (outside.length ? (
           <BookingLines
             title={t.me.outsideTitle}
             hint={t.me.outsideHint}
-            items={state.outside}
+            items={outside}
           />
         ) : (
           <output className="block">{h.savedNone}</output>
         ))}
+      {"hours" in pending && (
+        <span className="self-end">
+          <SavingTag />
+        </span>
+      )}
       <BottomBar>
-        <PrimaryButton disabled={pending}>{h.save}</PrimaryButton>
+        <PrimaryButton arrow={saved ? "" : undefined}>
+          {saved ? t.optimistic.saved : h.save}
+        </PrimaryButton>
       </BottomBar>
     </form>
   );

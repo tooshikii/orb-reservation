@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-const primary =
-  "tap flex min-h-button w-full items-center justify-between rounded-pill bg-ink px-6 font-display text-display-s text-paper no-underline hover:bg-muted disabled:bg-muted";
-const secondary =
+/** Ink pill classes. A pending button stays ink (L3); only "not allowed yet" greys out. */
+export const primaryClass = (pending = false) =>
+  `tap flex min-h-button w-full items-center justify-between rounded-pill bg-ink px-6 font-display text-display-s text-paper no-underline hover:bg-muted ${pending ? "disabled:bg-ink" : "disabled:bg-muted"}`;
+const primary = primaryClass();
+export const secondary =
   "tap flex min-h-field items-center justify-center rounded-pill line px-5 text-body no-underline hover:bg-surface";
 
 /** A lone arrow or plus is decoration; a word like "Next →" must be read out. */
-const isSymbol = (n: ReactNode) =>
+export const isSymbol = (n: ReactNode) =>
   typeof n === "string" && /^[→+]$/.test(n.trim());
 
 type Content = { children: ReactNode; arrow?: ReactNode };
@@ -69,7 +71,10 @@ export function TextLink({ className = "", ...props }: ComponentProps<"a">) {
 /** Primary action pinned 28px from the bottom on booking steps. */
 export function BottomBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 -mx-page mt-auto flex flex-col gap-2 bg-paper px-page pt-3 pb-7">
+    <div
+      data-bottom-bar
+      className="sticky bottom-0 -mx-page mt-auto flex flex-col gap-2 bg-paper px-page pt-3 pb-7"
+    >
       {children}
     </div>
   );

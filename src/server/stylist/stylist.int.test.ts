@@ -11,6 +11,7 @@ import {
   getService,
   listServices,
   moveService,
+  setServiceHidden,
   updateService,
 } from "./services";
 import { getStaff } from "./staff";
@@ -114,6 +115,15 @@ describe("services (S2, S3)", () => {
       hidden: false,
     });
     expect(await status()).toBe("live");
+  });
+
+  it("S2 switch hides and shows one service, own services only", async () => {
+    const cut = seeded.services.cut.id;
+    expect(await setServiceHidden(db, seiId, cut, true)).toBe(true);
+    expect((await getService(db, seiId, cut))?.hidden).toBe(true);
+    expect(await setServiceHidden(db, seiId, cut, false)).toBe(true);
+    expect((await getService(db, seiId, cut))?.hidden).toBe(false);
+    expect(await setServiceHidden(db, seeded.admin.id, cut, true)).toBe(false);
   });
 });
 

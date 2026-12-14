@@ -1,11 +1,12 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PrimaryLink, SecondaryLink } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Header } from "@/components/ui/header";
 import { Page, Title } from "@/components/ui/page";
+import { FORWARD, PageSuspense } from "@/components/ui/page-transition";
+import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
 import { appUrl } from "@/lib/app-url";
@@ -25,9 +26,9 @@ import { type Contact, Ticket } from "./ticket";
 /** `/b/{token}`: C4 right after booking (`?booked=email|instagram`), C6 my booking later, or the cancelled state. */
 export default function BookingRoute(props: PageProps<"/b/[token]">) {
   return (
-    <Suspense>
+    <PageSuspense fallback={<RouteLoader />}>
       <BookingPage {...props} />
-    </Suspense>
+    </PageSuspense>
   );
 }
 
@@ -54,7 +55,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
         {booking.contact === "email" && client.email && (
           <p className="m-0">{t.myBooking.cancelledEmailed}</p>
         )}
-        <PrimaryLink href={`/${stylist.slug}`}>
+        <PrimaryLink href={`/${stylist.slug}`} transitionTypes={FORWARD}>
           {t.myBooking.bookAnother}
         </PrimaryLink>
       </Page>
@@ -188,10 +189,16 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
       {view.canChange ? (
         <>
           <div className="flex flex-col gap-2">
-            <SecondaryLink href={`${managePath(booking.manageToken)}/change`}>
+            <SecondaryLink
+              href={`${managePath(booking.manageToken)}/change`}
+              transitionTypes={FORWARD}
+            >
               {t.myBooking.changeTime}
             </SecondaryLink>
-            <SecondaryLink href={`${managePath(booking.manageToken)}/cancel`}>
+            <SecondaryLink
+              href={`${managePath(booking.manageToken)}/cancel`}
+              transitionTypes={FORWARD}
+            >
               {t.myBooking.cancel}
             </SecondaryLink>
           </div>

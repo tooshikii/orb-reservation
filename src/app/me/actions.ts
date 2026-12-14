@@ -2,12 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { z } from "zod";
 import { wallToUtc } from "@/domain/time";
+import type { ActionResult } from "@/lib/action-result";
+import { fieldErrors } from "@/lib/field-errors";
 import { dayTime } from "@/lib/format";
 import { managePath } from "@/lib/links";
 import { t } from "@/messages/en";
+import { runOptimistic } from "@/server/action";
 import { BookingError } from "@/server/booking/errors";
+import { publicPagesChanged } from "@/server/booking/public-cache";
 import {
   cancelBookingAsStylist,
   createStylistBooking,
@@ -15,8 +18,9 @@ import {
   stylistDaySlots,
 } from "@/server/booking/stylist-bookings";
 import { syncCalendarLater } from "@/server/calendar/after";
-import { getDeps } from "@/server/deps";
+import { type AppDeps, getDeps } from "@/server/deps";
 import { emailLater } from "@/server/email/after";
+import { toFailure, ValidationError } from "@/server/errors";
 import { requireStylist } from "@/server/stylist/access";
 import { setAccent } from "@/server/stylist/home";
 import { saveHours } from "@/server/stylist/hours";
@@ -30,6 +34,7 @@ import {
 import {
   createService,
   moveService,
+  setServiceHidden,
   updateService,
 } from "@/server/stylist/services";
 import { addTimeOff, removeTimeOff } from "@/server/stylist/time-off";
@@ -40,20 +45,6 @@ const str = (f: FormData, k: string) => {
   return typeof v === "string" ? v : undefined;
 };
 
-/** First message per field from zod issues, via a message table. */
-function fieldErrors(
-  error: z.ZodError,
-  messages: Record<string, string>,
-  fallback: string,
-) {
-  const out: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const field = String(issue.path[0] ?? "form");
-    out[field] ??= messages[issue.message] ?? fallback;
-  }
-  return out;
-}
-
 /** A booking as one line, for the S4/S5 warning lists. */
 export type BookingLine = { code: string; line: string };
 const lines = (bookings: UpcomingBooking[]): BookingLine[] =>
@@ -62,26 +53,72 @@ const lines = (bookings: UpcomingBooking[]): BookingLine[] =>
     line: `${b.serviceName} · ${b.clientName} · ${dayTime(b.startsAt)}`,
   }));
 
+/** A stylist write behind an optimistic screen (O1–O4). */
+async function stylistWrite<T>(
+  name: string,
+  fn: (stylistId: string, deps: AppDeps) => Promise<T>,
+): Promise<ActionResult<T>> {
+  const { stylist } = await requireStylist();
+  return runOptimistic(name, { stylistId: stylist.id }, async () =>
+    fn(stylist.id, await getDeps()),
+  );
+}
+
+/** After a write that C1–C3 or the stylist screens show. */
+function changed() {
+  publicPagesChanged();
+  revalidatePath("/me", "layout");
+}
+
 // ── S1 ───────────────────────────────────────────────────────────────────
 
-export async function setAccentAction(f: FormData) {
-  const { stylist } = await requireStylist();
-  const accent = accentSchema.safeParse(str(f, "accent"));
-  if (accent.success) {
-    const { db } = await getDeps();
-    await setAccent(db, stylist.id, accent.data);
-  }
-  revalidatePath("/me");
+/** O4: accent pick. */
+export async function setAccentAction(accent: string) {
+  return stylistWrite("setAccent", async (stylistId, { db }) => {
+    const parsed = accentSchema.safeParse(accent);
+    if (!parsed.success) throw new ValidationError({ accent: "accent" });
+    await setAccent(db, stylistId, parsed.data);
+    changed();
+    return null;
+  });
 }
 
 // ── S2/S3 ────────────────────────────────────────────────────────────────
 
-export async function moveServiceAction(f: FormData) {
-  const { stylist } = await requireStylist();
-  const dir = str(f, "dir") === "up" ? "up" : "down";
-  const { db } = await getDeps();
-  await moveService(db, stylist.id, str(f, "id") ?? "", dir);
-  revalidatePath("/me/services");
+/** O1: S2 show/hide switch. */
+export async function setServiceHiddenAction(id: string, hidden: boolean) {
+  return stylistWrite("setServiceHidden", async (stylistId, { db }) => {
+    if (!(await setServiceHidden(db, stylistId, id, hidden)))
+      throw new ValidationError({ form: t.me.service.errors.generic });
+    changed();
+    return null;
+  });
+}
+
+/** O1: S2 reorder. */
+export async function moveServiceAction(id: string, dir: "up" | "down") {
+  return stylistWrite("moveService", async (stylistId, { db }) => {
+    await moveService(db, stylistId, id, dir);
+    changed();
+    return null;
+  });
+}
+
+/** O1: S3 edit Save. The form has already gone back to S2. */
+export async function updateServiceAction(
+  id: string,
+  values: Record<string, string | boolean>,
+) {
+  return stylistWrite("updateService", async (stylistId, { db }) => {
+    const e = t.me.service.errors;
+    const parsed = serviceSchema.safeParse(values);
+    if (!parsed.success)
+      throw new ValidationError(fieldErrors(parsed.error, e, e.generic));
+    if (!(await updateService(db, stylistId, id, parsed.data)))
+      throw new ValidationError({ form: e.generic });
+    changed();
+    return null;
+  });
 }
 
 export type ServiceFormState = {
@@ -115,81 +152,63 @@ export async function saveServiceAction(
     ? await updateService(db, stylist.id, id, parsed.data)
     : await createService(db, stylist.id, parsed.data);
   if (!saved) return { errors: { form: e.generic }, values: raw };
+  publicPagesChanged();
   revalidatePath("/me", "layout");
   redirect("/me/services");
 }
 
 // ── S4 ───────────────────────────────────────────────────────────────────
 
-export type HoursState = { error?: string; outside?: BookingLine[] };
-
-export async function saveHoursAction(
-  _prev: HoursState,
-  f: FormData,
-): Promise<HoursState> {
-  const { stylist } = await requireStylist();
-  const e = t.me.hoursPage.errors;
-  let ranges: unknown;
-  try {
-    ranges = JSON.parse(str(f, "ranges") ?? "[]");
-  } catch {
-    return { error: e.generic };
-  }
-  const parsed = hoursSchema.safeParse({
-    startsWeek: str(f, "startsWeek"),
-    ranges,
+/** O3: save the week. Returns bookings now outside the hours. */
+export async function saveHoursAction(input: {
+  ranges: unknown;
+  startsWeek: string | undefined;
+}) {
+  return stylistWrite("saveHours", async (stylistId, deps) => {
+    const e = t.me.hoursPage.errors;
+    const parsed = hoursSchema.safeParse(input);
+    if (!parsed.success) {
+      const key = parsed.error.issues[0]?.message as keyof typeof e;
+      throw new ValidationError({ form: e[key] ?? e.generic });
+    }
+    const { outside } = await saveHours(deps, stylistId, parsed.data);
+    changed(); // live/draft status may change
+    return { outside: lines(outside) };
   });
-  if (!parsed.success) {
-    const key = parsed.error.issues[0]?.message as keyof typeof e;
-    return { error: e[key] ?? e.generic };
-  }
-  const deps = await getDeps();
-  const { outside } = await saveHours(deps, stylist.id, parsed.data);
-  revalidatePath("/me", "layout");
-  return { outside: lines(outside) };
 }
 
 // ── S5 ───────────────────────────────────────────────────────────────────
 
-export type TimeOffState = {
-  errors?: Record<string, string>;
-  clashes?: BookingLine[];
-  added?: number;
-};
-
+/** O2: add time off / extra hours. Returns bookings inside the range. */
 export async function addTimeOffAction(
-  prev: TimeOffState,
-  f: FormData,
-): Promise<TimeOffState> {
-  const { stylist } = await requireStylist();
-  const parsed = timeOffSchema.safeParse({
-    kind: str(f, "kind"),
-    fromDate: str(f, "fromDate"),
-    toDate: str(f, "toDate") || undefined,
-    wholeDays: f.get("wholeDays") === "on",
-    fromTime: str(f, "fromTime"),
-    toTime: str(f, "toTime"),
-    note: str(f, "note"),
+  values: Record<string, string | boolean>,
+) {
+  return stylistWrite("addTimeOff", async (stylistId, deps) => {
+    const e = t.me.timeOffPage.errors;
+    const parsed = timeOffSchema.safeParse({
+      ...values,
+      toDate: values.toDate || undefined,
+    });
+    if (!parsed.success)
+      throw new ValidationError(fieldErrors(parsed.error, e, e.generic));
+    const { entry, clashes } = await addTimeOff(
+      deps.db,
+      stylistId,
+      deps.now,
+      parsed.data,
+    );
+    revalidatePath("/me", "layout");
+    return { id: entry.id, clashes: lines(clashes) };
   });
-  const e = t.me.timeOffPage.errors;
-  if (!parsed.success)
-    return { errors: fieldErrors(parsed.error, e, e.generic) };
-  const deps = await getDeps();
-  const { clashes } = await addTimeOff(
-    deps.db,
-    stylist.id,
-    deps.now,
-    parsed.data,
-  );
-  revalidatePath("/me", "layout");
-  return { clashes: lines(clashes), added: (prev.added ?? 0) + 1 };
 }
 
-export async function removeTimeOffAction(f: FormData) {
-  const { stylist } = await requireStylist();
-  const { db } = await getDeps();
-  await removeTimeOff(db, stylist.id, str(f, "id") ?? "");
-  revalidatePath("/me", "layout");
+/** O2: remove time off. */
+export async function removeTimeOffAction(id: string) {
+  return stylistWrite("removeTimeOff", async (stylistId, { db }) => {
+    await removeTimeOff(db, stylistId, id);
+    revalidatePath("/me", "layout");
+    return null;
+  });
 }
 
 // ── S6 and S-08 ──────────────────────────────────────────────────────────
@@ -233,6 +252,8 @@ function startFrom(f: FormData): string | undefined {
 export type DmFormState = {
   errors?: Record<string, string>;
   values?: Record<string, string | boolean>;
+  /** Someone took the time meanwhile: show the box with the squeeze-in offer. */
+  taken?: boolean;
 };
 
 export async function addBookingAction(
@@ -266,6 +287,8 @@ export async function addBookingAction(
     if (parsed.data.sendConfirmation)
       emailLater(deps, booking.id, { type: "booked", by: "stylist" });
   } catch (err) {
+    if (toFailure(err)?.code === "conflict")
+      return { taken: true, values: raw };
     if (err instanceof BookingError)
       return { errors: { startsAt: t.errors[err.code] }, values: raw };
     throw err;

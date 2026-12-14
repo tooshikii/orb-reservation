@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { t } from "@/messages/en";
+import { BACK } from "./page-transition";
 
-/** Page header: logo (or back arrow) left, step or section label right, 1.5px rule below. */
+/** Page header (never moves in page transitions): logo (or back arrow) left, step or section label right, 1.5px rule below. */
 export function Header({
   right,
   back,
@@ -14,11 +15,13 @@ export function Header({
 }) {
   return (
     <header
+      style={{ viewTransitionName: "site-header" }}
       className={`flex min-h-tap items-center justify-between ${rule ? "line-b" : ""}`}
     >
       {back ? (
         <Link
           href={back}
+          transitionTypes={BACK}
           aria-label={t.common.back}
           className="flex size-tap items-center text-xl no-underline"
         >
