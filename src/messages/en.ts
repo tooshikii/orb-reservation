@@ -46,6 +46,26 @@ export const en = {
     slow: "Still working… the connection is slow.",
     findingTimes: "Finding free times",
   },
+  teaser: {
+    title: "Orb+ · Something fun is coming",
+    studio: "Concept studio",
+    city: "Berlin",
+    hours: "Tue to Sat, 11 to 20",
+    handle: "@orb.plus",
+    headline: "Something fun is coming.",
+    /** Index 0 is the default subline; a tap on the logo shows the next one. */
+    lines: [
+      "A new way to book is on its way. Until then, slide into our DMs.",
+      "Patience. Your hair is growing anyway.",
+      "Stop poking. It tickles.",
+      "Nope, still not ready. Soon, promise.",
+      "Okay okay. You can book by DM for now.",
+    ],
+    cta: "DM us on Instagram",
+    instagramUrl: "https://www.instagram.com/orb.plus/",
+    jump: "Make Orb+ jump",
+    sticker: "soon",
+  },
   stylist: {
     title: (name: string) => `+${name.toUpperCase()}`,
     role: "Hair stylist at Orb+",
