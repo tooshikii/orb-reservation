@@ -1,29 +1,7 @@
-import type { CSSProperties } from "react";
 import { t } from "@/messages/en";
+import { Logotype } from "./logotype";
 
 type Size = "page" | "inline";
-
-const LETTERS = [..."Orb+"];
-
-/** "Orb+" in the display font, one span per letter. Hops in CSS; static under reduced motion. */
-function Logotype({ size }: { size: Size }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex font-display font-extrabold leading-none ${size === "page" ? "pt-3 text-display-l" : "text-small"}`}
-    >
-      {LETTERS.map((ch, i) => (
-        <span
-          key={ch}
-          className="orb-hop"
-          style={{ "--i": i } as CSSProperties}
-        >
-          {ch}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /**
  * Loader F. Hidden for 300 ms, then fades in; "Still working…" after `slowAfterMs`.
@@ -47,7 +25,7 @@ export function OrbLoader({
         aria-live="polite"
         className="orb-loader inline-flex items-center gap-2"
       >
-        <Logotype size="inline" />
+        <Logotype className="text-small" />
         <span className={hideLabel ? "sr-only" : "label"}>{label}</span>
       </output>
     );
@@ -56,7 +34,7 @@ export function OrbLoader({
       aria-live="polite"
       className="orb-loader flex flex-col items-center gap-2 py-10 text-center"
     >
-      <Logotype size="page" />
+      <Logotype className="pt-3 text-display-l" />
       <span className="label">{label}</span>
       <span
         className="orb-slow text-small text-muted"
