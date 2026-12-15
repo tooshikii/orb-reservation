@@ -79,6 +79,43 @@
     transform: rotate(360deg);
   }
 }
+/* Teaser tap: one big jump over the wave, then the wave resumes (teaser handoff section 3). */
+.orb-big .orb-hop {
+  animation: orb-big 1.1s cubic-bezier(0.3, 0.7, 0.4, 1) calc(var(--i) * 40ms) 1
+    both;
+}
+.orb-big .orb-hop:last-child {
+  animation-name: orb-big-spin;
+}
+
+@keyframes orb-big {
+  0% {
+    transform: scale(1.2, 0.75);
+  }
+  45% {
+    transform: translateY(-0.6em) scale(0.9, 1.1);
+  }
+  78% {
+    transform: scale(1.2, 0.8);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes orb-big-spin {
+  0% {
+    transform: scale(1.2, 0.75);
+  }
+  45% {
+    transform: translateY(-0.6em) rotate(360deg);
+  }
+  78% {
+    transform: rotate(720deg) scale(1.2, 0.8);
+  }
+  100% {
+    transform: rotate(720deg);
+  }
+}
 @keyframes orb-fade {
   from {
     opacity: 0;
@@ -107,8 +144,12 @@
 /* ---------- Reduced motion: system setting ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  /* Static logotype. */
-  .orb-hop {
+  /* Static logotype; the teaser tap only swaps the line. :last-child too, or its
+     animation-name (higher specificity) keeps the + spinning. */
+  .orb-hop,
+  .orb-hop:last-child,
+  .orb-big .orb-hop,
+  .orb-big .orb-hop:last-child {
     animation: none;
   }
   /* The fade goes; the 300 ms wait stays (it is timing, not motion). Class rules
