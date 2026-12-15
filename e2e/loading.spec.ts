@@ -1,6 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { addDays } from "../src/domain/time";
-import { workingDayAhead } from "./dates";
+import { nextWorkingDay, workingDayAhead } from "./dates";
 
 /** Test-only server delay (src/server/test-faults.ts), per browser context. */
 async function setDelay(context: BrowserContext, page: Page, ms: number) {
@@ -45,7 +44,7 @@ test("fast day change never shows the loader", async ({ page }) => {
     };
     tick();
   });
-  const next = addDays(day, 1);
+  const next = nextWorkingDay(day);
   await chip(page, next).click();
   await expect(page).toHaveURL(new RegExp(`d=${next}`));
   await expect(chip(page, next)).toHaveAttribute("aria-current", "date");
@@ -62,8 +61,8 @@ test("slow day change: chip moves at once, grid dims, loader shows, last tap win
 }) => {
   const day = workingDayAhead(3);
   await openC2(page, day);
-  const b = addDays(day, 1);
-  const c = addDays(day, 2);
+  const b = nextWorkingDay(day);
+  const c = nextWorkingDay(b);
 
   // B answers late, C answers early: the late answer for B must not win.
   await setDelay(context, page, 4000);
