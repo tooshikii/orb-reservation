@@ -44,6 +44,7 @@ describe("OrbLoader", () => {
     const rm = motionCss.slice(
       motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
-    expect(rm).toMatch(/\.orb-hop\s*\{[^}]*animation:\s*none/);
+    // :last-child too, or its animation-name keeps the + spinning.
+    expect(rm).toMatch(/\.orb-hop:last-child[^{]*\{[^}]*animation:\s*none/);
   });
 });

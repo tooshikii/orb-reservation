@@ -54,6 +54,8 @@ describe("teaser home /", () => {
     const rm = motionCss.slice(
       motionCss.indexOf("@media (prefers-reduced-motion: reduce)"),
     );
-    expect(rm).toMatch(/\.orb-big \.orb-hop\s*\{[^}]*animation:\s*none/);
+    expect(rm).toMatch(
+      /\.orb-big \.orb-hop:last-child[^{]*\{[^}]*animation:\s*none/,
+    );
   });
 });
