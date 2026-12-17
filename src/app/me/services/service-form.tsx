@@ -11,6 +11,7 @@ import { BottomBar, PrimaryButton } from "@/components/ui/button";
 import { Check } from "@/components/ui/check";
 import { Field } from "@/components/ui/field";
 import { TextArea } from "@/components/ui/text-area";
+import { openingFits } from "@/domain/availability/busy-parts";
 import { fieldErrors } from "@/lib/field-errors";
 import { t } from "@/messages/en";
 import { serviceSchema } from "@/server/stylist/schemas";
@@ -107,7 +108,7 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
   const [opening, setOpening] = useState(v.openingMin || "60");
   const total = Number(duration) || 0;
   const op = Number(opening) || 0;
-  const showBar = isLong && op >= 15 && op <= total - 15;
+  const showBar = isLong && openingFits(op, total);
 
   return (
     <form

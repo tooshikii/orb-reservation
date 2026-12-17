@@ -35,6 +35,14 @@ const toDate = (t: GoogleTime | undefined): Date | null =>
       ? wallToUtc(t.date, "00:00")
       : null;
 
+/** An event's start, end and app booking id; null without times. */
+function times(e: GoogleEvent) {
+  const start = toDate(e.start);
+  const end = toDate(e.end);
+  if (!start || !end) return null;
+  return { start, end, bookingId: e.extendedProperties?.private?.orbBookingId };
+}
+
 /** Free, cancelled and declined events don't block. App events always count, whatever their transparency. */
 function blocks(e: GoogleEvent): boolean {
   if (e.status === "cancelled") return false;
@@ -92,10 +100,9 @@ export class GoogleCalendar implements CalendarPort {
       to,
       BUSY_FIELDS,
     )) {
-      const start = toDate(e.start);
-      const end = toDate(e.end);
-      if (!start || !end || !blocks(e)) continue;
-      const bookingId = e.extendedProperties?.private?.orbBookingId;
+      const t = times(e);
+      if (!t || !blocks(e)) continue;
+      const { start, end, bookingId } = t;
       value.push(bookingId ? { start, end, bookingId } : { start, end });
     }
     this.busy.set(key, { at: this.now(), value });
@@ -158,11 +165,9 @@ export class GoogleCalendar implements CalendarPort {
       to,
       APP_FIELDS,
     )) {
-      const bookingId = e.extendedProperties?.private?.orbBookingId;
-      const start = toDate(e.start);
-      const end = toDate(e.end);
-      if (bookingId && start && end && e.status !== "cancelled")
-        out.push({ bookingId, start, end });
+      const t = times(e);
+      if (t?.bookingId && e.status !== "cancelled")
+        out.push({ bookingId: t.bookingId, start: t.start, end: t.end });
     }
     return out;
   }

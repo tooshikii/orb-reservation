@@ -8,7 +8,8 @@ export type EventBooking = Pick<ServiceTiming, "longService" | "openingMin"> & {
 
 /**
  * Calendar busy events as blocks (ADR 0004). Other events are hard. App events split hard/soft
- * from their calendar start; a cancelled or excluded booking's event is left out; an unknown one is hard.
+ * from their calendar start and keep `bookingId`; a cancelled or excluded booking's event is left
+ * out; an unknown one is hard.
  */
 export function calendarBlocks(
   events: (Interval & { bookingId?: string })[],
@@ -22,6 +23,7 @@ export function calendarBlocks(
     const b = bookings.get(e.bookingId);
     if (!b) return [hard];
     if (b.cancelled) return [];
-    return splitEvent(e.start, e.end, b);
+    const bookingId = e.bookingId;
+    return splitEvent(e.start, e.end, b).map((p) => ({ ...p, bookingId }));
   });
 }

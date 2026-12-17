@@ -6,6 +6,7 @@ import { seed } from "@/db/seed";
 import { formatManageCode } from "@/domain/booking/manage-code";
 import { wallToUtc } from "@/domain/time";
 import { FakeCalendar } from "@/ports/calendar";
+import { syncBooking } from "../calendar/sync";
 import {
   addReminderEmail,
   type BookingDeps,
@@ -309,6 +310,34 @@ describe("approval per booking (owner-meeting-rules §2)", () => {
         slug: "sei",
         serviceId: seeded.services.cut.id,
         startsAt: tue("11:30"),
+        details: asEmail(),
+        expectedKind: "instant",
+      }),
+    ).rejects.toMatchObject({ code: "slot_changed" });
+  });
+
+  it("a time another booking took is slot_taken (A6 box), even if synced to Google", async () => {
+    const first = await book(tue("10:00"));
+    expect(await syncBooking({ db, calendar }, first.id)).toBe("ok");
+    await expect(
+      createOnlineBooking(deps(), {
+        slug: "sei",
+        serviceId: seeded.services.cut.id,
+        startsAt: tue("10:00"),
+        details: asEmail(),
+        expectedKind: "instant",
+      }),
+    ).rejects.toMatchObject({ code: "not_offered" });
+  });
+
+  it("returns slot_changed when the time shown is gone on submit", async () => {
+    // A Busy Google event appears after C2 showed 10:00 as instant.
+    calendar.addBusy(seeded.sei.id, { start: tue("10:00"), end: tue("11:00") });
+    await expect(
+      createOnlineBooking(deps(), {
+        slug: "sei",
+        serviceId: seeded.services.cut.id,
+        startsAt: tue("10:00"),
         details: asEmail(),
         expectedKind: "instant",
       }),

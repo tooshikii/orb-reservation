@@ -1,6 +1,6 @@
 import { type BookingRules, bookingRules } from "@/config/booking-rules";
 
-const HOUR = 3_600_000;
+import { HOUR_MS } from "../time";
 
 /** `min(created + PENDING_HOLD_HOURS, start - PENDING_MIN_LEAD_HOURS)`. OPEN OQ-15. */
 export function pendingExpiresAt(
@@ -13,8 +13,8 @@ export function pendingExpiresAt(
 ): Date {
   return new Date(
     Math.min(
-      createdAt.getTime() + rules.PENDING_HOLD_HOURS * HOUR,
-      startsAt.getTime() - rules.PENDING_MIN_LEAD_HOURS * HOUR,
+      createdAt.getTime() + rules.PENDING_HOLD_HOURS * HOUR_MS,
+      startsAt.getTime() - rules.PENDING_MIN_LEAD_HOURS * HOUR_MS,
     ),
   );
 }

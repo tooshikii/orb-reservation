@@ -12,9 +12,9 @@ import { SettingsRow } from "@/components/ui/settings-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { appUrl } from "@/lib/app-url";
 import { dayTime } from "@/lib/format";
-import { instagramDm } from "@/lib/links";
+import { instagramDm, one } from "@/lib/links";
 import { timeOffLabel, weekdaySummary } from "@/lib/staff-format";
-import { t } from "@/messages/en";
+import { errorText, t } from "@/messages/en";
 import { getDeps } from "@/server/deps";
 import { requireStylist } from "@/server/stylist/access";
 import { getHome } from "@/server/stylist/home";
@@ -25,15 +25,16 @@ import { ClientLink } from "./client-link";
 import { Section, StaffPage } from "./staff-page";
 
 /** S1 stylist home. */
-export default function MePage() {
+export default function MePage(props: PageProps<"/me">) {
   return (
     <PageSuspense fallback={<RouteLoader right={t.me.label} />}>
-      <Home />
+      <Home {...props} />
     </PageSuspense>
   );
 }
 
-async function Home() {
+async function Home({ searchParams }: PageProps<"/me">) {
+  const error = errorText(one((await searchParams).error));
   const { stylist, isAdmin } = await requireStylist();
   const { db, now } = await getDeps();
   const home = await getHome(db, stylist.id, now);
@@ -87,59 +88,63 @@ async function Home() {
         <p className="m-0 rounded-email line-dashed px-4 py-3">{m.draft}</p>
       )}
 
+      {error && (
+        <p role="alert" className="m-0 text-small">
+          ! {error}
+        </p>
+      )}
       {home.waiting.length > 0 && (
         <Section title={m.waitingTitle}>
           <p className="m-0 text-small">{m.waitingHint}</p>
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {home.waiting.map((b) => (
-              <li
-                key={b.id}
-                aria-label={m.waitingRow(
-                  b.serviceName,
-                  b.clientName,
-                  dayTime(b.startsAt),
-                )}
-                className="flex flex-col gap-2 rounded-email line px-4 py-3"
-              >
-                <span className="flex flex-wrap items-baseline justify-between gap-2">
-                  <b>
-                    {m.waitingRow(
-                      b.serviceName,
-                      b.clientName,
-                      dayTime(b.startsAt),
-                    )}
-                  </b>
-                  <TextLink href={`/me/b/${b.manageToken}`}>{m.open}</TextLink>
-                </span>
-                {b.pendingExpiresAt && (
-                  <span className="text-small text-muted">
-                    {m.waitingUntil(dayTime(b.pendingExpiresAt))}
+            {home.waiting.map((b) => {
+              const row = m.waitingRow(
+                b.serviceName,
+                b.clientName,
+                dayTime(b.startsAt),
+              );
+              return (
+                <li
+                  key={b.id}
+                  aria-label={row}
+                  className="flex flex-col gap-2 rounded-email line px-4 py-3"
+                >
+                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                    <b>{row}</b>
+                    <TextLink href={`/me/b/${b.manageToken}`}>
+                      {m.open}
+                    </TextLink>
                   </span>
-                )}
-                <form action={answerPendingAction} className="flex gap-2">
-                  <input type="hidden" name="bookingId" value={b.id} />
-                  <SubmitButton
-                    name="answer"
-                    value="accept"
-                    className="flex-1"
-                    arrow={null}
-                    pendingLabel={t.pending.answering}
-                  >
-                    {m.accept}
-                  </SubmitButton>
-                  <SubmitButton
-                    name="answer"
-                    value="decline"
-                    look="secondary"
-                    className="flex-1"
-                    arrow={null}
-                    pendingLabel={t.pending.answering}
-                  >
-                    {m.decline}
-                  </SubmitButton>
-                </form>
-              </li>
-            ))}
+                  {b.pendingExpiresAt && (
+                    <span className="text-small text-muted">
+                      {m.waitingUntil(dayTime(b.pendingExpiresAt))}
+                    </span>
+                  )}
+                  <form action={answerPendingAction} className="flex gap-2">
+                    <input type="hidden" name="bookingId" value={b.id} />
+                    <SubmitButton
+                      name="answer"
+                      value="accept"
+                      className="flex-1"
+                      arrow={null}
+                      pendingLabel={t.pending.answering}
+                    >
+                      {m.accept}
+                    </SubmitButton>
+                    <SubmitButton
+                      name="answer"
+                      value="decline"
+                      look="secondary"
+                      className="flex-1"
+                      arrow={null}
+                      pendingLabel={t.pending.answering}
+                    >
+                      {m.decline}
+                    </SubmitButton>
+                  </form>
+                </li>
+              );
+            })}
           </ul>
         </Section>
       )}

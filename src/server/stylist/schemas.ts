@@ -3,6 +3,7 @@
  * Error messages are message keys; the UI maps them.
  */
 import { z } from "zod";
+import { openingFits } from "@/domain/availability/busy-parts";
 import { addDays, wallToUtc } from "@/domain/time";
 import { email, instagramHandle } from "@/server/booking/schemas";
 
@@ -53,8 +54,8 @@ export const serviceSchema = z
     };
     if (!v.longService) return out;
     // Long service: 15 min ≤ opening ≤ total − 15 min (owner-meeting-rules §1).
-    const opening = minutes.min(15).safeParse(v.openingMin);
-    if (!opening.success || opening.data > v.durationMin - 15) {
+    const opening = minutes.safeParse(v.openingMin);
+    if (!opening.success || !openingFits(opening.data, v.durationMin)) {
       ctx.addIssue({
         code: "custom",
         path: ["openingMin"],

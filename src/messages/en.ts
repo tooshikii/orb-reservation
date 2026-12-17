@@ -624,3 +624,10 @@ export const en = {
 
 export type Messages = typeof en;
 export const t = en;
+
+/** Error copy for a `?error=` / `?err=` code, or null if unknown. */
+export function errorText(code: string | undefined): string | null {
+  return code && code in en.errors
+    ? en.errors[code as keyof typeof en.errors]
+    : null;
+}

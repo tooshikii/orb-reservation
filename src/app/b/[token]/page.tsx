@@ -15,9 +15,8 @@ import { googleCalendarUrl } from "@/lib/calendar-links";
 import { dayTime, price, time } from "@/lib/format";
 import { isInAppBrowser } from "@/lib/in-app-browser";
 import { instagramDm, managePath, mapLink, one } from "@/lib/links";
-import { t } from "@/messages/en";
+import { errorText, t } from "@/messages/en";
 import { getBookingByToken } from "@/server/booking/bookings";
-import type { BookingErrorCode } from "@/server/booking/errors";
 import { getDeps } from "@/server/deps";
 import { currentStylist } from "@/server/stylist/access";
 import { ReminderForm } from "./reminder-form";
@@ -39,13 +38,8 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
   const view = await getBookingByToken(deps, token);
   if (!view) notFound();
   const { booking, stylist, client, salon } = view;
-  const err = one(sp.err) as BookingErrorCode | undefined;
   const toast =
-    err && err in t.errors
-      ? t.errors[err]
-      : one(sp.moved)
-        ? t.myBooking.moved
-        : null;
+    errorText(one(sp.err)) ?? (one(sp.moved) ? t.myBooking.moved : null);
 
   if (booking.status === "cancelled") {
     return (

@@ -363,6 +363,8 @@ export async function answerPendingAction(f: FormData) {
     emailLater(deps, b.id, { type: yes ? "approved" : "declined" });
   } catch (err) {
     if (!(err instanceof BookingError)) throw err;
+    revalidatePath("/me", "layout");
+    redirect(`/me?error=${err.code}`);
   }
   revalidatePath("/me", "layout");
   redirect("/me");

@@ -1,6 +1,13 @@
 import type { Block, ServiceTiming } from "./types";
 
 const MIN = 60_000;
+
+/** A long service's opening and open part are each at least this long. */
+export const OPENING_EDGE_MIN = 15;
+
+/** True if `opening` leaves at least 15 min blocked and 15 min open. */
+export const openingFits = (opening: number, durationMin: number) =>
+  opening >= OPENING_EDGE_MIN && opening <= durationMin - OPENING_EDGE_MIN;
 const plus = (d: Date, min: number) => new Date(d.getTime() + min * MIN);
 
 /** Blocks for a service starting at `start`: one hard block, or hard opening + soft rest (long service). */

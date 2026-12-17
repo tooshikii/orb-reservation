@@ -6,7 +6,7 @@ import type { z } from "zod";
 import { dateIn } from "@/domain/time";
 import type { ActionResult } from "@/lib/action-result";
 import { clientIp } from "@/lib/client-ip";
-import { managePath, qs } from "@/lib/links";
+import { ASK, managePath, qs } from "@/lib/links";
 import { t } from "@/messages/en";
 import { runAction } from "@/server/action";
 import {
@@ -90,8 +90,7 @@ export async function bookAction(
       serviceId: str(f, "serviceId") ?? "",
       startsAt,
       details: parsed.data,
-      expectedKind:
-        str(f, "k") === "needs_approval" ? "needs_approval" : "instant",
+      expectedKind: str(f, "k") === ASK ? "needs_approval" : "instant",
     });
     syncCalendarLater(deps, booking.id);
     emailLater(deps, booking.id, { type: "booked" });

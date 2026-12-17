@@ -16,6 +16,7 @@ import { BACK } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
 import { failureMessage } from "@/lib/action-result";
+import { ASK, withQuery } from "@/lib/links";
 import { t } from "@/messages/en";
 import { type BookState, bookAction } from "../../../actions/booking";
 
@@ -52,8 +53,10 @@ export function DetailsForm({
     {},
   );
   const [leaving, startLeaving] = useTransition();
-  const [picked, setContact] = useState<"instagram" | "email">("instagram");
-  const contact = needsApproval ? "email" : picked;
+  const [chosenContact, setContact] = useState<"instagram" | "email">(
+    "instagram",
+  );
+  const contact = needsApproval ? "email" : chosenContact;
   const box = useRef<HTMLDivElement>(null);
   const r = state.result;
   const failed = r && !r.ok ? r : null;
@@ -75,9 +78,7 @@ export function DetailsForm({
       );
     if (r && !r.ok && r.code === "conflict") box.current?.focus();
     if (r && !r.ok && r.messageKey === "slot_changed")
-      router.push(
-        `${timesHref}${timesHref.includes("?") ? "&" : "?"}err=changed`,
-      );
+      router.push(withQuery(timesHref, { err: "changed" }));
   }, [r, router, timesHref]);
 
   return (
@@ -89,11 +90,7 @@ export function DetailsForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="serviceId" value={serviceId} />
       <input type="hidden" name="t" value={startsAt} />
-      <input
-        type="hidden"
-        name="k"
-        value={needsApproval ? "needs_approval" : "instant"}
-      />
+      {needsApproval && <input type="hidden" name="k" value={ASK} />}
       {ig && <input type="hidden" name="ig" value={ig} />}
 
       {taken && (

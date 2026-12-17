@@ -2,7 +2,7 @@
  * Writes a booking's state to the stylist's calendar. Spec: integrations.md "Google Calendar".
  * The booking is already saved; this only sets `gcal_sync` and `gcal_event_id`.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { type AnyColumn, and, eq, type SQL, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import { appUrl } from "@/lib/app-url";
@@ -88,20 +88,28 @@ export async function syncBooking(
 
   // Keep the event id even if the booking moved on, so a later cancel can find the event.
   // The event now sits at the app time: store it, so a start moved in Google shows up next read.
+  // Every other column changes only if the booking didn't change meanwhile.
+  const unchanged = unchangedSince(booking.updatedAt);
+  const ifUnchanged = (value: SQL, column: AnyColumn) =>
+    sql`CASE WHEN ${unchanged} THEN ${value} ELSE ${column} END`;
+  const at = (d: Date) => sql`${d.toISOString()}::timestamptz`;
   const written =
     booking.status === "cancelled"
       ? {}
       : {
-          calendarStartsAt: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN ${cb.startsAt.toISOString()}::timestamptz ELSE ${s.booking.calendarStartsAt} END`,
-          calendarEndsAt: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN ${cb.endsAt.toISOString()}::timestamptz ELSE ${s.booking.calendarEndsAt} END`,
-          calendarMoved: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN false ELSE ${s.booking.calendarMoved} END`,
+          calendarStartsAt: ifUnchanged(
+            at(cb.startsAt),
+            s.booking.calendarStartsAt,
+          ),
+          calendarEndsAt: ifUnchanged(at(cb.endsAt), s.booking.calendarEndsAt),
+          calendarMoved: ifUnchanged(sql`false`, s.booking.calendarMoved),
         };
   const [done] = await db
     .update(s.booking)
     .set({
       ...written,
       gcalEventId: eventId,
-      gcalSync: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN 'ok'::gcal_sync ELSE ${s.booking.gcalSync} END`,
+      gcalSync: ifUnchanged(sql`'ok'::gcal_sync`, s.booking.gcalSync),
     })
     .where(eq(s.booking.id, bookingId))
     .returning({ gcalSync: s.booking.gcalSync });

@@ -54,9 +54,10 @@ type ChangeKind =
   | "expired";
 
 /** Kinds the stylist gets a notice for. */
-type NoticeKind = "booked" | "requested" | "changed" | "cancelled";
+const NOTICE_KINDS = ["booked", "requested", "changed", "cancelled"] as const;
+type NoticeKind = (typeof NOTICE_KINDS)[number];
 const isNoticeKind = (k: ChangeKind): k is NoticeKind =>
-  k === "booked" || k === "requested" || k === "changed" || k === "cancelled";
+  (NOTICE_KINDS as readonly ChangeKind[]).includes(k);
 
 /** Every email type in an idempotency key. */
 export type EmailType = BookingEmailKind | `stylist-${NoticeKind}`;

@@ -22,8 +22,8 @@ describe("calendarBlocks", () => {
   it("splits an app long-service event from its Google start", () => {
     const ev = { start: tue("10:30"), end: tue("13:30"), bookingId: "b1" };
     expect(calendarBlocks([ev], new Map([["b1", bleach]]))).toEqual([
-      { start: tue("10:30"), end: tue("11:30"), kind: "hard" },
-      { start: tue("11:30"), end: tue("13:30"), kind: "soft" },
+      { start: tue("10:30"), end: tue("11:30"), kind: "hard", bookingId: "b1" },
+      { start: tue("11:30"), end: tue("13:30"), kind: "soft", bookingId: "b1" },
     ]);
   });
 

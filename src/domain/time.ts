@@ -6,6 +6,8 @@ export type IsoDate = string;
 /** Wall-clock time `HH:mm` or `HH:mm:ss`. */
 export type WallTime = string;
 
+/** One hour in ms. */
+export const HOUR_MS = 3_600_000;
 const DAY = 86_400_000;
 
 /** The UTC instant of a Berlin wall-clock time on a date. */

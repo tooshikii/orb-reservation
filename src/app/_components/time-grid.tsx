@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { BottomBar, PrimaryLink } from "@/components/ui/button";
 import { FORWARD } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ASK, withQuery } from "@/lib/links";
 import { t } from "@/messages/en";
 import { rescheduleAction } from "../actions/booking";
 
@@ -40,7 +41,7 @@ export function TimeGrid({
   );
   const pick = slots.find((s) => s.iso === chosen);
   const withT = (href: string, s: { iso: string; ask?: boolean }) =>
-    `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(s.iso)}${s.ask ? "&k=ask" : ""}`;
+    withQuery(href, { t: s.iso, k: s.ask ? ASK : null });
   const next = pick && mode.kind === "book" ? withT(mode.href, pick) : null;
   const anyAsk = slots.some((s) => s.ask);
   const router = useRouter();

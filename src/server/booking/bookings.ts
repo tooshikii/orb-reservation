@@ -29,7 +29,13 @@ import {
   normalizeManageCode,
 } from "@/domain/booking/manage-code";
 import { pendingExpiresAt } from "@/domain/booking/pending";
-import { addDays, dateIn, type IsoDate, wallToUtc } from "@/domain/time";
+import {
+  addDays,
+  dateIn,
+  HOUR_MS,
+  type IsoDate,
+  wallToUtc,
+} from "@/domain/time";
 import type { BusyEvent, CalendarPort } from "@/ports/calendar";
 import { BookingError, isOverlapError, isUniqueError } from "./errors";
 import {
@@ -43,8 +49,6 @@ export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /** Bumped whenever the /privacy text changes. OPEN OQ-11. */
 export const PRIVACY_NOTICE_VERSION = "2026-12-placeholder";
-
-const HOUR = 3_600_000;
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
@@ -227,15 +231,20 @@ export async function findNextFree(
 /** Last day a client can pick: the day before the horizon ends. */
 export function bookableUntil(now: Date): IsoDate {
   return dateIn(
-    new Date(now.getTime() + bookingRules.HORIZON_WEEKS * 7 * 24 * HOUR - 1),
+    new Date(now.getTime() + bookingRules.HORIZON_WEEKS * 7 * 24 * HOUR_MS - 1),
   );
 }
 
-/** Re-checks a chosen start with fresh calendar data. Returns how it books and the input used. */
+/**
+ * Re-checks a chosen start with fresh calendar data. Returns how it books and the input used.
+ * With `expected` (what C2 showed), a time that books differently or is gone for a reason other
+ * than another booking is `slot_changed`.
+ */
 export async function assertOffered(
   deps: BookingDeps,
   q: Omit<DayQuery, "from" | "to">,
   startsAt: Date,
+  expected?: SlotKind,
 ) {
   const day = dateIn(startsAt);
   const input = await loadInput(deps, {
@@ -245,6 +254,19 @@ export async function assertOffered(
     to: day,
   });
   const kind = offeredKind(input, startsAt);
+  // Another booking took it: A6 conflict box on C3. Anything else that changed: back to C2.
+  const takenByBooking = () =>
+    !kind &&
+    offeredKind(
+      {
+        ...input,
+        bookingBlocks: [],
+        busy: input.busy.filter((b) => !b.bookingId),
+      },
+      startsAt,
+    ) !== null;
+  if (expected && kind !== expected && !takenByBooking())
+    throw new BookingError("slot_changed");
   if (!kind) throw new BookingError("not_offered");
   return { kind, input };
 }
@@ -279,7 +301,9 @@ async function recheckLocked(
 
 /** Change and cancel close `CHANGE_CUTOFF_HOURS` before the start. */
 export function changeCutoff(startsAt: Date): Date {
-  return new Date(startsAt.getTime() - bookingRules.CHANGE_CUTOFF_HOURS * HOUR);
+  return new Date(
+    startsAt.getTime() - bookingRules.CHANGE_CUTOFF_HOURS * HOUR_MS,
+  );
 }
 
 /** C4/C6/C7: a booking by its private token, with what the client may still do. */
@@ -406,9 +430,8 @@ export async function createOnlineBooking(
     deps,
     { stylistId: stylist.id, service },
     args.startsAt,
+    args.expectedKind,
   );
-  if (args.expectedKind && kind !== args.expectedKind)
-    throw new BookingError("slot_changed");
   const pending = kind === "needs_approval";
   if (pending && details.contact !== "email")
     throw new BookingError("email_required");

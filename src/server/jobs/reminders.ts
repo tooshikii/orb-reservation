@@ -3,9 +3,11 @@
  * reminder ticked and a client email, `REMINDER_HOURS_BEFORE` before the start. Sets `reminder_sent_at`.
  * Idempotent: a booking is claimed before sending; a failed send releases it for the next run.
  */
+
 import { and, eq, gt, isNotNull, isNull, lte } from "drizzle-orm";
 import { bookingRules } from "@/config/booking-rules";
 import * as s from "@/db/schema";
+import { HOUR_MS } from "@/domain/time";
 import { type EmailDeps, loadBookingView } from "../email/notify";
 import { clientMessages } from "../messages/client-messages";
 
@@ -14,7 +16,7 @@ const BATCH = 200;
 
 export async function runReminders({ db, email, now }: EmailDeps) {
   const until = new Date(
-    now.getTime() + bookingRules.REMINDER_HOURS_BEFORE * 3_600_000,
+    now.getTime() + bookingRules.REMINDER_HOURS_BEFORE * HOUR_MS,
   );
   const due = await db
     .select({ id: s.booking.id, startsAt: s.booking.startsAt })

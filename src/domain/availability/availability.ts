@@ -160,11 +160,6 @@ export function offeredKind(
   );
 }
 
-/** True if `start` is one of the offered slots on its own Berlin day. */
-export function isStartOffered(input: AvailabilityInput, start: Date): boolean {
-  return offeredKind(input, start) !== null;
-}
-
 /**
  * Stylist "Squeeze in at another time anyway" (S6): skips rules 1 to 3 and Google busy time.
  * Only hard-over-hard booking blocks refuse, as in the DB constraint (no buffer).

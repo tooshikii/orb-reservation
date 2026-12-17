@@ -246,4 +246,9 @@ Small deviations:
 - `calendar-sync` writes Google times with `updated_at` unchanged, so email versions and the sync race guard
   don't see it as a booking change.
 - e2e O5 approval-switch test removed with the switch.
-
+- Fresh re-check on submit (C3 passes the kind C2 showed): a time that books differently, or is gone for a
+  reason other than another booking (Busy Google event, hours, time off), returns `slot_changed` → C2 with
+  the toast. A time another booking took stays the A6 conflict box on C3 (loading-and-optimistic; keeps
+  typed values), whether found before or inside the lock. Narrower than owner-meeting-rules §2 "or gone".
+- S1 Accept / Decline errors (e.g. already expired) redirect to `/me?error=<code>` and show the copy.
+- `k=ask` is the one value for "needs approval" on the C2 → C3 link and in the C3 form (`ASK`, `src/lib/links.ts`).

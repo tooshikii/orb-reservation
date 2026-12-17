@@ -15,6 +15,18 @@ export function qs(params: Record<string, string | undefined | null>): string {
   return entries.length ? `?${new URLSearchParams(entries)}` : "";
 }
 
+/** `k` on the C2 → C3 link and the C3 form: this time needs the stylist's OK. */
+export const ASK = "ask";
+
+/** `href` plus `params`, joined with `?` or `&`. Empty values are left out. */
+export function withQuery(
+  href: string,
+  params: Record<string, string | undefined | null>,
+): string {
+  const q = qs(params);
+  return q && href.includes("?") ? `${href}&${q.slice(1)}` : `${href}${q}`;
+}
+
 /** First value of a search param. */
 export const one = (v: string | string[] | undefined) =>
   Array.isArray(v) ? v[0] : v;
