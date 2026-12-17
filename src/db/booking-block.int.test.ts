@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { busyParts } from "@/domain/availability/busy-parts";
+import { busyParts, endOf } from "@/domain/availability/busy-parts";
 import { newManageCode } from "@/domain/booking/manage-code";
 import { wallToUtc } from "@/domain/time";
 import { createDb } from "./client";
@@ -40,17 +40,18 @@ async function book(
         serviceName: service.name,
         priceCents: service.priceCents,
         startsAt,
-        endsAt: parts[parts.length - 1].end,
+        endsAt: endOf(parts),
         status: "confirmed",
         source: "online",
         manageToken: newManageCode(),
       })
       .returning();
     await tx.insert(s.bookingBlock).values(
-      parts.map((during) => ({
+      parts.map(({ kind, ...during }) => ({
         bookingId: b.id,
         stylistId: seeded.sei.id,
         during,
+        kind,
       })),
     );
     return b;
@@ -61,7 +62,7 @@ const EXCLUSION_VIOLATION = "23P01";
 const causeCode = (e: unknown) =>
   (e as { cause?: { code?: string } }).cause?.code;
 
-describe("booking_block no_overlap", () => {
+describe("booking_block no_hard_overlap", () => {
   const tue = "2027-03-09";
 
   it("refuses an overlapping booking for the same stylist", async () => {
@@ -79,12 +80,23 @@ describe("booking_block no_overlap", () => {
     ).resolves.toBeDefined();
   });
 
-  it("allows a short service inside a processing gap, refuses a longer one", async () => {
-    await book(seeded.services.bleach, wallToUtc(tue, "10:00")); // gap 11:00–11:45
+  it("allows hard over soft: a cut inside a bleach's open part", async () => {
+    await book(seeded.services.bleach, wallToUtc(tue, "10:00")); // hard 10–11, soft 11–13
     await expect(
-      book(seeded.services.trim, wallToUtc(tue, "11:00")),
+      book(seeded.services.cut, wallToUtc(tue, "11:30")),
     ).resolves.toBeDefined();
-    const err = await book(seeded.services.cut, wallToUtc(tue, "11:20")).catch(
+  });
+
+  it("allows two soft blocks to overlap", async () => {
+    await book(seeded.services.bleach, wallToUtc(tue, "10:00")); // soft 11–13
+    await expect(
+      book(seeded.services.bleach, wallToUtc(tue, "11:00")), // hard 11–12 over soft, soft 12–14
+    ).resolves.toBeDefined();
+  });
+
+  it("refuses hard over hard (the opening is fully blocked)", async () => {
+    await book(seeded.services.bleach, wallToUtc(tue, "10:00"));
+    const err = await book(seeded.services.cut, wallToUtc(tue, "10:30")).catch(
       (e) => e,
     );
     expect(causeCode(err)).toBe(EXCLUSION_VIOLATION);
@@ -120,18 +132,35 @@ describe("table checks", () => {
     expect(causeCode(err)).toBe("23514");
   });
 
-  it("service gap must sit inside the duration", async () => {
+  it("long service opening must be 15..duration-15; normal services have none", async () => {
+    const bad = (v: { longService: boolean; openingMin: number | null }) =>
+      db
+        .insert(s.service)
+        .values({
+          stylistId: seeded.sei.id,
+          name: "Bad",
+          priceCents: 0,
+          durationMin: 60,
+          ...v,
+        })
+        .catch((e) => e);
+    expect(causeCode(await bad({ longService: true, openingMin: 50 }))).toBe(
+      "23514",
+    );
+    expect(causeCode(await bad({ longService: true, openingMin: null }))).toBe(
+      "23514",
+    );
+    expect(causeCode(await bad({ longService: false, openingMin: 30 }))).toBe(
+      "23514",
+    );
+  });
+
+  it("block kind is hard or soft", async () => {
     const err = await db
-      .insert(s.service)
-      .values({
-        stylistId: seeded.sei.id,
-        name: "Bad",
-        priceCents: 0,
-        durationMin: 60,
-        gapStartMin: 30,
-        gapLengthMin: 30,
-      })
+      .execute(
+        sql`INSERT INTO booking_block (booking_id, stylist_id, during, kind) SELECT id, stylist_id, tstzrange(starts_at, ends_at), 'medium' FROM booking LIMIT 1`,
+      )
       .catch((e) => e);
-    expect(causeCode(err)).toBe("23514");
+    expect(causeCode(err) ?? (err as { code?: string }).code).toBe("23514");
   });
 });

@@ -37,7 +37,7 @@ describe("outsideWorkingTime (S4, S5 warnings)", () => {
     expect(outsideWorkingTime(schedule, bookings)).toEqual(["a"]);
   });
 
-  it("checks each block of a gap booking", () => {
+  it("checks each block of a long-service booking", () => {
     const bookings = [
       {
         id: "a",

@@ -42,7 +42,7 @@ describe("rule 1: 30-minute grid from the start of each working range", () => {
 describe("rule 3: the whole service sits inside one working range", () => {
   it("shows the last slot only if the service ends by closing", () => {
     const day = only(availability(input({ service: services.bleach })));
-    expect(labels(day).at(-1)).toBe("16:30"); // 16:30 + 2 h 30 = 19:00
+    expect(labels(day).at(-1)).toBe("16:00"); // 16:00 + 3 h = 19:00
   });
 
   it("never spans the break in a split shift", () => {
@@ -76,6 +76,7 @@ describe("rule 5: day status", () => {
     const allDay = {
       start: wallToUtc("2027-03-02", "10:00"),
       end: wallToUtc("2027-03-02", "19:00"),
+      kind: "hard" as const,
     };
     const day = only(availability(input({ bookingBlocks: [allDay] })));
     expect(day.status).toBe("full");
@@ -83,7 +84,7 @@ describe("rule 5: day status", () => {
   });
 });
 
-describe("rule 2: 12 h notice and 8-week horizon", () => {
+describe("rule 2: 12 h notice and 12-week horizon", () => {
   it("hides slots less than 12 h ahead", () => {
     const now = wallToUtc("2027-03-01", "22:30"); // + 12 h = Tue 10:30
     expect(labels(only(availability(input({ now }))))[0]).toBe("10:30");
@@ -94,21 +95,21 @@ describe("rule 2: 12 h notice and 8-week horizon", () => {
     expect(only(availability(input({ now }))).status).toBe("full");
   });
 
-  it("hides slots at or past 8 weeks ahead and leaves out days beyond", () => {
-    const now = wallToUtc("2027-03-02", "09:00"); // horizon Tue 2027-04-27 10:00 (CEST)
+  it("hides slots at or past 12 weeks ahead and leaves out days beyond", () => {
+    const now = wallToUtc("2027-03-02", "09:00"); // horizon Tue 2027-05-25 10:00 (CEST)
     const days = availability(
-      input({ now, from: "2027-04-27", to: "2027-04-30" }),
+      input({ now, from: "2027-05-25", to: "2027-05-28" }),
     );
-    expect(days.map((d) => d.date)).toEqual(["2027-04-27"]);
+    expect(days.map((d) => d.date)).toEqual(["2027-05-25"]);
     expect(labels(days[0])).toEqual([]);
     expect(days[0].status).toBe("full");
   });
 
   it("offers the last slot before the horizon", () => {
-    // 10:00 CET + 8 weeks = 11:00 CEST: the clocks go forward in between.
+    // 10:00 CET + 12 weeks = 11:00 CEST: the clocks go forward on 28 March in between.
     const now = wallToUtc("2027-03-02", "10:00");
     const days = availability(
-      input({ now, from: "2027-04-27", to: "2027-04-27" }),
+      input({ now, from: "2027-05-25", to: "2027-05-25" }),
     );
     expect(labels(days[0])).toEqual(["10:00", "10:30"]);
   });
@@ -119,11 +120,12 @@ describe("rule 2: 12 h notice and 8-week horizon", () => {
   });
 });
 
-describe("rule 4: busy parts never overlap bookings or Google busy time", () => {
+describe("rule 4: hard parts never overlap hard time", () => {
   const tue = (time: string) => wallToUtc("2027-03-02", time);
-  const block = (from: string, to: string) => ({
+  const block = (from: string, to: string, kind: "hard" | "soft" = "hard") => ({
     start: tue(from),
     end: tue(to),
+    kind,
   });
 
   it("hides starts that would overlap a booking block", () => {
@@ -138,37 +140,6 @@ describe("rule 4: busy parts never overlap bookings or Google busy time", () => 
     expect(labels(day).slice(0, 3)).toEqual(["10:00", "12:00", "12:30"]);
   });
 
-  it("fits a short service inside another booking's processing gap", () => {
-    // Bleach + tone at 10:00: busy 10:00–11:00 and 11:45–12:30, gap 11:00–11:45.
-    const bleachBlocks = [block("10:00", "11:00"), block("11:45", "12:30")];
-    const trim = only(
-      availability(
-        input({ service: services.trim, bookingBlocks: bleachBlocks }),
-      ),
-    );
-    expect(labels(trim)).toContain("11:00");
-    expect(labels(trim)).not.toContain("11:30"); // would end 11:50, inside the second part
-    const cut = only(
-      availability(
-        input({ service: services.cut, bookingBlocks: bleachBlocks }),
-      ),
-    );
-    expect(labels(cut)).not.toContain("11:00");
-  });
-
-  it("lets a new gap service wrap around an existing short booking", () => {
-    const day = only(
-      availability(
-        input({
-          service: services.bleach,
-          bookingBlocks: [block("11:00", "11:30")],
-        }),
-      ),
-    );
-    expect(labels(day)).toContain("10:00");
-    expect(labels(day)).not.toContain("10:30"); // second part 12:15–13:00 is fine, first 10:30–11:30 is not
-  });
-
   it("keeps BUFFER_MINUTES around booking blocks, not around Google busy time", () => {
     const rules = { BUFFER_MINUTES: 15 };
     const withBlock = only(
@@ -179,6 +150,77 @@ describe("rule 4: busy parts never overlap bookings or Google busy time", () => 
       availability(input({ rules, busy: [block("11:00", "12:00")] })),
     );
     expect(labels(withBusy).slice(0, 2)).toEqual(["10:00", "12:00"]);
+  });
+});
+
+describe("rules 5 and 6: long services, hard and soft time", () => {
+  const tue = (time: string) => wallToUtc("2027-03-02", time);
+  // Bleach + tone at 10:00, 3 h, opening 60 min: hard 10–11, soft 11–13.
+  const bleachAt10 = [
+    { start: tue("10:00"), end: tue("11:00"), kind: "hard" as const },
+    { start: tue("11:00"), end: tue("13:00"), kind: "soft" as const },
+  ];
+  const kindAt = (day: DayAvailability, label: string) =>
+    day.slots.find((s) => s.label === label)?.kind ?? null;
+
+  it("offers a cut inside the soft part as needs_approval", () => {
+    const day = only(availability(input({ bookingBlocks: bleachAt10 })));
+    expect(kindAt(day, "11:30")).toBe("needs_approval");
+    expect(kindAt(day, "12:30")).toBe("needs_approval"); // 12:30–13:30 still touches soft
+    expect(kindAt(day, "13:00")).toBe("instant");
+  });
+
+  it("does not offer a cut that cuts into the opening", () => {
+    const day = only(availability(input({ bookingBlocks: bleachAt10 })));
+    expect(kindAt(day, "10:00")).toBeNull();
+    expect(kindAt(day, "10:30")).toBeNull();
+  });
+
+  it("offers a bleach whose soft part covers an existing cut as needs_approval", () => {
+    const cut = [
+      { start: tue("11:30"), end: tue("12:30"), kind: "hard" as const },
+    ];
+    const day = only(
+      availability(input({ service: services.bleach, bookingBlocks: cut })),
+    );
+    expect(kindAt(day, "10:00")).toBe("needs_approval");
+    expect(kindAt(day, "11:00")).toBeNull(); // opening 11–12 hits the cut
+    expect(kindAt(day, "12:30")).toBe("instant");
+  });
+
+  it("treats a Busy Google event under the new soft part as needs_approval", () => {
+    const dentist = [
+      { start: tue("11:30"), end: tue("12:00"), kind: "hard" as const },
+    ];
+    const day = only(
+      availability(input({ service: services.bleach, busy: dentist })),
+    );
+    expect(kindAt(day, "10:00")).toBe("needs_approval");
+  });
+
+  it("lets two soft parts overlap without approval", () => {
+    const day = only(
+      availability(
+        input({ service: services.bleach, bookingBlocks: bleachAt10 }),
+      ),
+    );
+    // 11:00 opening 11–12 hits soft 11–13 → approval; soft over soft alone is fine.
+    expect(kindAt(day, "11:00")).toBe("needs_approval");
+    const soft = [
+      { start: tue("11:00"), end: tue("13:00"), kind: "soft" as const },
+    ];
+    const later = only(
+      availability(input({ service: services.bleach, bookingBlocks: soft })),
+    );
+    expect(kindAt(later, "13:00")).toBe("instant");
+  });
+
+  it("instantOnly leaves out needs_approval times (client reschedule)", () => {
+    const day = only(
+      availability(input({ bookingBlocks: bleachAt10, instantOnly: true })),
+    );
+    expect(labels(day)).not.toContain("11:30");
+    expect(labels(day)).toContain("13:00");
   });
 });
 

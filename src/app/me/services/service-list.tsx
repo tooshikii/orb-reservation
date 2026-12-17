@@ -14,7 +14,8 @@ export type ServiceRow = {
   priceCents: number;
   priceFrom: boolean;
   durationMin: number;
-  gapLengthMin: number | null;
+  longService: boolean;
+  openingMin: number | null;
   hidden: boolean;
 };
 
@@ -91,7 +92,7 @@ export function ServiceList({ services }: { services: ServiceRow[] }) {
               <span className="text-small text-muted">
                 {[
                   aboutTime(x.durationMin),
-                  x.gapLengthMin && p.gap(x.gapLengthMin),
+                  x.longService && x.openingMin && p.long(x.openingMin),
                 ]
                   .filter(Boolean)
                   .join(" · ")}

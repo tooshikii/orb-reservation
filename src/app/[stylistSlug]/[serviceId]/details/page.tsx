@@ -13,7 +13,10 @@ import { cachedStylistService } from "@/server/booking/public-cache";
 import { instagramHandle } from "@/server/booking/schemas";
 import { DetailsForm } from "./details-form";
 
-/** C3 details. `?t=` is the chosen start (UTC ISO); `?ig=` pre-fills the handle. All from cache + URL. */
+/**
+ * C3 details. `?t=` is the chosen start (UTC ISO); `?k=ask` marks a time that needs approval;
+ * `?ig=` pre-fills the handle. All from cache + URL; the server re-checks both on submit.
+ */
 export default function DetailsRoute(
   props: PageProps<"/[stylistSlug]/[serviceId]/details">,
 ) {
@@ -62,6 +65,7 @@ async function DetailsPage({
         prefilledHandle={handle?.success ? handle.data : undefined}
         ig={ig}
         timesHref={timesHref}
+        needsApproval={one(sp.k) === "ask"}
       />
     </Page>
   );

@@ -48,8 +48,8 @@ function adapter() {
 
 beforeEach(() => {
   google.state.events.clear();
-  google.state.busy.clear();
   google.state.calls = [];
+  google.state.listUrls = [];
   google.state.failWith = null;
   google.state.validRefreshTokens = new Set(["rt"]);
   clock = Date.parse("2027-03-01T08:00:00Z");
@@ -68,7 +68,7 @@ describe("GoogleCalendar events", () => {
       description: "Note: hi",
       start: { dateTime: "2027-03-02T10:00:00.000Z" },
       end: { dateTime: "2027-03-02T11:00:00.000Z" },
-      transparency: "transparent",
+      transparency: "opaque",
       extendedProperties: { private: { orbBookingId: booking.id } },
     });
   });
@@ -124,66 +124,138 @@ describe("GoogleCalendar events", () => {
   });
 });
 
-describe("GoogleCalendar listBookingIds", () => {
-  const foreign = (id: string, status: "confirmed" | "cancelled") =>
-    google.state.events.set(`primary/${id}`, {
-      id,
-      calendarId: "primary",
-      status,
-      summary: "Dentist",
-      description: "",
-      start: { dateTime: at("12:00").toISOString() },
-      end: { dateTime: at("13:00").toISOString() },
-    });
+const dt = (hhmm: string) => ({ dateTime: at(hhmm).toISOString() });
+const foreign = (
+  from: string,
+  to: string,
+  extra: Parameters<typeof google.addForeign>[1] extends infer E
+    ? Partial<E>
+    : never = {},
+) => google.addForeign("primary", { start: dt(from), end: dt(to), ...extra });
 
+describe("GoogleCalendar listAppEvents", () => {
   it("returns only live app events (no bare property filter: Google 400s)", async () => {
     const cal = adapter();
-    const id = await cal.upsertEvent(booking);
-    await cal.upsertEvent({
-      ...booking,
-      id: "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee",
-    });
-    const gone = google.state.events.get(
-      `primary/${googleEventId("bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee")}`,
-    );
+    await cal.upsertEvent(booking);
+    const other = "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+    await cal.upsertEvent({ ...booking, id: other });
+    const gone = google.state.events.get(`primary/${googleEventId(other)}`);
     if (gone) gone.status = "cancelled";
-    foreign("dentist1", "confirmed");
-    expect(await cal.listBookingIds(STYLIST, at("00:00"), at("23:59"))).toEqual(
-      [booking.id],
-    );
-    expect(id).toBeTruthy();
+    foreign("12:00", "13:00");
+    expect(await cal.listAppEvents(STYLIST, at("00:00"), at("23:59"))).toEqual([
+      { bookingId: booking.id, start: at("10:00"), end: at("11:00") },
+    ]);
+  });
+
+  it("reads the calendar times of a moved and stretched app event", async () => {
+    const cal = adapter();
+    const id = await cal.upsertEvent(booking);
+    const ev = google.state.events.get(`primary/${id}`);
+    if (ev) {
+      ev.start = dt("10:30");
+      ev.end = dt("12:00");
+    }
+    expect(await cal.listAppEvents(STYLIST, at("00:00"), at("23:59"))).toEqual([
+      { bookingId: booking.id, start: at("10:30"), end: at("12:00") },
+    ]);
   });
 });
 
-describe("GoogleCalendar getBusy", () => {
+describe("GoogleCalendar getBusy (event list)", () => {
+  const range = [STYLIST, at("08:00"), at("20:00")] as const;
+
   it("is empty without a connected calendar", async () => {
     connected = false;
-    expect(await adapter().getBusy(STYLIST, at("08:00"), at("20:00"))).toEqual(
-      [],
-    );
+    expect(await adapter().getBusy(...range)).toEqual([]);
   });
 
-  it("caches per stylist and range for 5 minutes", async () => {
-    google.state.busy.set("primary", [
-      { start: at("09:00").toISOString(), end: at("10:00").toISOString() },
+  it("counts a Busy personal event as busy", async () => {
+    foreign("09:00", "10:00");
+    expect(await adapter().getBusy(...range)).toEqual([
+      { start: at("09:00"), end: at("10:00") },
     ]);
+  });
+
+  it("ignores transparent, declined and cancelled events", async () => {
+    foreign("09:00", "10:00", { transparency: "transparent" });
+    foreign("11:00", "12:00", {
+      attendees: [
+        { self: true, responseStatus: "declined" },
+        { email: "boss@example.com", responseStatus: "accepted" },
+      ],
+    });
+    foreign("13:00", "14:00", { status: "cancelled" });
+    foreign("15:00", "16:00", {
+      attendees: [{ self: true, responseStatus: "accepted" }],
+    });
+    expect(await adapter().getBusy(...range)).toEqual([
+      { start: at("15:00"), end: at("16:00") },
+    ]);
+  });
+
+  it("all-day events follow the same rule (Berlin day)", async () => {
+    google.addForeign("primary", {
+      start: { date: "2027-03-02" },
+      end: { date: "2027-03-03" },
+      transparency: "transparent",
+    });
+    google.addForeign("primary", {
+      start: { date: "2027-03-02" },
+      end: { date: "2027-03-03" },
+    });
+    expect(await adapter().getBusy(...range)).toEqual([
+      {
+        start: new Date("2027-03-01T23:00:00Z"),
+        end: new Date("2027-03-02T23:00:00Z"),
+      },
+    ]);
+  });
+
+  it("returns an app event stretched by 30 min at its Google times, with its booking id", async () => {
     const cal = adapter();
-    await cal.getBusy(STYLIST, at("08:00"), at("20:00"));
-    google.state.busy.clear();
-    expect(await cal.getBusy(STYLIST, at("08:00"), at("20:00"))).toHaveLength(
-      1,
-    );
+    const id = await cal.upsertEvent(booking);
+    const ev = google.state.events.get(`primary/${id}`);
+    if (ev) ev.end = dt("11:30");
+    expect(await cal.getBusy(...range)).toEqual([
+      { start: at("10:00"), end: at("11:30"), bookingId: booking.id },
+    ]);
+  });
+
+  it("counts old transparent app events too", async () => {
+    const cal = adapter();
+    const id = await cal.upsertEvent(booking);
+    const ev = google.state.events.get(`primary/${id}`);
+    if (ev) ev.transparency = "transparent";
+    expect(await cal.getBusy(...range)).toHaveLength(1);
+  });
+
+  it("never requests titles or descriptions", async () => {
+    const cal = adapter();
+    await cal.getBusy(...range);
+    await cal.listAppEvents(...range);
+    expect(google.state.listUrls).toHaveLength(2);
+    for (const u of google.state.listUrls) {
+      const fields = new URL(u).searchParams.get("fields") ?? "";
+      expect(fields).not.toBe("");
+      expect(fields).not.toMatch(/summary|description/);
+    }
+  });
+
+  it("caches per stylist and range for 5 minutes; fresh skips the cache", async () => {
+    foreign("09:00", "10:00");
+    const cal = adapter();
+    await cal.getBusy(...range);
+    google.state.events.clear();
+    expect(await cal.getBusy(...range)).toHaveLength(1);
+    expect(await cal.getBusy(...range, { fresh: true })).toEqual([]);
+    foreign("09:00", "10:00");
     clock += 5 * 60_000 + 1;
-    expect(await cal.getBusy(STYLIST, at("08:00"), at("20:00"))).toEqual([]);
-    expect(
-      google.state.calls.filter((c) => c.includes("freeBusy")),
-    ).toHaveLength(2);
+    expect(await cal.getBusy(...range)).toHaveLength(1);
+    expect(google.state.listUrls).toHaveLength(3);
   });
 
   it("throws on failure so the caller can fall back", async () => {
     google.state.failWith = 500;
-    await expect(
-      adapter().getBusy(STYLIST, at("08:00"), at("20:00")),
-    ).rejects.toThrow();
+    await expect(adapter().getBusy(...range)).rejects.toThrow();
   });
 });

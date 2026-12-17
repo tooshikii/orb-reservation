@@ -5,10 +5,15 @@ import * as s from "@/db/schema";
 import { seed } from "@/db/seed";
 import { wallToUtc } from "@/domain/time";
 import { FakeCalendar } from "@/ports/calendar";
+import { RecordingEmail } from "@/ports/email";
+import { runExpirePending } from "../jobs/expire-pending";
 import type { BookingDeps } from "./bookings";
+import { createOnlineBooking } from "./bookings";
 import {
+  acceptBooking,
   cancelBookingAsStylist,
   createStylistBooking,
+  declineBooking,
   getStylistBooking,
   moveBookingAsStylist,
   stylistDaySlots,
@@ -19,7 +24,7 @@ const { db, close } = createDb(
 );
 afterAll(close);
 
-/** Monday 2027-03-01 09:00 Berlin. Seed: Wed 3 11:00 cut (Mia), Thu 4 10:00 bleach (Jo) + 11:00 trim. */
+/** Monday 2027-03-01 09:00 Berlin. Seed: Wed 3 11:00 cut (Mia), Thu 4 10:00 bleach (Jo; soft 11–13) + 11:00 trim. */
 const NOW = wallToUtc("2027-03-01", "09:00");
 const calendar = new FakeCalendar();
 const deps: BookingDeps = { db, calendar, now: NOW };
@@ -76,11 +81,13 @@ describe("createStylistBooking (S6)", () => {
     expect(await blocksOf(b.id)).toHaveLength(1);
   });
 
-  it("is confirmed even with approval on", async () => {
-    await db.update(s.salon).set({ bookingApproval: true });
-    expect((await createStylistBooking(deps, seiId, dm())).status).toBe(
-      "confirmed",
+  it("is confirmed even over soft time (S6 never needs approval)", async () => {
+    const b = await createStylistBooking(
+      deps,
+      seiId,
+      dm({ startsAt: wallToUtc("2027-03-04", "11:30") }),
     );
+    expect(b).toMatchObject({ status: "confirmed", needsApproval: false });
   });
 
   it("an email without the tick still gets later booking emails", async () => {
@@ -133,18 +140,21 @@ describe("createStylistBooking (S6)", () => {
     ).rejects.toMatchObject({ code: "slot_taken" });
   });
 
-  it("squeeze-in may use a processing gap", async () => {
-    // Bleach Thu 10:00 has its gap 11:00–11:45; the trim sits 11:00–11:20.
+  it("squeeze-in may use soft time, never the opening", async () => {
+    // Bleach Thu 10:00: hard 10–11, soft 11–13; the trim sits 11:00–11:20.
     const b = await createStylistBooking(
       deps,
       seiId,
-      dm({
-        serviceId: seeded.services.trim.id,
-        startsAt: wallToUtc("2027-03-04", "11:20"),
-        squeeze: true,
-      }),
+      dm({ startsAt: wallToUtc("2027-03-04", "11:20"), squeeze: true }),
     );
     expect(b.id).toBeTruthy();
+    await expect(
+      createStylistBooking(
+        deps,
+        seiId,
+        dm({ startsAt: wallToUtc("2027-03-04", "10:30"), squeeze: true }),
+      ),
+    ).rejects.toMatchObject({ code: "slot_taken" });
   });
 
   it("refuses another stylist's service", async () => {
@@ -249,5 +259,70 @@ describe("move and cancel as stylist (S-08)", () => {
     ).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+});
+
+describe("pending bookings: accept, decline, expire, stylist move", () => {
+  /** A cut requested inside Thu's bleach soft time (pending). */
+  const request = () =>
+    createOnlineBooking(deps, {
+      slug: "sei",
+      serviceId: seeded.services.cut.id,
+      startsAt: wallToUtc("2027-03-04", "12:00"),
+      details: { contact: "email", name: "Lena", email: "lena@example.com" },
+    });
+
+  it("accept confirms it and keeps the time", async () => {
+    const b = await request();
+    expect(b.status).toBe("pending");
+    const a = await acceptBooking(deps, seiId, b.id);
+    expect(a).toMatchObject({ status: "confirmed", pendingExpiresAt: null });
+    expect(await blocksOf(b.id)).toHaveLength(1);
+    await expect(acceptBooking(deps, seiId, b.id)).rejects.toMatchObject({
+      code: "not_pending",
+    });
+  });
+
+  it("decline cancels it (declined) and frees the time", async () => {
+    const b = await request();
+    const d = await declineBooking(deps, seiId, b.id);
+    expect(d).toMatchObject({ status: "cancelled", cancelReason: "declined" });
+    expect(await blocksOf(b.id)).toEqual([]);
+  });
+
+  it("another stylist can't answer it", async () => {
+    const b = await request();
+    const kai = await otherStylist();
+    await expect(acceptBooking(deps, kai.id, b.id)).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("a stylist move keeps it pending, with no approval check", async () => {
+    const b = await request();
+    const moved = await moveBookingAsStylist(deps, seiId, {
+      bookingId: b.id,
+      startsAt: wallToUtc("2027-03-04", "15:00"),
+      squeeze: false,
+    });
+    expect(moved.status).toBe("pending");
+  });
+
+  it("expire-pending ends it after pending_expires_at, once", async () => {
+    const b = await request();
+    const job = { db, calendar, email: new RecordingEmail(), now: NOW };
+    expect(await runExpirePending(job)).toEqual({ expired: 0 });
+    const later = { ...job, now: b.pendingExpiresAt ?? NOW };
+    expect(await runExpirePending(later)).toEqual({ expired: 1 });
+    const [row] = await db
+      .select()
+      .from(s.booking)
+      .where(eq(s.booking.id, b.id));
+    expect(row).toMatchObject({ status: "cancelled", cancelReason: "expired" });
+    expect(await blocksOf(b.id)).toEqual([]);
+    expect(job.email.sent.map((m) => m.idempotencyKey)).toEqual([
+      `${b.id}:expired:1`,
+    ]);
+    expect(await runExpirePending(later)).toEqual({ expired: 0 });
   });
 });

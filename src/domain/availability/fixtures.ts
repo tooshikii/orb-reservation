@@ -10,7 +10,8 @@ export const seiHours: WorkingHoursRule[] = [2, 3, 4, 5, 6].map((weekday) => ({
 export const services = {
   trim: { durationMin: 20 },
   cut: { durationMin: 60 },
-  bleach: { durationMin: 150, gapStartMin: 60, gapLengthMin: 45 },
+  /** 3 h, opening 60 min: hard for the first hour, soft after. */
+  bleach: { durationMin: 180, longService: true, openingMin: 60 },
 };
 
 /** Monday 2027-03-01, 09:00 Berlin. Tuesday 2027-03-02 is the first working day. */

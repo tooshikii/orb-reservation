@@ -15,9 +15,9 @@ import { requireAdmin } from "@/server/stylist/access";
 import { Section, StaffPage } from "../me/staff-page";
 import { signOut } from "../sign-in/actions";
 import { InviteForm, SalonForm } from "./forms";
-import { ApprovalSwitch, ClosedDays } from "./salon-switches";
+import { ClosedDays } from "./salon-switches";
 
-/** A1 admin: stylists, invite, salon, closed days, rules (read-only), approval switch. */
+/** A1 admin: stylists, invite, salon, closed days, rules (read-only). */
 export default function AdminRoute() {
   return (
     <StaffPage label={t.admin.label}>
@@ -92,10 +92,6 @@ async function Admin() {
             <li key={r}>{r}</li>
           ))}
         </ul>
-      </Section>
-
-      <Section title={a.approval}>
-        <ApprovalSwitch on={salon.bookingApproval} />
       </Section>
 
       <form action={signOut} className="mt-auto">

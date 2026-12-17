@@ -9,6 +9,7 @@ import { Title } from "@/components/ui/page";
 import { FORWARD, PageSuspense } from "@/components/ui/page-transition";
 import { RouteLoader } from "@/components/ui/route-loader";
 import { SettingsRow } from "@/components/ui/settings-row";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { appUrl } from "@/lib/app-url";
 import { dayTime } from "@/lib/format";
 import { instagramDm } from "@/lib/links";
@@ -19,6 +20,7 @@ import { requireStylist } from "@/server/stylist/access";
 import { getHome } from "@/server/stylist/home";
 import { signInWithGoogle, signOut } from "../sign-in/actions";
 import { AccentPicker } from "./accent-picker";
+import { answerPendingAction } from "./actions";
 import { ClientLink } from "./client-link";
 import { Section, StaffPage } from "./staff-page";
 
@@ -83,6 +85,92 @@ async function Home() {
 
       {stylist.status === "draft" && (
         <p className="m-0 rounded-email line-dashed px-4 py-3">{m.draft}</p>
+      )}
+
+      {home.waiting.length > 0 && (
+        <Section title={m.waitingTitle}>
+          <p className="m-0 text-small">{m.waitingHint}</p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {home.waiting.map((b) => (
+              <li
+                key={b.id}
+                aria-label={m.waitingRow(
+                  b.serviceName,
+                  b.clientName,
+                  dayTime(b.startsAt),
+                )}
+                className="flex flex-col gap-2 rounded-email line px-4 py-3"
+              >
+                <span className="flex flex-wrap items-baseline justify-between gap-2">
+                  <b>
+                    {m.waitingRow(
+                      b.serviceName,
+                      b.clientName,
+                      dayTime(b.startsAt),
+                    )}
+                  </b>
+                  <TextLink href={`/me/b/${b.manageToken}`}>{m.open}</TextLink>
+                </span>
+                {b.pendingExpiresAt && (
+                  <span className="text-small text-muted">
+                    {m.waitingUntil(dayTime(b.pendingExpiresAt))}
+                  </span>
+                )}
+                <form action={answerPendingAction} className="flex gap-2">
+                  <input type="hidden" name="bookingId" value={b.id} />
+                  <SubmitButton
+                    name="answer"
+                    value="accept"
+                    className="flex-1"
+                    arrow={null}
+                    pendingLabel={t.pending.answering}
+                  >
+                    {m.accept}
+                  </SubmitButton>
+                  <SubmitButton
+                    name="answer"
+                    value="decline"
+                    look="secondary"
+                    className="flex-1"
+                    arrow={null}
+                    pendingLabel={t.pending.answering}
+                  >
+                    {m.decline}
+                  </SubmitButton>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {home.moved.length > 0 && (
+        <Section title={m.movedTitle}>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {home.moved.map((b) => (
+              <li
+                key={b.id}
+                className="flex flex-wrap items-center justify-between gap-2 line-b py-1"
+              >
+                <span className="flex flex-col">
+                  <span>
+                    {m.movedRow(
+                      b.clientName,
+                      b.serviceName,
+                      dayTime(b.startsAt),
+                    )}
+                  </span>
+                  {b.calendarStartsAt && (
+                    <span className="text-small">
+                      {m.movedHint(b.clientName, dayTime(b.calendarStartsAt))}
+                    </span>
+                  )}
+                </span>
+                <TextLink href={`/me/b/${b.manageToken}`}>{m.open}</TextLink>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
 
       {home.bounced.length > 0 && (

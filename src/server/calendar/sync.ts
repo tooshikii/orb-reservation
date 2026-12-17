@@ -26,7 +26,10 @@ async function load(db: Db, bookingId: string) {
   return r;
 }
 
-/** Event fields: `{service} · {client}`; note, contact and manage link in the description. */
+/**
+ * Event fields: `{service} · {client}`; note, contact and manage link in the description.
+ * Keeps a length the stylist set in Google while the app time is unchanged (ADR 0004).
+ */
 export function toCalendarBooking(
   b: typeof s.booking.$inferSelect,
   c: typeof s.client.$inferSelect,
@@ -44,7 +47,13 @@ export function toCalendarBooking(
     stylistId: b.stylistId,
     title: `${b.serviceName} · ${c.name}`,
     startsAt: b.startsAt,
-    endsAt: b.endsAt,
+    endsAt:
+      b.calendarStartsAt && b.calendarEndsAt
+        ? new Date(
+            b.startsAt.getTime() +
+              (b.calendarEndsAt.getTime() - b.calendarStartsAt.getTime()),
+          )
+        : b.endsAt,
     description,
     pending: b.status === "pending",
     gcalEventId: b.gcalEventId,
@@ -78,9 +87,19 @@ export async function syncBooking(
   }
 
   // Keep the event id even if the booking moved on, so a later cancel can find the event.
+  // The event now sits at the app time: store it, so a start moved in Google shows up next read.
+  const written =
+    booking.status === "cancelled"
+      ? {}
+      : {
+          calendarStartsAt: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN ${cb.startsAt.toISOString()}::timestamptz ELSE ${s.booking.calendarStartsAt} END`,
+          calendarEndsAt: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN ${cb.endsAt.toISOString()}::timestamptz ELSE ${s.booking.calendarEndsAt} END`,
+          calendarMoved: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN false ELSE ${s.booking.calendarMoved} END`,
+        };
   const [done] = await db
     .update(s.booking)
     .set({
+      ...written,
       gcalEventId: eventId,
       gcalSync: sql`CASE WHEN ${unchangedSince(booking.updatedAt)} THEN 'ok'::gcal_sync ELSE ${s.booking.gcalSync} END`,
     })

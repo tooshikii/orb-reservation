@@ -12,14 +12,28 @@ export type CalendarBooking = {
   gcalEventId: string | null;
 };
 
-/** App-owned calendar interface. Spec: architecture/integrations.md. */
+/** A busy event. `bookingId` marks the app's own events (`orbBookingId`); the server splits those hard/soft. */
+export type BusyEvent = Interval & { bookingId?: string };
+
+/** An app event at its calendar times. */
+export type AppEvent = Interval & { bookingId: string };
+
+/** App-owned calendar interface. Spec: architecture/integrations.md, ADR 0004. */
 export interface CalendarPort {
-  /** Busy intervals from the stylist's own calendar (app events excluded). */
-  getBusy(stylistId: string, from: Date, to: Date): Promise<Interval[]>;
+  /**
+   * Busy events in the stylist's calendar, app events included at their calendar times.
+   * Leaves out free (transparent), cancelled and declined events. `fresh` skips the cache.
+   */
+  getBusy(
+    stylistId: string,
+    from: Date,
+    to: Date,
+    opts?: { fresh?: boolean },
+  ): Promise<BusyEvent[]>;
   /** Creates or updates the booking's event. Returns the event id. */
   upsertEvent(booking: CalendarBooking): Promise<string>;
   /** Deletes the booking's event. Already gone is fine. */
   deleteEvent(booking: CalendarBooking): Promise<void>;
-  /** Booking ids of live app events overlapping the range. Finds events deleted in the calendar. */
-  listBookingIds(stylistId: string, from: Date, to: Date): Promise<string[]>;
+  /** Live app events overlapping the range. Finds events deleted, moved or resized in the calendar. */
+  listAppEvents(stylistId: string, from: Date, to: Date): Promise<AppEvent[]>;
 }

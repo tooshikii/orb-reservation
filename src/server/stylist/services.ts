@@ -55,8 +55,8 @@ export async function updateService(
       priceCents: input.priceCents,
       priceFrom: input.priceFrom,
       durationMin: input.durationMin,
-      gapStartMin: input.gapStartMin,
-      gapLengthMin: input.gapLengthMin,
+      longService: input.longService,
+      openingMin: input.openingMin,
       hidden: input.hidden,
     })
     .where(own(stylistId, id))

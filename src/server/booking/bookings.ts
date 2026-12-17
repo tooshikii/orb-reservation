@@ -3,24 +3,34 @@
  * Specs: stories C-03 to C-08, architecture/data-model.md, availability.md.
  * Writes set gcal_sync = pending; actions then sync the calendar (`server/calendar`) and send emails (`server/email`).
  */
-import { and, asc, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 import { bookingRules } from "@/config/booking-rules";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import {
+  type AvailabilityInput,
   availability,
   type DayAvailability,
-  isStartOffered,
   nextFree,
+  offeredKind,
 } from "@/domain/availability/availability";
-import { busyParts } from "@/domain/availability/busy-parts";
-import type { Interval } from "@/domain/availability/types";
+import { busyParts, endOf } from "@/domain/availability/busy-parts";
+import {
+  calendarBlocks,
+  type EventBooking,
+} from "@/domain/availability/calendar-blocks";
+import type {
+  Block,
+  ServiceTiming,
+  SlotKind,
+} from "@/domain/availability/types";
 import {
   newManageCode,
   normalizeManageCode,
 } from "@/domain/booking/manage-code";
+import { pendingExpiresAt } from "@/domain/booking/pending";
 import { addDays, dateIn, type IsoDate, wallToUtc } from "@/domain/time";
-import type { CalendarPort } from "@/ports/calendar";
+import type { BusyEvent, CalendarPort } from "@/ports/calendar";
 import { BookingError, isOverlapError, isUniqueError } from "./errors";
 import {
   type DetailsInput,
@@ -46,7 +56,6 @@ export async function getSalon(db: Db | Tx) {
       address: "",
       directions: "",
       closedDates: [],
-      bookingApproval: false,
     }
   );
 }
@@ -81,25 +90,78 @@ export async function getStylistService(
 
 type DayQuery = {
   stylistId: string;
-  service: {
-    durationMin: number;
-    gapStartMin: number | null;
-    gapLengthMin: number | null;
-  };
+  service: ServiceTiming;
   from: IsoDate;
   to: IsoDate;
-  /** Leave this booking's own blocks out (reschedule). */
+  /** Leave this booking's own blocks and calendar event out (reschedule). */
   excludeBookingId?: string;
+  /** Client reschedule: only `instant` times. */
+  instantOnly?: boolean;
+  /** Skip the calendar cache (re-check on submit). */
+  fresh?: boolean;
 };
 
+/** This stylist's booking blocks overlapping `[start, end)`. */
+async function readBlocks(
+  db: Db | Tx,
+  stylistId: string,
+  start: Date,
+  end: Date,
+  excludeBookingId?: string,
+): Promise<Block[]> {
+  const range = sql`tstzrange(${start.toISOString()}::timestamptz, ${end.toISOString()}::timestamptz)`;
+  const rows = await db
+    .select({ during: s.bookingBlock.during, kind: s.bookingBlock.kind })
+    .from(s.bookingBlock)
+    .where(
+      and(
+        eq(s.bookingBlock.stylistId, stylistId),
+        sql`${s.bookingBlock.during} && ${range}`,
+        excludeBookingId
+          ? ne(s.bookingBlock.bookingId, excludeBookingId)
+          : undefined,
+      ),
+    );
+  return rows.map((r) => ({ ...r.during, kind: r.kind }));
+}
+
+/** Calendar busy events as hard/soft blocks, using each app event's booking (ADR 0004). */
+async function readCalendarBlocks(
+  db: Db,
+  events: BusyEvent[],
+  excludeBookingId?: string,
+): Promise<Block[]> {
+  const ids = [
+    ...new Set(events.flatMap((e) => (e.bookingId ? [e.bookingId] : []))),
+  ];
+  const known = new Map<string, EventBooking>();
+  if (ids.length) {
+    const rows = await db
+      .select({
+        id: s.booking.id,
+        status: s.booking.status,
+        longService: s.service.longService,
+        openingMin: s.service.openingMin,
+      })
+      .from(s.booking)
+      .innerJoin(s.service, eq(s.service.id, s.booking.serviceId))
+      .where(inArray(s.booking.id, ids));
+    for (const r of rows)
+      known.set(r.id, { ...r, cancelled: r.status === "cancelled" });
+  }
+  return calendarBlocks(events, known, excludeBookingId);
+}
+
 /** Everything `availability()` needs for a stylist and date range, read from DB and calendar. */
-async function loadInput(deps: BookingDeps, q: DayQuery) {
+async function loadInput(
+  deps: BookingDeps,
+  q: DayQuery,
+): Promise<AvailabilityInput> {
   const { db, calendar, now } = deps;
   const start = wallToUtc(q.from, "00:00");
   const end = wallToUtc(addDays(q.to, 1), "00:00");
-  const range = sql`tstzrange(${start.toISOString()}::timestamptz, ${end.toISOString()}::timestamptz)`;
 
-  const [workingHours, timeOff, salon, blocks, busy] = await Promise.all([
+  const [workingHours, timeOff, salon, blocks, events] = await Promise.all([
     db
       .select()
       .from(s.workingHours)
@@ -115,20 +177,11 @@ async function loadInput(deps: BookingDeps, q: DayQuery) {
         ),
       ),
     getSalon(db),
-    db
-      .select({ during: s.bookingBlock.during })
-      .from(s.bookingBlock)
-      .where(
-        and(
-          eq(s.bookingBlock.stylistId, q.stylistId),
-          sql`${s.bookingBlock.during} && ${range}`,
-          q.excludeBookingId
-            ? ne(s.bookingBlock.bookingId, q.excludeBookingId)
-            : undefined,
-        ),
-      ),
+    readBlocks(db, q.stylistId, start, end, q.excludeBookingId),
     // A booking page must still work when Google is down: fall back to no busy time.
-    calendar.getBusy(q.stylistId, start, end).catch((): Interval[] => []),
+    calendar
+      .getBusy(q.stylistId, start, end, { fresh: q.fresh })
+      .catch((): BusyEvent[] => []),
   ]);
 
   return {
@@ -143,8 +196,9 @@ async function loadInput(deps: BookingDeps, q: DayQuery) {
       end: t.endsAt,
     })),
     closedDates: salon.closedDates,
-    bookingBlocks: blocks.map((b) => b.during),
-    busy,
+    bookingBlocks: blocks,
+    busy: await readCalendarBlocks(db, events, q.excludeBookingId),
+    instantOnly: q.instantOnly,
   };
 }
 
@@ -177,14 +231,50 @@ export function bookableUntil(now: Date): IsoDate {
   );
 }
 
+/** Re-checks a chosen start with fresh calendar data. Returns how it books and the input used. */
 export async function assertOffered(
   deps: BookingDeps,
   q: Omit<DayQuery, "from" | "to">,
   startsAt: Date,
 ) {
   const day = dateIn(startsAt);
-  const input = await loadInput(deps, { ...q, from: day, to: day });
-  if (!isStartOffered(input, startsAt)) throw new BookingError("not_offered");
+  const input = await loadInput(deps, {
+    fresh: true,
+    ...q,
+    from: day,
+    to: day,
+  });
+  const kind = offeredKind(input, startsAt);
+  if (!kind) throw new BookingError("not_offered");
+  return { kind, input };
+}
+
+/**
+ * Inside a booking transaction: serialise with other bookings of this stylist, then re-read the
+ * blocks and recompute the kind (ADR 0003). Soft time isn't in the DB constraint, so this is its guard.
+ */
+async function recheckLocked(
+  tx: Tx,
+  stylistId: string,
+  input: AvailabilityInput,
+  startsAt: Date,
+  expected: SlotKind,
+  excludeBookingId?: string,
+) {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended(${`booking:${stylistId}`}, 0))`,
+  );
+  const day = dateIn(startsAt);
+  const bookingBlocks = await readBlocks(
+    tx,
+    stylistId,
+    wallToUtc(day, "00:00"),
+    wallToUtc(addDays(day, 1), "00:00"),
+    excludeBookingId,
+  );
+  const kind = offeredKind({ ...input, bookingBlocks }, startsAt);
+  if (!kind) throw new BookingError("slot_taken");
+  if (kind !== expected) throw new BookingError("slot_changed");
 }
 
 /** Change and cancel close `CHANGE_CUTOFF_HOURS` before the start. */
@@ -257,16 +347,26 @@ export async function upsertClient(
 export async function insertBlocks(
   tx: Tx,
   booking: { id: string; stylistId: string },
-  parts: Interval[],
+  parts: Block[],
 ) {
   await tx.insert(s.bookingBlock).values(
-    parts.map((during) => ({
+    parts.map(({ kind, ...during }) => ({
       bookingId: booking.id,
       stylistId: booking.stylistId,
       during,
+      kind,
     })),
   );
 }
+
+/** Fields that reset when the app moves a booking: Google times are read again (ADR 0004). */
+export const MOVED_IN_APP = {
+  calendarStartsAt: null,
+  calendarEndsAt: null,
+  calendarMoved: false,
+  gcalSync: "pending",
+  reminderSentAt: null,
+} as const;
 
 /** Runs a write; turns a lost race on the overlap constraint into `slot_taken`. */
 export async function guardRace<T>(write: () => Promise<T>): Promise<T> {
@@ -283,7 +383,10 @@ export async function guardRace<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
-/** C3 → C4: book online. Pending if salon approval is on (OPEN OQ-01), else confirmed. */
+/**
+ * C3 → C4: book online. A `needs_approval` time makes a pending booking that holds the time;
+ * it needs an email (trial). `expectedKind` is what C2 showed; a different result is `slot_changed`.
+ */
 export async function createOnlineBooking(
   deps: BookingDeps,
   args: {
@@ -291,19 +394,29 @@ export async function createOnlineBooking(
     serviceId: string;
     startsAt: Date;
     details: DetailsInput;
+    expectedKind?: SlotKind;
   },
 ) {
   const details = detailsSchema.parse(args.details);
   const found = await getStylistService(deps, args.slug, args.serviceId);
   if (!found) throw new BookingError("not_found");
-  const { stylist, service, salon } = found;
+  const { stylist, service } = found;
 
-  await assertOffered(deps, { stylistId: stylist.id, service }, args.startsAt);
+  const { kind, input } = await assertOffered(
+    deps,
+    { stylistId: stylist.id, service },
+    args.startsAt,
+  );
+  if (args.expectedKind && kind !== args.expectedKind)
+    throw new BookingError("slot_changed");
+  const pending = kind === "needs_approval";
+  if (pending && details.contact !== "email")
+    throw new BookingError("email_required");
   const parts = busyParts(args.startsAt, service);
-  const pending = salon.bookingApproval;
 
   return guardRace(() =>
     deps.db.transaction(async (tx) => {
+      await recheckLocked(tx, stylist.id, input, args.startsAt, kind);
       const client = await upsertClient(
         tx,
         details.contact === "email"
@@ -321,12 +434,11 @@ export async function createOnlineBooking(
           priceCents: service.priceCents,
           priceFrom: service.priceFrom,
           startsAt: args.startsAt,
-          endsAt: parts[parts.length - 1].end,
+          endsAt: endOf(parts),
           status: pending ? "pending" : "confirmed",
+          needsApproval: pending,
           pendingExpiresAt: pending
-            ? new Date(
-                deps.now.getTime() + bookingRules.PENDING_HOLD_HOURS * HOUR,
-              )
+            ? pendingExpiresAt(deps.now, args.startsAt)
             : null,
           source: "online",
           contact: details.contact,
@@ -352,21 +464,34 @@ async function openBooking(deps: BookingDeps, token: string) {
   return view;
 }
 
-/** C-07: move to a new time. Old blocks go and new ones come in one transaction. Returns the old start too. */
+/**
+ * C-07: move to a new time. Only `instant` times; a pending booking moved there is confirmed.
+ * Old blocks go and new ones come in one transaction. Returns the old start too.
+ */
 export async function rescheduleBooking(
   deps: BookingDeps,
   args: { token: string; startsAt: Date },
 ) {
   const { booking, service } = await openBooking(deps, args.token);
-  await assertOffered(
-    deps,
-    { stylistId: booking.stylistId, service, excludeBookingId: booking.id },
-    args.startsAt,
-  );
+  const q = {
+    stylistId: booking.stylistId,
+    service,
+    excludeBookingId: booking.id,
+    instantOnly: true,
+  };
+  const { input } = await assertOffered(deps, q, args.startsAt);
   const parts = busyParts(args.startsAt, service);
 
   return guardRace(() =>
     deps.db.transaction(async (tx) => {
+      await recheckLocked(
+        tx,
+        booking.stylistId,
+        input,
+        args.startsAt,
+        "instant",
+        booking.id,
+      );
       await tx
         .delete(s.bookingBlock)
         .where(eq(s.bookingBlock.bookingId, booking.id));
@@ -375,9 +500,10 @@ export async function rescheduleBooking(
         .update(s.booking)
         .set({
           startsAt: args.startsAt,
-          endsAt: parts[parts.length - 1].end,
-          gcalSync: "pending",
-          reminderSentAt: null,
+          endsAt: endOf(parts),
+          status: "confirmed",
+          pendingExpiresAt: null,
+          ...MOVED_IN_APP,
         })
         .where(eq(s.booking.id, booking.id))
         .returning();

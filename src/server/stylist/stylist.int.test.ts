@@ -40,8 +40,8 @@ const svc = {
   priceCents: 9000,
   priceFrom: true,
   durationMin: 90,
-  gapStartMin: null,
-  gapLengthMin: null,
+  longService: false,
+  openingMin: null,
   hidden: false,
 };
 
@@ -204,15 +204,18 @@ describe("time off (S5)", () => {
     expect(list.map((x) => x.note)).toEqual(["Doctor", "Holiday"]);
   });
 
-  it("doesn't warn about a booking whose free gap holds the time off", async () => {
-    // Bleach 10:00 has its gap at 11:00–11:45; the trim sits in it.
+  it("warns about a long service whose open part meets the time off", async () => {
+    // Bleach 10:00: soft 11–13 (the client is still in the chair); the trim sits 11:00–11:20.
     const r = await addTimeOff(db, seiId, NOW, {
       kind: "off",
       start: wallToUtc("2027-03-04", "11:00"),
       end: wallToUtc("2027-03-04", "11:45"),
       note: null,
     });
-    expect(r.clashes.map((b) => b.serviceName)).toEqual(["Fringe trim"]);
+    expect(r.clashes.map((b) => b.serviceName).sort()).toEqual([
+      "Bleach + tone",
+      "Fringe trim",
+    ]);
   });
 
   it("extra hours never warn", async () => {

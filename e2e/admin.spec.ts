@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await login(page, "admin@orb.test");
 });
 
-test("A1: list, invite, salon, closed day, approval switch", async ({
+test("A1: list, invite, salon, closed day; no approval switch", async ({
   page,
 }) => {
   // An admin without a stylist row lands on /admin.
@@ -50,10 +50,8 @@ test("A1: list, invite, salon, closed day, approval switch", async ({
   await expect(page.getByText("No closed days.")).toBeVisible();
 
   await expect(page.getByText("Book at least 12 h ahead")).toBeVisible();
-  await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByText(/On: new online bookings wait/)).toBeVisible();
-  await page.getByRole("button", { name: "Turn off" }).click();
-  await expect(page.getByText("Off: bookings are instant.")).toBeVisible();
+  // Approval is per booking now (owner-meeting-rules): no salon switch.
+  await expect(page.getByText(/approve each booking/)).toHaveCount(0);
 
   // The invited stylist signs in and sees their (draft) home.
   await login(page, email);

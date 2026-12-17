@@ -146,8 +146,6 @@ export const salon = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
-    /** OPEN OQ-01: default off (instant booking). */
-    bookingApproval: boolean("booking_approval").notNull().default(false),
   },
   (t) => [check("salon_single_row", sql`${t.id} = 1`)],
 );
@@ -168,11 +166,13 @@ export const stylist = pgTable("stylist", {
   /** Encrypted with TOKEN_ENCRYPTION_KEY. */
   googleRefreshToken: text("google_refresh_token"),
   calendarStatus: calendarStatus("calendar_status").notNull().default("none"),
+  /** Any-stylist booking order, lowest first (later, OPEN OQ-16). Unused in the trial. */
+  priority: integer("priority"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
 
-/** OPEN OQ-02: gap fields are per service, placeholder values in seed. */
+/** Long service: the first `opening_min` minutes are hard time, the rest soft (ADR 0003). */
 export const service = pgTable(
   "service",
   {
@@ -185,8 +185,8 @@ export const service = pgTable(
     priceCents: integer("price_cents").notNull(),
     priceFrom: boolean("price_from").notNull().default(false),
     durationMin: integer("duration_min").notNull(),
-    gapStartMin: integer("gap_start_min"),
-    gapLengthMin: integer("gap_length_min"),
+    longService: boolean("long_service").notNull().default(false),
+    openingMin: integer("opening_min"),
     hidden: boolean("hidden").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -197,10 +197,10 @@ export const service = pgTable(
     check("service_duration_positive", sql`${t.durationMin} > 0`),
     check("service_price_non_negative", sql`${t.priceCents} >= 0`),
     check(
-      "service_gap_inside_duration",
-      sql`(${t.gapStartMin} IS NULL AND ${t.gapLengthMin} IS NULL) OR (
-        ${t.gapStartMin} > 0 AND ${t.gapLengthMin} > 0
-        AND ${t.gapStartMin} + ${t.gapLengthMin} < ${t.durationMin})`,
+      "service_opening",
+      sql`(NOT ${t.longService} AND ${t.openingMin} IS NULL) OR (
+        ${t.longService} AND ${t.openingMin} IS NOT NULL AND ${t.openingMin} >= 15
+        AND ${t.openingMin} <= ${t.durationMin} - 15)`,
     ),
   ],
 );
@@ -308,6 +308,13 @@ export const booking = pgTable(
     note: text("note"),
     manageToken: text("manage_token").notNull(),
     pendingExpiresAt: tstz("pending_expires_at"),
+    /** Set at booking time: the time overlapped soft time (reporting). */
+    needsApproval: boolean("needs_approval").notNull().default(false),
+    /** Last event times read from Google (ADR 0004). Null until read, cleared when the app moves it. */
+    calendarStartsAt: tstz("calendar_starts_at"),
+    calendarEndsAt: tstz("calendar_ends_at"),
+    /** Google start differs from `starts_at` (OPEN OQ-03 default: flag on S1, keep the app time). */
+    calendarMoved: boolean("calendar_moved").notNull().default(false),
     gcalEventId: text("gcal_event_id"),
     gcalSync: gcalSync("gcal_sync").notNull().default("pending"),
     privacyNoticeVersion: text("privacy_notice_version"),
@@ -336,8 +343,8 @@ export const booking = pgTable(
 );
 
 /**
- * Time the stylist is busy with a client: one row, or two around a processing gap.
- * `no_overlap` exclusion constraint (custom migration) blocks double booking.
+ * Time the stylist is busy with a client: one hard row, or a hard opening + soft rest (long service).
+ * `no_hard_overlap` partial exclusion constraint (custom migration) guards hard time only (ADR 0003).
  */
 export const bookingBlock = pgTable(
   "booking_block",
@@ -350,8 +357,12 @@ export const bookingBlock = pgTable(
       .notNull()
       .references(() => stylist.id, { onDelete: "restrict" }),
     during: tstzrange("during").notNull(),
+    kind: text("kind", { enum: ["hard", "soft"] }).notNull(),
   },
-  (t) => [index("booking_block_booking_idx").on(t.bookingId)],
+  (t) => [
+    index("booking_block_booking_idx").on(t.bookingId),
+    check("booking_block_kind", sql`${t.kind} IN ('hard', 'soft')`),
+  ],
 );
 
 /** Failed `/b/{code}` lookups, for the per-IP guess limit. IP is stored as a keyed hash; rows older than the window are dropped. */

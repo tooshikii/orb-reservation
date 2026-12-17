@@ -211,7 +211,7 @@ async function BookingPage({ params, searchParams }: PageProps<"/b/[token]">) {
           {t.myBooking.tooLate}{" "}
           {stylist.instagramHandle && (
             <a href={instagramDm(stylist.instagramHandle)}>
-              {t.common.messageOnInstagram(stylist.displayName)}
+              {t.common.contactStylist(stylist.displayName)}
             </a>
           )}
         </p>

@@ -14,7 +14,7 @@ import {
   wallToUtc,
 } from "@/domain/time";
 import { busyParts } from "./busy-parts";
-import type { Interval, ServiceTiming } from "./types";
+import type { Block, Interval, ServiceTiming, SlotKind } from "./types";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -39,14 +39,16 @@ export type AvailabilityInput = {
   workingHours: WorkingHoursRule[];
   timeOff: TimeOffEntry[];
   closedDates: IsoDate[];
-  /** This stylist's existing `booking_block` ranges. */
-  bookingBlocks: Interval[];
-  /** Google Calendar busy intervals. */
-  busy: Interval[];
+  /** This stylist's existing `booking_block` rows (confirmed and pending bookings). */
+  bookingBlocks: Block[];
+  /** Google Calendar busy time: app events split hard/soft, other events hard. */
+  busy: Block[];
+  /** Client reschedule: offer only `instant` times. */
+  instantOnly?: boolean;
   rules?: Partial<BookingRules>;
 };
 
-export type Slot = { start: Date; label: string };
+export type Slot = { start: Date; label: string; kind: SlotKind };
 export type DayStatus = "free" | "off" | "full";
 export type DayAvailability = {
   date: IsoDate;
@@ -90,15 +92,12 @@ export function availability(input: AvailabilityInput): DayAvailability[] {
         rules.SLOT_STEP_MINUTES,
       )) {
         if (start < earliest || start >= horizon) continue;
-        if (
-          busyParts(start, input.service).some((part) =>
-            taken.some((t) => overlaps(part, t)),
-          )
-        )
-          continue;
+        const kind = slotKind(busyParts(start, input.service), taken);
+        if (!kind || (input.instantOnly && kind !== "instant")) continue;
         slots.push({
           start,
           label: formatInTimeZone(start, rules.TIMEZONE, "HH:mm"),
+          kind,
         });
       }
     }
@@ -108,8 +107,25 @@ export function availability(input: AvailabilityInput): DayAvailability[] {
 }
 
 /**
- * "Next free" chip: the earliest offered start from now to the horizon, or null.
- * Ignores `from`/`to`; checks one day at a time and stops at the first hit.
+ * Rules 4 to 6 for one start. Null: the new hard part hits hard time.
+ * `needs_approval`: hard meets soft either way round (ADR 0003: soft over any hard time).
+ */
+export function slotKind(parts: Block[], taken: Block[]): SlotKind | null {
+  const hits = (kind: Block["kind"], against: Block["kind"]) =>
+    parts.some(
+      (p) =>
+        p.kind === kind &&
+        taken.some((t) => t.kind === against && overlaps(p, t)),
+    );
+  if (hits("hard", "hard")) return null;
+  return hits("hard", "soft") || hits("soft", "hard")
+    ? "needs_approval"
+    : "instant";
+}
+
+/**
+ * "Next free" chip: the earliest `instant` start from now to the horizon; else the earliest
+ * `needs_approval` one; else null. Ignores `from`/`to`; stops at the first instant hit.
  */
 export function nextFree(
   input: AvailabilityInput,
@@ -117,36 +133,50 @@ export function nextFree(
   const rules = { ...bookingRules, ...input.rules };
   const horizon = new Date(input.now.getTime() + rules.HORIZON_WEEKS * WEEK);
   const lastDay = dateIn(new Date(horizon.getTime() - 1), rules.TIMEZONE);
+  let ask: (Slot & { date: IsoDate }) | null = null;
   for (
     let date = dateIn(input.now, rules.TIMEZONE);
     date <= lastDay;
     date = addDays(date, 1)
   ) {
     const [day] = availability({ ...input, from: date, to: date });
+    const instant = day?.slots.find((s) => s.kind === "instant");
+    if (instant) return { date, ...instant };
     const first = day?.slots[0];
-    if (first) return { date, ...first };
+    if (first && !ask) ask = { date, ...first };
   }
-  return null;
+  return ask;
 }
 
-/** True if `start` is one of the offered slots on its own Berlin day. Use before saving a booking. */
-export function isStartOffered(input: AvailabilityInput, start: Date): boolean {
+/** How `start` books if offered on its own Berlin day, else null. Use before saving a booking. */
+export function offeredKind(
+  input: AvailabilityInput,
+  start: Date,
+): SlotKind | null {
   const date = dateIn(start, input.rules?.TIMEZONE ?? bookingRules.TIMEZONE);
   const [day] = availability({ ...input, from: date, to: date });
-  return day?.slots.some((s) => s.start.getTime() === start.getTime()) ?? false;
+  return (
+    day?.slots.find((s) => s.start.getTime() === start.getTime())?.kind ?? null
+  );
+}
+
+/** True if `start` is one of the offered slots on its own Berlin day. */
+export function isStartOffered(input: AvailabilityInput, start: Date): boolean {
+  return offeredKind(input, start) !== null;
 }
 
 /**
  * Stylist "Squeeze in at another time anyway" (S6): skips rules 1 to 3 and Google busy time.
- * Only the booking-block overlap applies, as in the DB constraint (no buffer).
+ * Only hard-over-hard booking blocks refuse, as in the DB constraint (no buffer).
  */
 export function canSqueezeIn(args: {
   start: Date;
   service: ServiceTiming;
-  bookingBlocks: Interval[];
+  bookingBlocks: Block[];
 }): boolean {
-  return !busyParts(args.start, args.service).some((part) =>
-    args.bookingBlocks.some((b) => overlaps(part, b)),
+  const hard = args.bookingBlocks.filter((b) => b.kind === "hard");
+  return !busyParts(args.start, args.service).some(
+    (part) => part.kind === "hard" && hard.some((b) => overlaps(part, b)),
   );
 }
 
@@ -250,9 +280,10 @@ export function overlaps(a: Interval, b: Interval): boolean {
   return a.start < b.end && b.start < a.end;
 }
 
-function widen(i: Interval, minutes: number): Interval {
+function widen<T extends Interval>(i: T, minutes: number): T {
   if (!minutes) return i;
   return {
+    ...i,
     start: new Date(i.start.getTime() - minutes * MIN),
     end: new Date(i.end.getTime() + minutes * MIN),
   };

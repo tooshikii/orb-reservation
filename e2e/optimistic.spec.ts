@@ -114,23 +114,3 @@ test("S3 save goes back to S2 at once with the new values", async ({
   ).toContainText("61", { timeout: 1000 });
   await setCookie(context, page, "e2e-action-delay", "0");
 });
-
-test("O5 approval switch flips at once; Saving… shows only after 1 s", async ({
-  page,
-  context,
-}) => {
-  await login(page, "admin@orb.test");
-  await page.goto("/admin");
-  await setCookie(context, page, "e2e-action-delay", "2000");
-  await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByText(/On: new online bookings wait/)).toBeVisible({
-    timeout: 500,
-  });
-  const tag = page.getByText("Saving…");
-  await expect(tag).toBeHidden();
-  await expect(tag).toBeVisible({ timeout: 1500 });
-  await expect(tag).toBeHidden({ timeout: 3000 });
-  await setCookie(context, page, "e2e-action-delay", "0");
-  await page.getByRole("button", { name: "Turn off" }).click();
-  await expect(page.getByText("Off: bookings are instant.")).toBeVisible();
-});

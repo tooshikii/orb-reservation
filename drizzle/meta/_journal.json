@@ -50,6 +50,20 @@
       "when": 1797000843976,
       "tag": "0006_booking_email_bounced",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797523989782,
+      "tag": "0007_owner_meeting_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797523990358,
+      "tag": "0008_drop_service_gap",
+      "breakpoints": true
     }
   ]
 }

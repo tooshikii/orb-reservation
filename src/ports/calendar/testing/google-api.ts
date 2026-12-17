@@ -7,9 +7,10 @@ export type StoredEvent = {
   status: "confirmed" | "cancelled";
   summary: string;
   description: string;
-  start: { dateTime: string };
-  end: { dateTime: string };
+  start: { dateTime?: string; date?: string };
+  end: { dateTime?: string; date?: string };
   transparency?: string;
+  attendees?: { self?: boolean; email?: string; responseStatus?: string }[];
   extendedProperties?: { private?: Record<string, string> };
 };
 
@@ -19,7 +20,8 @@ export const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export function fakeGoogleApi() {
   const state = {
     events: new Map<string, StoredEvent>(),
-    busy: new Map<string, { start: string; end: string }[]>(),
+    /** Full URLs of event list calls, to check the fields mask. */
+    listUrls: [] as string[],
     /** Refresh tokens Google accepts. Others get `invalid_grant`. */
     validRefreshTokens: new Set<string>(),
     /** When set, every Calendar call answers with this status. */
@@ -29,6 +31,25 @@ export function fakeGoogleApi() {
   };
   const accessTokens = new Set<string>();
   const key = (cal: string, id: string) => `${cal}/${id}`;
+  let foreignSeq = 0;
+
+  /** Adds an event the stylist made in Google (not an app event). */
+  const addForeign = (
+    cal: string,
+    ev: Partial<StoredEvent> & Pick<StoredEvent, "start" | "end">,
+  ) => {
+    const id = ev.id ?? `foreign${++foreignSeq}`;
+    state.events.set(key(cal, id), {
+      status: "confirmed",
+      summary: "Private",
+      description: "Private",
+      ...ev,
+      id,
+      calendarId: cal,
+    });
+  };
+  const bound = (t: { dateTime?: string; date?: string }) =>
+    t.dateTime ?? `${t.date}T00:00:00.000Z`;
 
   const authorized = (req: Request) => {
     const t = req.headers.get("authorization")?.replace("Bearer ", "");
@@ -112,42 +133,22 @@ export function fakeGoogleApi() {
           { error: { code: 400, message: "Invalid privateExtendedProperty" } },
           { status: 400 },
         );
+      state.listUrls.push(request.url);
       const timeMin = url.searchParams.get("timeMin") ?? "";
       const timeMax = url.searchParams.get("timeMax") ?? "";
       const items = [...state.events.values()].filter(
         (e) =>
           e.calendarId === params.cal &&
           e.status !== "cancelled" &&
-          e.end.dateTime > timeMin &&
-          e.start.dateTime < timeMax &&
+          new Date(bound(e.end)) > new Date(timeMin) &&
+          new Date(bound(e.start)) < new Date(timeMax) &&
           (!filter ||
             e.extendedProperties?.private?.[filter.split("=")[0]] ===
               filter.split("=").slice(1).join("=")),
       );
       return HttpResponse.json({ items });
     }),
-
-    http.post(`${BASE}/freeBusy`, async ({ request }) => {
-      const fail = guard(request);
-      if (fail) return fail;
-      const body = (await request.json()) as {
-        timeMin: string;
-        timeMax: string;
-        items: { id: string }[];
-      };
-      const calendars: Record<
-        string,
-        { busy: { start: string; end: string }[] }
-      > = {};
-      for (const { id } of body.items)
-        calendars[id] = {
-          busy: (state.busy.get(id) ?? []).filter(
-            (b) => b.end > body.timeMin && b.start < body.timeMax,
-          ),
-        };
-      return HttpResponse.json({ calendars });
-    }),
   ];
 
-  return { state, handlers };
+  return { state, handlers, addForeign };
 }

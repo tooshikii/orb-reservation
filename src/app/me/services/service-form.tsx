@@ -28,9 +28,8 @@ export type ServiceValues = {
   price: string;
   priceFrom: boolean;
   durationMin: string;
-  hasGap: boolean;
-  gapStartMin: string;
-  gapLengthMin: string;
+  longService: boolean;
+  openingMin: string;
   hidden: boolean;
 };
 
@@ -40,14 +39,13 @@ const valuesOf = (f: FormData) => ({
   price: String(f.get("price") ?? ""),
   priceFrom: f.get("priceFrom") === "on",
   durationMin: String(f.get("durationMin") ?? ""),
-  hasGap: f.get("hasGap") === "on",
-  gapStartMin: String(f.get("gapStartMin") ?? ""),
-  gapLengthMin: String(f.get("gapLengthMin") ?? ""),
+  longService: f.get("longService") === "on",
+  openingMin: String(f.get("openingMin") ?? ""),
   hidden: f.get("hidden") === "on",
 });
 
 /**
- * S3 new / edit a service, with the processing-gap bar.
+ * S3 new / edit a service, with the long-service blocked / open bar.
  * Edit is optimistic (O1): checked here, then back to S2 at once while it saves.
  * If the save fails, this form reopens with what was typed. New stays server-confirmed.
  */
@@ -93,7 +91,8 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
         priceCents: x.priceCents,
         priceFrom: x.priceFrom,
         durationMin: x.durationMin,
-        gapLengthMin: x.gapLengthMin,
+        longService: x.longService,
+        openingMin: x.openingMin,
         hidden: x.hidden,
       },
       send: () => updateServiceAction(id, values),
@@ -104,13 +103,11 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
     router.push("/me/services", { transitionTypes: ["nav-back"] });
   };
   const [duration, setDuration] = useState(v.durationMin);
-  const [hasGap, setHasGap] = useState(v.hasGap);
-  const [gapStart, setGapStart] = useState(v.gapStartMin);
-  const [gapLength, setGapLength] = useState(v.gapLengthMin);
+  const [isLong, setIsLong] = useState(v.longService);
+  const [opening, setOpening] = useState(v.openingMin || "60");
   const total = Number(duration) || 0;
-  const gs = Number(gapStart) || 0;
-  const gl = Number(gapLength) || 0;
-  const showBar = hasGap && total > 0 && gs > 0 && gl > 0 && gs + gl < total;
+  const op = Number(opening) || 0;
+  const showBar = isLong && op >= 15 && op <= total - 15;
 
   return (
     <form
@@ -157,34 +154,23 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
         error={e.durationMin}
       />
       <Check
-        name="hasGap"
-        checked={hasGap}
-        onChange={(x) => setHasGap(x.target.checked)}
+        name="longService"
+        checked={isLong}
+        onChange={(x) => setIsLong(x.target.checked)}
       >
-        {c.hasGap}
+        {c.longService}
       </Check>
-      {hasGap && (
+      {isLong && (
         <>
-          <div className="grid grid-cols-2 gap-2">
-            <Field
-              id="gapStartMin"
-              name="gapStartMin"
-              label={c.gapStart}
-              inputMode="numeric"
-              value={gapStart}
-              onChange={(x) => setGapStart(x.target.value)}
-              error={e.gapStartMin}
-            />
-            <Field
-              id="gapLengthMin"
-              name="gapLengthMin"
-              label={c.gapLength}
-              inputMode="numeric"
-              value={gapLength}
-              onChange={(x) => setGapLength(x.target.value)}
-              error={e.gapLengthMin}
-            />
-          </div>
+          <Field
+            id="openingMin"
+            name="openingMin"
+            label={c.opening}
+            inputMode="numeric"
+            value={opening}
+            onChange={(x) => setOpening(x.target.value)}
+            error={e.openingMin}
+          />
           {showBar && (
             <>
               <div
@@ -193,24 +179,18 @@ export function ServiceForm({ initial }: { initial: ServiceValues }) {
               >
                 <span
                   className="flex items-center justify-center bg-accent"
-                  style={{ flexGrow: gs }}
+                  style={{ flexGrow: op }}
                 >
-                  {c.withClient}
+                  {c.blocked}
                 </span>
                 <span
                   className="flex items-center justify-center line-dashed"
-                  style={{ flexGrow: gl }}
+                  style={{ flexGrow: total - op }}
                 >
-                  {c.break}
-                </span>
-                <span
-                  className="flex items-center justify-center bg-accent"
-                  style={{ flexGrow: total - gs - gl }}
-                >
-                  {c.withClient}
+                  {c.open}
                 </span>
               </div>
-              <p className="m-0 text-small">{c.gapExample(gs, gl)}</p>
+              <p className="m-0 text-small">{c.longExample(op, total)}</p>
             </>
           )}
         </>

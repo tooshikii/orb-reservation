@@ -11,7 +11,10 @@ import { rescheduleAction } from "../actions/booking";
 type Props = {
   heading: string;
   dayLabel: string;
-  slots: { iso: string; label: string }[];
+  /** `ask`: the time needs the stylist's OK (pending booking). */
+  slots: { iso: string; label: string; ask?: boolean }[];
+  /** Legend shown when any slot is marked. */
+  askLegend?: string;
   /** Pre-selected start (ISO); ignored unless it is one of `slots`. */
   initial?: string;
   mode: { kind: "book"; href: string } | { kind: "change"; token: string };
@@ -19,11 +22,15 @@ type Props = {
   children?: ReactNode;
 };
 
-/** Free times as a 3-column grid of 44px pills. Chosen: accent, bold, ✓. Then Next (book) or Move (change). */
+/**
+ * Free times as a 3-column grid of 44px pills. Chosen: accent, bold, ✓. Marked (needs OK):
+ * outline dot + "ask". Then Next (book) or Move (change).
+ */
 export function TimeGrid({
   heading,
   dayLabel,
   slots,
+  askLegend,
   initial,
   mode,
   children,
@@ -32,9 +39,10 @@ export function TimeGrid({
     slots.some((s) => s.iso === initial) ? (initial ?? null) : null,
   );
   const pick = slots.find((s) => s.iso === chosen);
-  const withT = (href: string, iso: string) =>
-    `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(iso)}`;
-  const next = pick && mode.kind === "book" ? withT(mode.href, pick.iso) : null;
+  const withT = (href: string, s: { iso: string; ask?: boolean }) =>
+    `${href}${href.includes("?") ? "&" : "?"}t=${encodeURIComponent(s.iso)}${s.ask ? "&k=ask" : ""}`;
+  const next = pick && mode.kind === "book" ? withT(mode.href, pick) : null;
+  const anyAsk = slots.some((s) => s.ask);
   const router = useRouter();
   // T2 pairs only if C3 renders in its first frame: fetch it all once a slot is chosen.
   useEffect(() => {
@@ -61,10 +69,28 @@ export function TimeGrid({
                 >
                   {on && "✓ "}
                   {s.label}
+                  {s.ask && (
+                    <span className="ml-1 text-label">
+                      <span
+                        aria-hidden="true"
+                        className="mr-0.5 inline-block size-2 rounded-pill line align-middle"
+                      />
+                      {t.pickTime.ask}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </div>
+        )}
+        {anyAsk && askLegend && (
+          <p className="m-0 text-small">
+            <span
+              aria-hidden="true"
+              className="mr-1 inline-block size-2 rounded-pill line align-middle"
+            />
+            {askLegend}
+          </p>
         )}
         <p className="m-0 text-label text-muted">{t.common.berlinTime}</p>
       </section>

@@ -1,4 +1,4 @@
-/** A1 admin: stylists, invites, salon details, approval switch. Callers check `user.role = admin`. */
+/** A1 admin: stylists, invites, salon details. Callers check `user.role = admin`. */
 import { asc, count, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
@@ -123,10 +123,4 @@ export async function removeClosedDate(db: Db, date: string) {
   await db.update(s.salon).set({
     closedDates: sql`array_remove(${s.salon.closedDates}, ${date}::date)`,
   });
-}
-
-/** OPEN OQ-01: "Stylists approve each booking". */
-export async function setBookingApproval(db: Db, on: boolean) {
-  await db.insert(s.salon).values({ id: 1 }).onConflictDoNothing();
-  await db.update(s.salon).set({ bookingApproval: on });
 }

@@ -43,9 +43,8 @@ async function EditService({ params }: PageProps<"/me/services/[id]">) {
           price: euros,
           priceFrom: x.priceFrom,
           durationMin: String(x.durationMin),
-          hasGap: x.gapStartMin != null,
-          gapStartMin: x.gapStartMin == null ? "" : String(x.gapStartMin),
-          gapLengthMin: x.gapLengthMin == null ? "" : String(x.gapLengthMin),
+          longService: x.longService,
+          openingMin: x.openingMin == null ? "" : String(x.openingMin),
           hidden: x.hidden,
         }}
       />

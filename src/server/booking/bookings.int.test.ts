@@ -226,13 +226,9 @@ describe("createOnlineBooking", () => {
     expect((await book(tue("12:00"))).reminder).toBe(false);
   });
 
-  it("holds the slot as pending when approval is on", async () => {
-    await db.update(s.salon).set({ bookingApproval: true });
+  it("confirms an instant time at once", async () => {
     const b = await book(tue("10:00"));
-    expect(b.status).toBe("pending");
-    expect(b.pendingExpiresAt).toEqual(
-      new Date(NOW.getTime() + 24 * 3_600_000),
-    );
+    expect(b).toMatchObject({ status: "confirmed", needsApproval: false });
   });
 
   it("refuses an unknown or hidden service", async () => {
@@ -243,6 +239,187 @@ describe("createOnlineBooking", () => {
     await expect(book(tue("10:00"))).rejects.toMatchObject({
       code: "not_found",
     });
+  });
+});
+
+describe("approval per booking (owner-meeting-rules §2)", () => {
+  const bleachAt10 = () =>
+    createOnlineBooking(deps(), {
+      slug: "sei",
+      serviceId: seeded.services.bleach.id,
+      startsAt: tue("10:00"),
+      details: asHandle("bea"),
+    });
+  const blocksOf = (id: string) =>
+    db
+      .select({ kind: s.bookingBlock.kind, during: s.bookingBlock.during })
+      .from(s.bookingBlock)
+      .where(eq(s.bookingBlock.bookingId, id));
+
+  it("writes a long service as hard opening + soft rest", async () => {
+    const b = await bleachAt10();
+    expect(b.status).toBe("confirmed");
+    const blocks = await blocksOf(b.id);
+    expect(blocks).toHaveLength(2);
+    expect(blocks).toContainEqual({
+      kind: "hard",
+      during: { start: tue("10:00"), end: tue("11:00") },
+    });
+    expect(blocks).toContainEqual({
+      kind: "soft",
+      during: { start: tue("11:00"), end: tue("13:00") },
+    });
+  });
+
+  it("makes a cut in soft time pending: holds the time, expires by OQ-15", async () => {
+    await bleachAt10();
+    const b = await book(tue("11:30"), asEmail());
+    expect(b).toMatchObject({ status: "pending", needsApproval: true });
+    expect(b.pendingExpiresAt).toEqual(
+      new Date(NOW.getTime() + 24 * 3_600_000),
+    );
+    expect(await blocksOf(b.id)).toHaveLength(1);
+  });
+
+  it("expires a pending booking 13 h ahead 2 h before its start", async () => {
+    await bleachAt10();
+    const now = new Date(tue("11:30").getTime() - 13 * 3_600_000);
+    const b = await createOnlineBooking(deps(now), {
+      slug: "sei",
+      serviceId: seeded.services.cut.id,
+      startsAt: tue("11:30"),
+      details: asEmail(),
+    });
+    expect(b.pendingExpiresAt).toEqual(
+      new Date(tue("11:30").getTime() - 2 * 3_600_000),
+    );
+  });
+
+  it("needs an email for a time that needs approval", async () => {
+    await bleachAt10();
+    await expect(book(tue("11:30"))).rejects.toMatchObject({
+      code: "email_required",
+    });
+  });
+
+  it("returns slot_changed when the time no longer books as shown", async () => {
+    await bleachAt10();
+    await expect(
+      createOnlineBooking(deps(), {
+        slug: "sei",
+        serviceId: seeded.services.cut.id,
+        startsAt: tue("11:30"),
+        details: asEmail(),
+        expectedKind: "instant",
+      }),
+    ).rejects.toMatchObject({ code: "slot_changed" });
+  });
+
+  it("does not offer a cut that cuts into the opening", async () => {
+    await bleachAt10();
+    await expect(book(tue("10:30"), asEmail())).rejects.toMatchObject({
+      code: "not_offered",
+    });
+  });
+
+  it("serialises a race: the cut shown as instant loses to a bleach booked over it", async () => {
+    // Both see 11:30 / 10:00 as instant. The bleach's soft part covers the cut.
+    const results = await Promise.allSettled([
+      bleachAt10(),
+      createOnlineBooking(deps(), {
+        slug: "sei",
+        serviceId: seeded.services.cut.id,
+        startsAt: tue("11:30"),
+        details: asEmail(),
+        expectedKind: "instant",
+      }),
+    ]);
+    // The per-stylist lock makes the second one see the first: it books differently now.
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    expect(
+      (results.find((r) => r.status === "rejected") as PromiseRejectedResult)
+        .reason,
+    ).toMatchObject({ code: "slot_changed" });
+  });
+
+  it("uses a fresh Google read on submit (skips the 5-min cache)", async () => {
+    const calls: unknown[] = [];
+    const spy = {
+      ...calendar,
+      getBusy: async (...a: Parameters<FakeCalendar["getBusy"]>) => {
+        calls.push(a[3]);
+        return calendar.getBusy(...a);
+      },
+      upsertEvent: calendar.upsertEvent.bind(calendar),
+      deleteEvent: calendar.deleteEvent.bind(calendar),
+      listAppEvents: calendar.listAppEvents.bind(calendar),
+    };
+    await createOnlineBooking(
+      { db, calendar: spy, now: NOW },
+      {
+        slug: "sei",
+        serviceId: seeded.services.cut.id,
+        startsAt: tue("10:00"),
+        details: asHandle(),
+      },
+    );
+    expect(calls).toContainEqual({ fresh: true });
+  });
+
+  it("client change offers only instant times; a pending booking moved there is confirmed", async () => {
+    await bleachAt10();
+    const b = await book(tue("11:30"), asEmail());
+    const [day] = await loadDays(deps(), {
+      stylistId: seeded.sei.id,
+      service: seeded.services.cut,
+      from: "2027-03-09",
+      to: "2027-03-09",
+      excludeBookingId: b.id,
+      instantOnly: true,
+    });
+    expect(day.slots.map((x) => x.label)).not.toContain("12:00");
+    expect(day.slots.every((x) => x.kind === "instant")).toBe(true);
+    await expect(
+      rescheduleBooking(deps(), {
+        token: b.manageToken,
+        startsAt: tue("12:00"),
+      }),
+    ).rejects.toMatchObject({ code: "not_offered" });
+    const moved = await rescheduleBooking(deps(), {
+      token: b.manageToken,
+      startsAt: tue("14:00"),
+    });
+    expect(moved).toMatchObject({
+      status: "confirmed",
+      pendingExpiresAt: null,
+    });
+  });
+
+  it("app events in Google: stretched length blocks, cancelled booking's event is ignored", async () => {
+    const cut = await book(tue("10:00"));
+    await calendar.upsertEvent({
+      id: cut.id,
+      stylistId: seeded.sei.id,
+      title: "x",
+      description: "",
+      startsAt: tue("10:00"),
+      endsAt: tue("11:30"),
+      pending: false,
+      gcalEventId: null,
+    });
+    const labels = async () =>
+      (
+        await loadDays(deps(), {
+          stylistId: seeded.sei.id,
+          service: seeded.services.cut,
+          from: "2027-03-09",
+          to: "2027-03-09",
+        })
+      )[0].slots.map((x) => x.label);
+    expect(await labels()).not.toContain("11:00");
+    expect(await labels()).toContain("11:30");
+    await cancelBooking(deps(), { token: cut.manageToken });
+    expect(await labels()).toContain("10:00");
   });
 });
 

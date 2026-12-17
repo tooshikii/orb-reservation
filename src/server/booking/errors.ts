@@ -2,8 +2,14 @@ export type BookingErrorCode =
   | "not_found"
   | "not_offered"
   | "slot_taken"
+  /** The time still exists but now books differently (instant ↔ needs approval). */
+  | "slot_changed"
+  /** A time that needs approval needs an email (trial: email only). */
+  | "email_required"
   | "past_cutoff"
-  | "already_cancelled";
+  | "already_cancelled"
+  /** Accept/decline on a booking that is no longer pending. */
+  | "not_pending";
 
 /** Expected booking failure. The UI maps `code` to a message. */
 export class BookingError extends Error {
@@ -15,7 +21,7 @@ export class BookingError extends Error {
 
 const EXCLUSION_VIOLATION = "23P01";
 
-/** True if a DB error is the `no_overlap` constraint (someone else took the slot). */
+/** True if a DB error is the `no_hard_overlap` constraint (someone else took the slot). */
 export function isOverlapError(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } };
   return (

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { workingDayAhead } from "./dates";
+import { login } from "./login";
 
 async function pickSlot(page: Page, index: number) {
   const slots = page
@@ -211,4 +212,52 @@ test("a returning client sees C4 for what they entered at C3", async ({
     page.getByRole("heading", { name: /You're booked,\s*Ret\./ }),
   ).toBeVisible();
   await expect(page.getByText("Details sent to ret@example.com")).toBeVisible();
+});
+
+test("approval: a cut in a bleach's open part asks for email, waits, Sei accepts", async ({
+  page,
+}) => {
+  const day = workingDayAhead(30);
+  // Bleach + tone at 10:00 (hard 10–11, soft 11–13), booked by handle.
+  await page.goto(`/sei`);
+  await page.getByRole("link", { name: /^Bleach/ }).click();
+  await page.waitForURL(/\/time/);
+  await page.goto(`${page.url()}?d=${day}`);
+  await page.getByRole("button", { name: /^10:00/ }).click();
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
+  await page.getByLabel("Your name").fill("E2E Bea");
+  await page.getByLabel("Your Instagram").fill("@e2e.bea");
+  await page.getByRole("button", { name: /Book it/ }).click();
+  await expect(page.getByRole("heading", { name: /You're booked/ })).toBeVisible();
+
+  await page.goto(`/sei`);
+  await page.getByRole("link", { name: /^Cut/ }).click();
+  await page.waitForURL(/\/time/);
+  await page.goto(`${page.url()}?d=${day}`);
+  const grid = page.getByRole("region", { name: /free on/i });
+  await expect(grid.getByRole("button", { name: /^10:30/ })).toHaveCount(0);
+  const ask = grid.getByRole("button", { name: /^11:30\s*ask/ });
+  await expect(ask).toBeVisible();
+  await expect(page.getByText(/Marked times need Sei's OK/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Contact Sei" })).toBeVisible();
+  await ask.click();
+  await page.getByRole("link", { name: /Next(?! free)/ }).click();
+
+  // C3: email only for a time that needs approval.
+  await expect(page.getByText(/This time needs Sei's OK/)).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Instagram" })).toHaveCount(0);
+  await page.getByLabel("Your name").fill("E2E Lena");
+  await page.getByLabel("Your email").fill("e2e.lena@example.com");
+  await page.getByRole("button", { name: /Book it/ }).click();
+  await expect(page.getByRole("heading", { name: /Request sent/ })).toBeVisible();
+
+  await login(page, "sei@orb.test");
+  await page.goto("/me");
+  const waiting = page.getByRole("region", { name: "Waiting for you" });
+  const row = waiting.getByRole("listitem").filter({ hasText: "E2E Lena" });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "Accept" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "E2E Lena" }),
+  ).toHaveCount(0);
 });

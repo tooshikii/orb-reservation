@@ -7,11 +7,7 @@ import { SecondaryButton } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { dateLabel } from "@/lib/format";
 import { t } from "@/messages/en";
-import {
-  addClosedDateAction,
-  removeClosedDateAction,
-  setApprovalAction,
-} from "./actions";
+import { addClosedDateAction, removeClosedDateAction } from "./actions";
 
 const CLOSED = "closed-days";
 
@@ -30,7 +26,7 @@ export function ClosedDays({
 
   const change = (
     next: string[],
-    send: () => ReturnType<typeof setApprovalAction>,
+    send: () => ReturnType<typeof addClosedDateAction>,
     verb: string,
     d: string,
   ) =>
@@ -108,38 +104,6 @@ export function ClosedDays({
         </div>
         <SecondaryButton type="submit">{a.addClosed}</SecondaryButton>
       </form>
-    </>
-  );
-}
-
-/** A1 approval switch (O5, OPEN OQ-01): flips at once. */
-export function ApprovalSwitch({ on: confirmed }: { on: boolean }) {
-  const { write, pending } = usePendingWrites();
-  const a = t.admin;
-  const on = (pending.approval as boolean | undefined) ?? confirmed;
-  return (
-    <>
-      <p className="m-0 flex items-center justify-between gap-2">
-        {on ? a.approvalOn : a.approvalOff}
-        {"approval" in pending && <SavingTag />}
-      </p>
-      <SecondaryButton
-        className="w-full"
-        aria-pressed={on}
-        onClick={() =>
-          write({
-            key: "approval",
-            value: !on,
-            send: () => setApprovalAction(!on),
-            rollback: t.optimistic.rollback(
-              on ? "turn off" : "turn on",
-              a.approvalItem,
-            ),
-          })
-        }
-      >
-        {on ? a.turnOff : a.turnOn}
-      </SecondaryButton>
     </>
   );
 }

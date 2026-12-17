@@ -51,7 +51,6 @@ const adapters: [string, () => Harness][] = [
     "GoogleCalendar",
     () => {
       google.state.events.clear();
-      google.state.busy.clear();
       google.state.validRefreshTokens = new Set(["rt"]);
       return {
         port: new GoogleCalendar({
@@ -61,10 +60,10 @@ const adapters: [string, () => Harness][] = [
           onAuthError: async () => {},
         }),
         seedBusy: (i) =>
-          google.state.busy.set("primary", [
-            ...(google.state.busy.get("primary") ?? []),
-            { start: i.start.toISOString(), end: i.end.toISOString() },
-          ]),
+          google.addForeign("primary", {
+            start: { dateTime: i.start.toISOString() },
+            end: { dateTime: i.end.toISOString() },
+          }),
         deleteInCalendar: (id) => {
           const ev = google.state.events.get(`primary/${id}`);
           if (ev) ev.status = "cancelled";
@@ -80,13 +79,13 @@ describe.each(adapters)("CalendarPort contract: %s", (_name, make) => {
     h = make();
   });
   const day = { from: at("00:00"), to: at("23:59") };
+  const ids = async (from: Date, to: Date) =>
+    (await h.port.listAppEvents(STYLIST, from, to)).map((e) => e.bookingId);
 
   it("creates an event and lists it by booking id", async () => {
     const id = await h.port.upsertEvent(booking());
     expect(id).toBeTruthy();
-    expect(await h.port.listBookingIds(STYLIST, day.from, day.to)).toEqual([
-      booking().id,
-    ]);
+    expect(await ids(day.from, day.to)).toEqual([booking().id]);
   });
 
   it("moves an event in place (same id)", async () => {
@@ -95,28 +94,32 @@ describe.each(adapters)("CalendarPort contract: %s", (_name, make) => {
       booking({ gcalEventId: id, startsAt: at("14:00"), endsAt: at("15:00") }),
     );
     expect(moved).toBe(id);
-    expect(
-      await h.port.listBookingIds(STYLIST, at("09:00"), at("12:00")),
-    ).toEqual([]);
-    expect(
-      await h.port.listBookingIds(STYLIST, at("13:00"), at("16:00")),
-    ).toEqual([booking().id]);
+    expect(await ids(at("09:00"), at("12:00"))).toEqual([]);
+    expect(await ids(at("13:00"), at("16:00"))).toEqual([booking().id]);
   });
 
   it("deletes an event; deleting twice is fine", async () => {
     const id = await h.port.upsertEvent(booking());
     await h.port.deleteEvent(booking({ gcalEventId: id }));
     await h.port.deleteEvent(booking({ gcalEventId: id }));
-    expect(await h.port.listBookingIds(STYLIST, day.from, day.to)).toEqual([]);
+    expect(await ids(day.from, day.to)).toEqual([]);
   });
 
   it("re-creates an event deleted in the calendar", async () => {
     const id = await h.port.upsertEvent(booking());
     h.deleteInCalendar(id);
-    expect(await h.port.listBookingIds(STYLIST, day.from, day.to)).toEqual([]);
+    expect(await ids(day.from, day.to)).toEqual([]);
     await h.port.upsertEvent(booking({ gcalEventId: id }));
-    expect(await h.port.listBookingIds(STYLIST, day.from, day.to)).toEqual([
-      booking().id,
+    expect(await ids(day.from, day.to)).toEqual([booking().id]);
+  });
+
+  it("lists app events at their calendar times and as busy time", async () => {
+    await h.port.upsertEvent(booking());
+    expect(await h.port.listAppEvents(STYLIST, day.from, day.to)).toEqual([
+      { bookingId: booking().id, start: at("10:00"), end: at("11:00") },
+    ]);
+    expect(await h.port.getBusy(STYLIST, day.from, day.to)).toEqual([
+      { bookingId: booking().id, start: at("10:00"), end: at("11:00") },
     ]);
   });
 

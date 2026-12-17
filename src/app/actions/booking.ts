@@ -90,6 +90,8 @@ export async function bookAction(
       serviceId: str(f, "serviceId") ?? "",
       startsAt,
       details: parsed.data,
+      expectedKind:
+        str(f, "k") === "needs_approval" ? "needs_approval" : "instant",
     });
     syncCalendarLater(deps, booking.id);
     emailLater(deps, booking.id, { type: "booked" });

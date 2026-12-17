@@ -47,26 +47,26 @@ test("S1 home: rows, colour, booking link", async ({ page }) => {
   await expect(page).toHaveURL(/\/me$/);
 });
 
-test("S2/S3: add a service with a break, then hide it", async ({ page }) => {
+test("S2/S3: add a long service, then hide it", async ({ page }) => {
   await page.goto("/me/services");
   await page.getByRole("link", { name: "+ Add a service" }).click();
   await page.getByLabel("Name", { exact: true }).fill("E2E colour");
   await page.getByLabel("Price (€)").fill("90");
   await page.getByLabel("Total time (minutes)").fill("120");
-  await page.getByLabel("There's a break in the middle").check();
-  await page.getByLabel(/Break starts/).fill("30");
-  await page.getByLabel(/Break length/).fill("120");
+  await page.getByLabel("Long service").check();
+  await expect(page.getByLabel(/Blocked opening/)).toHaveValue("60");
+  await page.getByLabel(/Blocked opening/).fill("110");
   await page.getByRole("button", { name: /Save/ }).click();
+  await expect(page.getByText(/opening must be at least 15/)).toBeVisible();
+  await page.getByLabel(/Blocked opening/).fill("45");
   await expect(
-    page.getByText(/break must start after the start/),
+    page.getByText(/blocked until 10:45, open until 12:00/),
   ).toBeVisible();
-  await page.getByLabel(/Break length/).fill("40");
-  await expect(page.getByText(/break from 10:30 to 11:10/)).toBeVisible();
   await page.getByRole("button", { name: /Save/ }).click();
 
   await expect(page).toHaveURL(/\/me\/services$/);
   const row = page.getByRole("listitem").filter({ hasText: "E2E colour" });
-  await expect(row).toContainText("break 40 min");
+  await expect(row).toContainText("long · 45 min blocked");
   await row.getByRole("link").click();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
     "E2E colour",
