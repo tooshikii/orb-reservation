@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stylist optimistic states</title>
+<!-- Static visual reference for the loading + optimistic update handoff. Not production code. Use tokens in the app.
+     --accent = stylist accent (default ice). [bracketed] = placeholder content. -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#8fd6e8;--paper:#f2f2ef;--ink:#0a0a0a;--muted:#55554f;--wall:#dcdcd8}
+*{box-sizing:border-box} body{margin:0;background:#e6e6e2;font-family:'JetBrains Mono',monospace;color:var(--ink)}
+h1,h2,.disp{font-family:'Unbounded',sans-serif;font-weight:800;margin:0}
+.lbl{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.note{font-size:13px;color:var(--muted);margin:0}
+.phone{width:390px;height:800px;background:var(--paper);position:relative;overflow:hidden;padding:16px 20px;display:flex;flex-direction:column;gap:16px;flex:none}
+.hdr{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5px solid var(--ink);padding-bottom:8px}
+.hdr img{width:86px;height:32px;object-fit:contain}
+.loader{display:flex;flex-direction:column;align-items:center;gap:12px}
+.loader .orb-loader-svg{width:128px;height:48px}
+.mini .orb-loader-svg{width:27px;height:20px;display:block}
+.btn{min-height:60px;padding:0 24px;display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--paper);border-radius:30px;font-family:'Unbounded',sans-serif;font-weight:800;font-size:18px}
+.btn2{min-height:52px;padding:0 22px;display:flex;justify-content:center;align-items:center;gap:10px;border:1.5px solid var(--ink);border-radius:26px;font-size:16px}
+.card{border:1.5px solid var(--ink);border-radius:28px;background:var(--accent);padding:14px 18px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slot{height:44px;line-height:41px;text-align:center;border:1.5px solid var(--ink);border-radius:22px;font-size:16px}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.day{height:60px;display:flex;flex-direction:column;justify-content:center;border:1.5px solid var(--ink);border-radius:30px;font-size:12px}
+.day b{font-family:'Unbounded',sans-serif;font-size:18px}
+.day.on{background:var(--ink);color:var(--paper)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field div{min-height:52px;padding:0 18px;border:1.5px solid var(--ink);border-radius:26px;background:#fff;font-size:18px;display:flex;align-items:center}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:60px;border-bottom:1.5px solid var(--ink);gap:12px}
+.row b{font-size:16px} .row .sub{font-size:14px;color:var(--muted)}
+.tag{font-size:13px;letter-spacing:.12em;text-transform:uppercase;border:1.5px dashed var(--muted);color:var(--muted);border-radius:12px;padding:2px 8px;white-space:nowrap}
+.toggle{width:52px;height:30px;border:1.5px solid var(--ink);border-radius:15px;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:var(--ink)}
+.toggle.on{background:var(--accent)} .toggle.on::after{left:25px}
+.toast{position:absolute;left:20px;right:20px;bottom:20px;background:var(--ink);color:var(--paper);border-radius:26px;padding:14px 18px;display:flex;gap:12px;align-items:flex-start;font-size:15px}
+.toast a{color:var(--paper);text-underline-offset:4px;white-space:nowrap}
+.cap{width:390px;display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cap b{font-size:14px}
+.wrap{display:flex;gap:32px;padding:32px 40px;align-items:flex-start}
+.col{display:flex;flex-direction:column}
+.dim{opacity:.4}
+</style></head><body>
+<div class="wrap"><div class="col" data-t="0.25"><div class="phone"><div class="hdr"><img src="../../design/logo/orb-globes.png" alt="Orb+"><span class="lbl">My services</span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Haircut]</b><span class="sub">1 h · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="note">Shown</span><div class="toggle on"></div></span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Bleach + toner]</b><span class="sub">3 h · gap 45 min · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="tag">Saving…</span><span class="note">Hidden</span><div class="toggle"></div></span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Fringe trim]</b><span class="sub">15 min · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="note">Shown</span><div class="toggle on"></div></span></div>
+<div class="btn2">+ Add a service</div></div><div class="cap"><b>O1 · S2 hide a service (optimistic)</b><p class="note">Toggle flips at once. "Saving…" tag only if the server takes over 1 s. No success message.</p></div></div><div class="col" data-t="0.25"><div class="phone"><div class="hdr"><img src="../../design/logo/orb-globes.png" alt="Orb+"><span class="lbl">My services</span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Haircut]</b><span class="sub">1 h · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="note">Shown</span><div class="toggle on"></div></span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Bleach + toner]</b><span class="sub">3 h · gap 45 min · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="note">Shown</span><div class="toggle on"></div></span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>[Fringe trim]</b><span class="sub">15 min · [€]</span></span><span style="display:flex;gap:10px;align-items:center"><span class="note">Shown</span><div class="toggle on"></div></span></div>
+<div class="btn2">+ Add a service</div>
+<div class="toast" role="alert"><b>!</b><span style="flex:1">Couldn't hide [Bleach + toner]. It's back as it was.</span><a href="#">Try again</a><span>✕</span></div></div><div class="cap"><b>O1 · Save failed: rollback</b><p class="note">Toggle goes back, ink toast with "!" + Try again (re-sends the same change). Stays until closed or the next action.</p></div></div><div class="col" data-t="0.25"><div class="phone"><div class="hdr"><img src="../../design/logo/orb-globes.png" alt="Orb+"><span class="lbl">Time off</span></div>
+<p class="lbl" style="margin:0">Coming up</p>
+<div class="row" style="background:var(--accent);border:1.5px solid var(--ink);border-radius:20px;padding:0 16px"><span style="display:flex;flex-direction:column"><b>I'm off · 2–6 Feb</b><span class="sub" style="color:var(--ink)">Whole days</span></span><span class="tag" style="border-color:var(--ink);color:var(--ink)">Saving…</span></div>
+<div class="row"><span style="display:flex;flex-direction:column"><b>I'm off · 20 Jan</b><span class="sub">Whole day</span></span><span style="text-decoration:underline;font-size:14px">Remove</span></div>
+<div style="border:1.5px solid var(--ink);border-radius:20px;background:#fff;padding:14px 16px;font-size:15px;display:flex;flex-direction:column;gap:6px"><b>! 2 bookings are in this time</b><span>Thu 4 Feb 12:00 · [Lena]</span><span>Fri 5 Feb 15:30 · [@kai]</span><span class="note">They stay booked. Message these clients to move them.</span></div>
+<div class="btn2">+ Add time off</div></div><div class="cap"><b>O2 · S5 add time off (optimistic)</b><p class="note">New item appears at the top of "Coming up" at once (accent, "Saving…"). When the server answers, the clash list appears under it.</p></div></div><div class="col" data-t="0.25"><div class="phone"><div class="hdr"><img src="../../design/logo/orb-globes.png" alt="Orb+"><span class="lbl">Working hours</span></div>
+<div class="row"><b>Mon</b><span class="sub" style="color:var(--ink)">Off</span></div><div class="row"><b>Tue</b><span class="sub" style="color:var(--ink)">11:00–20:00</span></div><div class="row"><b>Wed</b><span class="sub" style="color:var(--ink)">11:00–20:00</span></div><div class="row"><b>Thu</b><span class="sub" style="color:var(--ink)">12:00–20:00</span></div><div class="row"><b>Fri</b><span class="sub" style="color:var(--ink)">11:00–20:00</span></div><div class="row"><b>Sat</b><span class="sub" style="color:var(--ink)">11:00–18:00</span></div><div class="row"><b>Sun</b><span class="sub" style="color:var(--ink)">Off</span></div>
+<div style="flex:1"></div>
+<div class="btn"><span>Saved ✓</span><span></span></div></div><div class="cap"><b>O3 · S4 save hours (optimistic)</b><p class="note">Rows already show the new values. Save button turns "Saved ✓" for 2 s. Bookings now outside hours listed under it when returned.</p></div></div></div></body></html>

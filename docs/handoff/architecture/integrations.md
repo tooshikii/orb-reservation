@@ -12,20 +12,29 @@
 
 ## Google Calendar (`CalendarPort`)
 
-Default behaviour for the trial (`OPEN OQ-03` may change direction or turn it off, so keep it behind the port):
+Updated 2026-12-16: Google owns event length; busy time is read with an event list, not free/busy.
+Details and build order: `../owner-meeting-rules/HANDOFF.md` section 3. Start-time moves in Google: `OPEN OQ-03`.
 
 - **Write:** each booking creates, updates or deletes an event in the stylist's own calendar within 1 minute.
   Event: title `{service} · {client name}`, time = whole booking (`starts_at` to `ends_at`), description with
   the note and the client's contact. Set the app's booking id in `extendedProperties.private.orbBookingId`.
-  Mark app events `transparency: "transparent"` so they don't come back as busy time (the DB already blocks them).
-  Pending bookings (approval on) get the title prefix `Pending:`.
-- **Read:** `getBusy` uses the free/busy API for the date range shown on C2. Any busy interval blocks slots,
-  private events included. Titles and details are never read or stored. Cache per stylist for up to 5 minutes.
-- **Calendar edits don't change bookings:** deleting or moving an app event in Google does not cancel or move
-  the booking. `calendar-sync` job re-creates missing events.
+  App events are opaque (busy); the app recognises its own events by `orbBookingId`.
+  Pending bookings (need approval) get the title prefix `Pending:`.
+- **Read:** `getBusy` lists events for the date range (fields mask without titles). Other events block slots as hard
+  time unless transparent, cancelled or declined. App events count at their Google start and end, split hard/soft by the
+  service's opening. Titles and details are never requested or stored. Cache per stylist for up to 5 minutes; fresh read on submit.
+- **Length edits in Google count:** a stylist stretching or shortening an app event changes busy time, with no clash
+  check. Deleting an app event does not cancel the booking (`calendar-sync` re-creates it). A moved start sets
+  `calendar_moved` and shows on S1 (`OPEN OQ-03`).
 - **Failures:** a booking always saves even if Google fails. Set `gcal_sync = pending|failed`, retry in the
   `calendar-sync` job. On an auth error set `calendar_status = needs_reconnect`, show a reconnect banner on S1
   and email the stylist once.
+
+## Client messages (`ClientMessagePort`: email, WhatsApp)
+
+Added 2026-12-16: each client message goes on the booking's `contact_channel`. Trial: email adapter only (decided 2026-12-17). WhatsApp adapter (Cloud API,
+utility templates) comes at rollout; see `../owner-meeting-rules/HANDOFF.md` section 4.
+Instagram-only bookings get no automatic messages. The email rules below also apply to WhatsApp (same types, same idempotency key).
 
 ## Email (`EmailPort`)
 
@@ -39,7 +48,7 @@ All emails come from one salon address, sender name `{Stylist} at ORB`. Template
 | Changed | Client (if email) | Reschedule by client or stylist | New time, same layout |
 | Cancelled | Client (if email) | Cancel by client or stylist | Short notice + link back to the stylist page |
 | Stylist notice | Stylist | New, changed, cancelled booking | One line per event. Handle-only bookings say "no email given" |
-| Request sent / approved / declined | Client | Only with `bookingApproval` on | `OPEN OQ-01` |
+| Request sent / approved / declined / expired | Client (email or WhatsApp, always given for these) | Booking needed approval | Short notice + manage link |
 
 Send with an idempotency key `{bookingId}:{type}:{version}` so each email goes once. A bounced email
 (Resend webhook) flags the booking on S1 so the stylist can DM the client.
@@ -53,7 +62,7 @@ All idempotent.
 |---|---|---|
 | `/api/jobs/reminders` | 15 min | Sends due reminders, sets `reminder_sent_at` |
 | `/api/jobs/calendar-sync` | 5 min | Retries `gcal_sync` pending/failed, re-creates missing events |
-| `/api/jobs/expire-pending` | 15 min | Approval on only: cancels `pending` bookings past `pending_expires_at` (reason `expired`), frees blocks, emails client |
+| `/api/jobs/expire-pending` | 15 min | Cancels `pending` bookings past `pending_expires_at` (reason `expired`), frees blocks, messages client |
 
 ## Instagram in-app browser
 

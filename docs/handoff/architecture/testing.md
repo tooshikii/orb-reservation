@@ -17,7 +17,7 @@ as the Next.js server, which is fragile.
 ## Seed data (one script, used by every local and preview run)
 
 - Stylist Sei (slug `sei`, accent `ice`), hours Tuesday to Saturday 10:00 to 19:00. One admin user.
-- Services: fringe trim 20 min; cut 60 min; bleach + tone 2 h 30 min with a 45 min gap starting at 1 h.
+- Services: fringe trim 20 min; cut 60 min; bleach + tone 3 h, long service with a 60 min opening (updated 2026-12-16).
 - One week of time off and a few existing bookings (one with email, one handle-only).
 - Placeholder prices, salon address and handles (`OPEN OQ-07`).
 - Tests use a fixed "now".

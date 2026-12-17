@@ -67,12 +67,12 @@ the Google or Resend SDKs directly.
 
 | Key | Default | Notes |
 |---|---|---|
-| `bookingApproval` (salon setting in DB, toggled on A1) | `false` | `OPEN OQ-01` |
 | `MIN_NOTICE_HOURS` | 12 | Trial value |
-| `HORIZON_WEEKS` | 8 | Trial value |
+| `HORIZON_WEEKS` | 12 | Owner meeting 2026-12-16 |
 | `CHANGE_CUTOFF_HOURS` | 24 | Trial value |
 | `REMINDER_HOURS_BEFORE` | 24 | Sent the day before |
-| `PENDING_HOLD_HOURS` | 24 | Only with approval on |
+| `PENDING_HOLD_HOURS` | 24 | Bookings that need approval |
+| `PENDING_MIN_LEAD_HOURS` | 2 | Pending expires at least this long before start (`OPEN OQ-15`) |
 | `SLOT_STEP_MINUTES` | 30 | Start-time grid on C2 |
 | `BUFFER_MINUTES` | 0 | Between bookings |
 | `TIMEZONE` | `Europe/Berlin` | |

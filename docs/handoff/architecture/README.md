@@ -12,7 +12,7 @@ stylists paste their booking link into DMs and bios by hand.
 |---|---|
 | `overview.md` | Components, stack, routes, ports and adapters, config |
 | `data-model.md` | Tables, constraints, statuses |
-| `availability.md` | Slot rules: hours, busy time, time off, processing gaps, notice, horizon |
+| `availability.md` | Slot rules: hours, busy time, time off, long services (hard/soft time), approval, notice, horizon |
 | `integrations.md` | Google Calendar, email, timed jobs, sign-in |
 | `testing.md` | Test layers, seed data, key test cases |
 | `ci-cd.md` | GitHub Actions pipeline and environments |

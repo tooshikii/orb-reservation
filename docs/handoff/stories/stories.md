@@ -1,8 +1,8 @@
 # Trial stories
 
-Fixed trial rules (salon-wide, see `../architecture/overview.md` config): book at least 12 h ahead, up to 8 weeks
+Fixed trial rules (salon-wide, see `../architecture/overview.md` config): book at least 12 h ahead, up to 12 weeks
 ahead, free change or cancel until 24 h before, reminder the day before if ticked.
-Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
+Booking is instant unless it overlaps the open part of a long service; then the stylist approves it (updated 2026-12-16).
 
 ## Client
 
@@ -12,10 +12,12 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] A month picker (C2b) reaches dates further out, up to the horizon.
 - [ ] A "Next free" chip (C2 and C2b) opens the day of the earliest free time for this service and selects that time; hidden when nothing is free up to the horizon.
 - [ ] A time taken by someone else while I book is refused: show an error toast ("That time was just taken. Please pick another.") and reload the free times; no double booking.
-- [ ] When nothing fits, a link to message the stylist on Instagram.
+- [ ] Times that need the stylist's OK are marked, with a legend line (see `../owner-meeting-rules/HANDOFF.md` section 2).
+- [ ] When nothing fits, a "Contact {name}" link to the stylist's Instagram DMs (special cases are out of scope).
 
 **C-04 Book without an account.** As a client, I want to book with just my name and one way to reach me.
-- [ ] Required: name and one contact. A two-way switch picks Instagram (default) or Email.
+- [ ] Required: name and one contact. A switch picks Instagram (default), or Email (WhatsApp added at rollout).
+- [ ] A time that needs approval requires Email in the trial; Instagram is not offered for it.
 - [ ] Opening `/{slug}?ig={handle}` pre-fills the handle ("Booking as @handle"); the client types only a name.
 - [ ] Email chosen: an optional "remind me the day before" tick box.
 - [ ] Optional note to the stylist (max 500 chars), tucked behind "+ Add a note"; hint not to share health information.
@@ -31,7 +33,7 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] At 390px wide the whole ticket and the screenshot note are visible without scrolling (first 600px).
 
 **C-06 Reminder.** As a client, I want a reminder so I don't forget.
-- [ ] One email the day before, only if ticked and an email was given. Contains change/cancel link and address.
+- [ ] One message the day before: WhatsApp clients always, email clients if ticked. Contains change/cancel link and address.
 
 **C-07 Reschedule.** As a client, I want to move my booking without starting over.
 - [ ] From the private link (C6), "Change time" reuses C2; the new time is held and the old one freed in one step.
@@ -51,9 +53,9 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] The booking page is hidden (`draft`) until the stylist has at least one service and working hours, then `live`.
 
 **S-03 Services.** As a stylist, I want my own services with price and duration.
-- [ ] Each service: name, description in my own words, price (fixed or "from"), total time, optional break
-      (gap start and length) shown as a with-client / break / with-client bar.
-- [ ] Gap must sit inside the total time; example text explains another client can be booked in it.
+- [ ] Each service: name, description in my own words, price (fixed or "from"), total time, and a "Long service" toggle
+      with the opening time (default 60 min) shown as a blocked / open bar.
+- [ ] Opening must be shorter than the total time; example text: "Bookings in the open part need your OK."
 - [ ] Services can be hidden without deleting; order on the list is the order on the booking page.
 
 **S-04 Weekly hours.** As a stylist, I want to set the days and hours I work.
@@ -66,6 +68,7 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] Upcoming entries listed with Remove.
 - [ ] Existing bookings in the range are listed with move/cancel/keep.
 - [ ] Busy time in Google Calendar also blocks slots, so it need not be entered twice.
+- [ ] Making a booking longer or shorter in Google Calendar changes the free times (no clash check).
 
 **S-08 Add a booking from a DM.** As a stylist, I want to enter a time I agreed in a DM so it blocks the slot and lands in my calendar.
 - [ ] Client name, Instagram, optional email; service; day; start time from free times.
@@ -88,19 +91,17 @@ Booking is instant unless `bookingApproval` is on (`OPEN OQ-01`).
 - [ ] Invite a stylist by email.
 - [ ] Edit salon address, directions ("how to find us") and closed days (block everyone).
 - [ ] Show the trial booking rules read-only.
-- [ ] Approval switch "Stylists approve each booking", default off (`OPEN OQ-01`).
 
-## Behind the approval flag (`OPEN OQ-01`)
+## Approval (long-service overlaps only, decided 2026-12-16)
 
-Built now, off by default. With it on:
-- [ ] A new online booking is `pending`: it holds the slot, the event shows as `Pending:` in Google Calendar.
-- [ ] C4 says "Request sent": the stylist confirms within 24 h by email or Instagram.
+- [ ] A new online booking that overlaps the open part of a long service is `pending`: it holds the slot, the event shows as `Pending:` in Google Calendar.
+- [ ] C4 says "Request sent": the stylist confirms within 24 h; the client hears back by email.
 - [ ] S1 shows "Waiting for you" with Accept / Decline and time left.
-- [ ] Decline, or no answer within `PENDING_HOLD_HOURS`: booking cancelled (`declined` / `expired`), slot frees, client told.
+- [ ] Decline, or no answer by `pending_expires_at` (`OPEN OQ-15`): booking cancelled (`declined` / `expired`), slot frees, client told.
 - [ ] Bookings the stylist adds (S6) are confirmed directly.
 
 ## Cross-cutting
 
 **X-01 Email delivery.** Each email arrives once and within 1 minute (idempotency key). Transactional only.
 **X-02 Google Calendar sync.** See `../architecture/integrations.md`.
-**X-03 Privacy notice.** Short plain-language notice at `/privacy`, linked from C3 and every email. Collect only name, email, optional handle, optional note.
+**X-03 Privacy notice.** Short plain-language notice at `/privacy`, linked from C3 and every email. Collect only name, one contact (email, WhatsApp number or handle), optional note. WhatsApp: consent line on C3, opt-in time stored.

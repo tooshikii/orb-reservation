@@ -3,7 +3,7 @@
 Status: ready. Updated 2026-12-10.
 
 The trial has 1 stylist and 1 admin, then rolls out to 5 to 6 stylists. Clients reach a stylist's page from a
-link the stylist sends in Instagram DMs or puts in their bio. Booking messages go by email.
+link the stylist sends in Instagram DMs or puts in their bio. Booking messages go by email (WhatsApp at rollout).
 
 ## Files
 
@@ -31,7 +31,7 @@ link the stylist sends in Instagram DMs or puts in their bio. Booking messages g
 | C-07 Reschedule | in |
 | C-08 Cancel | in |
 | S-01 Join | in, cut down: admin sets up accounts, stylist signs in with Google |
-| S-03 Services | in, with processing gaps; no shared starter list |
+| S-03 Services | in, with long services (blocked opening); no shared starter list |
 | S-04 Weekly hours | in |
 | S-05 Time off | in, cut down |
 | S-08 Add or change a booking myself | in |
@@ -47,5 +47,5 @@ C-01 browse stylists / salon home with profiles, C-02 book any stylist, C-09 rem
 S-02 public profile beyond photo and services, S-06 per-stylist booking rules (salon-wide constants instead),
 S-07 booking list in the app (Google Calendar is the stylist's booking view), A-01 to A-07 beyond the A1 screen
 (combined booking view, message text editing, data export/delete: done by hand), X-04 automatic deletion,
-X-05 multiple languages (trial is English only; more languages later), payments and deposits, WhatsApp, marketing messages, Instagram API,
+X-05 multiple languages (trial is English only; more languages later), payments and deposits, marketing messages, any-stylist booking (later, by priority list, `OPEN OQ-16`), special-case bookings on the site, Instagram API,
 shared-chair limits, bot protection (needed before full launch, not the trial).

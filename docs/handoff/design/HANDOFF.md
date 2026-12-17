@@ -79,7 +79,7 @@ Sizes: tap targets min 44px, fields 52px, day chips 60px, primary button 60px.
 Drawn (see `mockups/`): C1 stylist page, C2 pick a time (with "Next free" chip), C2b pick a date, C3 details,
 C4 booked (Instagram-only case), C5 email, S1 stylist home.
 All other trial screens: take content and logic from `../stories/screens.md`, build from the components above:
-C4 email variant (see below), C6 my booking, C7 cancel, S2 services, S3 edit service (with processing gap),
+C4 email variant (see below), C6 my booking, C7 cancel, S2 services, S3 edit service (with long-service opening),
 S4 hours, S5 time off, S6 add DM booking, A1 admin.
 
 Design overrides (win over anything in stories):
@@ -87,7 +87,7 @@ Design overrides (win over anything in stories):
 - "Next free" is back (2026-12-10): a chip on C2 under the summary card, and the first quick chip on C2b.
   Tapping it opens the day of the earliest free time for the chosen service and selects that time; the client still taps Next.
 - S1 has a "My colour" section: 6 swatches + live preview of a chosen time slot.
-- Booking approval block (S1/C4) is not drawn. Build it behind a config flag, default off, see `OPEN OQ-01`.
+- Booking approval block (S1/C4) is not drawn. Approval applies only to long-service overlaps (decided 2026-12-16, see `../owner-meeting-rules/HANDOFF.md`).
 
 ## C4 booked ticket
 
@@ -111,7 +111,7 @@ Goal: one screenshot of C4 is enough to come back and change or cancel. Many cli
 - Then a text link "Remind me by email ›" that opens an email field + "Add" in place (sets reminder on), and a muted line
   "{Stylist} will DM you on Instagram too."
 - Email given at C3: same screen; the reminder link is replaced by "Details sent to {email}".
-- Approval on (`OPEN OQ-01`): same ticket, headline "Request sent, @handle." and a line under WHEN: "{Stylist} confirms within 24 h".
+- Booking needs approval: same ticket, headline "Request sent, @handle." and a line under WHEN: "{Stylist} confirms within 24 h".
 
 ## Do not build in the trial
 
@@ -120,4 +120,4 @@ globe spin, blackletter accent font, any animation.
 
 ## Open inputs (use placeholders)
 
-See `../open-questions.md`: OQ-01 (approval flag), OQ-05 (SVG logo), OQ-06 (stylist photos), OQ-07 (services, prices, address, handles as seed data), OQ-12 (production domain).
+See `../open-questions.md`: OQ-05 (SVG logo), OQ-06 (stylist photos), OQ-07 (services, prices, address, handles as seed data), OQ-12 (production domain).
