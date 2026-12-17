@@ -20,7 +20,7 @@ Technical specs for building the ORB+ booking app. Read-only for the build.
 | staging-prep/ (staging release prep tasks) | ready | 2026-12-13 |
 | db-connections/ (DB connections exhaust Supabase pool; idle_timeout) | ready | 2026-12-13 |
 | loading-and-optimistic/ (ORB loader, page transitions, optimistic updates) | draft (prototype first) | 2026-12-13 |
-| gcal-list-fix/ (Google event list returns 400; fix filter, log Google error body) | ready | 2026-12-14 |
+| gcal-list-fix/ (Google event list returns 400; fix filter, log Google error body) | built | 2026-12-14 |
 | owner-meeting-rules/ (long services, approval per booking, Google length, email contact, 12 weeks) | built | 2026-12-17 |
 | error-handling-monitoring/ (timeouts, error pages, submit_key, Sentry, health check, job heartbeats; fits ADR 0002) | ready | 2026-12-15 |
 | teaser/ (home page `/`: big hopping Orb+ logotype from loader F, "Something fun is coming.", tap jump + cheeky lines) | ready | 2026-12-15 |
