@@ -37,7 +37,10 @@ export function fakeGoogleApi() {
   const guard = (req: Request) => {
     state.calls.push(`${req.method} ${new URL(req.url).pathname}`);
     if (state.failWith)
-      return HttpResponse.json({}, { status: state.failWith });
+      return HttpResponse.json(
+        { error: { code: state.failWith, message: "fake failure" } },
+        { status: state.failWith },
+      );
     if (!authorized(req)) return HttpResponse.json({}, { status: 401 });
     return null;
   };
@@ -103,6 +106,12 @@ export function fakeGoogleApi() {
       if (fail) return fail;
       const url = new URL(request.url);
       const filter = url.searchParams.get("privateExtendedProperty");
+      // Real Google rejects a bare property name: it must be `name=value`.
+      if (filter !== null && !filter.includes("="))
+        return HttpResponse.json(
+          { error: { code: 400, message: "Invalid privateExtendedProperty" } },
+          { status: 400 },
+        );
       const timeMin = url.searchParams.get("timeMin") ?? "";
       const timeMax = url.searchParams.get("timeMax") ?? "";
       const items = [...state.events.values()].filter(
@@ -112,8 +121,8 @@ export function fakeGoogleApi() {
           e.end.dateTime > timeMin &&
           e.start.dateTime < timeMax &&
           (!filter ||
-            e.extendedProperties?.private?.[filter.split("=")[0]] !==
-              undefined),
+            e.extendedProperties?.private?.[filter.split("=")[0]] ===
+              filter.split("=").slice(1).join("=")),
       );
       return HttpResponse.json({ items });
     }),

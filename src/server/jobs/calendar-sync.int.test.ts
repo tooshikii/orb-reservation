@@ -1,10 +1,12 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { setupServer } from "msw/node";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb } from "@/db/client";
 import * as s from "@/db/schema";
 import { seed } from "@/db/seed";
 import { wallToUtc } from "@/domain/time";
-import { FakeCalendar } from "@/ports/calendar";
+import { FakeCalendar, GoogleCalendar } from "@/ports/calendar";
+import { fakeGoogleApi } from "@/ports/calendar/testing/google-api";
 import { runCalendarSync } from "./calendar-sync";
 
 const { db, close } = createDb(
@@ -69,5 +71,32 @@ describe("calendar-sync job", () => {
     const later = { ...deps, now: wallToUtc("2027-06-01", "09:00") };
     calendar.events.clear();
     expect((await runCalendarSync(later)).recreated).toBe(0);
+  });
+});
+
+describe("calendar-sync job against Google (MSW)", () => {
+  const google = fakeGoogleApi();
+  const server = setupServer(...google.handlers);
+  beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+  afterAll(() => server.close());
+
+  it("re-queues and re-pushes an event deleted in Google", async () => {
+    google.state.events.clear();
+    google.state.validRefreshTokens = new Set(["rt"]);
+    const gcal = new GoogleCalendar({
+      clientId: "cid",
+      clientSecret: "secret",
+      stylist: async () => ({ calendarId: "primary", refreshToken: "rt" }),
+      onAuthError: async () => {},
+    });
+    const gdeps = { db, calendar: gcal, now: NOW };
+    await runCalendarSync(gdeps);
+    const [first] = [...google.state.events.values()];
+    first.status = "cancelled";
+    const res = await runCalendarSync(gdeps);
+    expect(res.recreated).toBe(1);
+    expect(google.state.events.get(`primary/${first.id}`)?.status).toBe(
+      "confirmed",
+    );
   });
 });
