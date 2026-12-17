@@ -228,7 +228,9 @@ test("approval: a cut in a bleach's open part asks for email, waits, Sei accepts
   await page.getByLabel("Your name").fill("E2E Bea");
   await page.getByLabel("Your Instagram").fill("@e2e.bea");
   await page.getByRole("button", { name: /Book it/ }).click();
-  await expect(page.getByRole("heading", { name: /You're booked/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /You're booked/ }),
+  ).toBeVisible();
 
   await page.goto(`/sei`);
   await page.getByRole("link", { name: /^Cut/ }).click();
@@ -249,7 +251,9 @@ test("approval: a cut in a bleach's open part asks for email, waits, Sei accepts
   await page.getByLabel("Your name").fill("E2E Lena");
   await page.getByLabel("Your email").fill("e2e.lena@example.com");
   await page.getByRole("button", { name: /Book it/ }).click();
-  await expect(page.getByRole("heading", { name: /Request sent/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Request sent/ }),
+  ).toBeVisible();
 
   await login(page, "sei@orb.test");
   await page.goto("/me");
