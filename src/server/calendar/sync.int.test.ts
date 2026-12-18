@@ -15,6 +15,7 @@ import {
   createOnlineBooking,
   rescheduleBooking,
 } from "../booking/bookings";
+import { runCalendarSync } from "../jobs/calendar-sync";
 import { syncBooking } from "./sync";
 
 const { db, close } = createDb(
@@ -59,7 +60,7 @@ const failing = (err: Error): CalendarPort => ({
   deleteEvent: async () => {
     throw err;
   },
-  listBookingIds: async () => [],
+  listAppEvents: async () => [],
 });
 
 describe("syncBooking", () => {
@@ -133,7 +134,7 @@ describe("syncBooking", () => {
       ...calendar,
       getBusy: calendar.getBusy.bind(calendar),
       deleteEvent: calendar.deleteEvent.bind(calendar),
-      listBookingIds: calendar.listBookingIds.bind(calendar),
+      listAppEvents: calendar.listAppEvents.bind(calendar),
       upsertEvent: async (cb) => {
         await db
           .update(s.booking)
@@ -146,5 +147,74 @@ describe("syncBooking", () => {
     const after = await row(b.id);
     expect(after.gcalSync).toBe("pending");
     expect(after.gcalEventId).not.toBeNull();
+  });
+});
+
+describe("Google owns length (ADR 0004)", () => {
+  it("a re-push keeps a length dragged in Google; an app move resets it", async () => {
+    const b = await book();
+    await syncBooking({ db, calendar }, b.id);
+    const eventId = (await row(b.id)).gcalEventId ?? "";
+    // Sei drags 10:00–11:00 to 11:30 in Google; the sync job stores it.
+    calendar.editEvent(eventId, { endsAt: tue("11:30") });
+    await runCalendarSync({ db, calendar, now: NOW });
+    expect((await row(b.id)).calendarEndsAt).toEqual(tue("11:30"));
+    // Anything that re-writes the event (here a forced re-sync) keeps 11:30.
+    await db
+      .update(s.booking)
+      .set({ gcalSync: "pending" })
+      .where(eq(s.booking.id, b.id));
+    await syncBooking({ db, calendar }, b.id);
+    expect(calendar.events.get(eventId)?.endsAt).toEqual(tue("11:30"));
+    // Moved in the app: back to the service length.
+    await rescheduleBooking(deps, {
+      token: b.manageToken,
+      startsAt: tue("14:00"),
+    });
+    await syncBooking({ db, calendar }, b.id);
+    expect(calendar.events.get(eventId)).toMatchObject({
+      startsAt: tue("14:00"),
+      endsAt: tue("15:00"),
+    });
+  });
+
+  it("an end-only change stores the length; a moved start sets calendar_moved", async () => {
+    const b = await book();
+    await syncBooking({ db, calendar }, b.id);
+    const eventId = (await row(b.id)).gcalEventId ?? "";
+    calendar.editEvent(eventId, { endsAt: tue("11:30") });
+    expect(await runCalendarSync({ db, calendar, now: NOW })).toMatchObject({
+      resized: 1,
+      moved: 0,
+    });
+    const resized = await row(b.id);
+    expect(resized).toMatchObject({
+      calendarMoved: false,
+      startsAt: tue("10:00"),
+    });
+    expect(resized.updatedAt).toEqual((await row(b.id)).updatedAt);
+
+    calendar.editEvent(eventId, {
+      startsAt: tue("10:30"),
+      endsAt: tue("11:30"),
+    });
+    expect(await runCalendarSync({ db, calendar, now: NOW })).toMatchObject({
+      moved: 1,
+    });
+    const moved = await row(b.id);
+    // OQ-03 default: the booking keeps the app time; S1 shows the flag.
+    expect(moved).toMatchObject({
+      calendarMoved: true,
+      startsAt: tue("10:00"),
+      calendarStartsAt: tue("10:30"),
+    });
+    // A re-push moves the event back and clears the flag.
+    await db
+      .update(s.booking)
+      .set({ gcalSync: "pending" })
+      .where(eq(s.booking.id, b.id));
+    await syncBooking({ db, calendar }, b.id);
+    expect((await row(b.id)).calendarMoved).toBe(false);
+    expect(calendar.events.get(eventId)?.startsAt).toEqual(tue("10:00"));
   });
 });

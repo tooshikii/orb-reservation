@@ -6,10 +6,10 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import type { EmailMessage, EmailPort } from "@/ports/email";
+import { clientMessages, messageType } from "../messages/client-messages";
 import {
   type BookingChange,
   type BookingView,
-  clientEmail,
   clientKindFor,
   emailCtx,
   stylistNotice,
@@ -67,7 +67,10 @@ export async function sendBookingEmails(
   if (!view) return { client: "none", stylist: "none" } as const;
   const ctx = emailCtx(now);
   const [client, stylist] = await Promise.all([
-    trySend(email, clientEmail(view, clientKindFor(view, change), ctx)),
+    clientMessages(email, now).notify(
+      view,
+      messageType(clientKindFor(view, change)),
+    ),
     trySend(
       email,
       change.by === "stylist" ? null : stylistNotice(view, change, ctx),

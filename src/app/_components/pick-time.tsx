@@ -12,6 +12,7 @@ import { Page, Title } from "@/components/ui/page";
 import { BACK } from "@/components/ui/page-transition";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { Toast } from "@/components/ui/toast";
+import { bookingRules } from "@/config/booking-rules";
 import { addDays, dateIn, type IsoDate } from "@/domain/time";
 import { aboutTime, dateLabel, dayShort, monthName, price } from "@/lib/format";
 import { instagramDm, qs } from "@/lib/links";
@@ -49,8 +50,8 @@ type Service = {
   id: string;
   name: string;
   durationMin: number;
-  gapStartMin: number | null;
-  gapLengthMin: number | null;
+  longService: boolean;
+  openingMin: number | null;
   priceCents: number;
   priceFrom: boolean;
 };
@@ -101,6 +102,7 @@ export function PickTimeShell({
   return (
     <Page accent={stylist.accent}>
       {query.err === "taken" && <Toast message={t.pickTime.taken} />}
+      {query.err === "changed" && <Toast message={t.pickTime.changed} />}
       <Header back={back} right={step} />
       <Title>
         {mode.kind === "book" ? t.pickTime.title : t.pickTime.changeTitle}
@@ -160,7 +162,17 @@ export async function PickTimeSlots({
     stylistId: stylist.id,
     service,
     excludeBookingId: mode.kind === "change" ? mode.bookingId : undefined,
+    // A client change offers only instant times (decided while grilling owner-meeting-rules).
+    instantOnly: mode.kind === "change",
   };
+  const contact = stylist.instagramHandle && (
+    <p className="m-0 text-small">
+      {t.pickTime.nothingFits}{" "}
+      <a href={instagramDm(stylist.instagramHandle)}>
+        {t.common.contactStylist(stylist.displayName)}
+      </a>
+    </p>
+  );
 
   const next = await findNextFree(deps, dayQuery);
   const nextHref =
@@ -185,7 +197,9 @@ export async function PickTimeSlots({
         nextFreeHref={nextHref}
         dayHref={(d) => link({ d, w: d })}
         monthHref={(m) => link({ view: "month", m, d: chosen })}
-      />
+      >
+        {contact}
+      </MonthPicker>
     );
   }
 
@@ -204,7 +218,9 @@ export async function PickTimeSlots({
           href={nextHref}
           className="tap flex min-h-tap items-center justify-between gap-3 rounded-pill line px-5 no-underline hover:bg-surface"
         >
-          <b>{t.pickTime.nextFree}</b>
+          <b>
+            {next.kind === "instant" ? t.pickTime.nextFree : t.pickTime.nextAsk}
+          </b>
           <span>
             {dayShort(next.date)} · {next.label}{" "}
             <span aria-hidden="true">→</span>
@@ -253,7 +269,12 @@ export async function PickTimeSlots({
                 slots={day.slots.map((s) => ({
                   iso: s.start.toISOString(),
                   label: s.label,
+                  ask: s.kind === "needs_approval",
                 }))}
+                askLegend={t.pickTime.askLegend(
+                  stylist.displayName,
+                  bookingRules.PENDING_HOLD_HOURS,
+                )}
                 dayLabel={dateLabel(day.date)}
                 mode={
                   mode.kind === "book"
@@ -261,14 +282,7 @@ export async function PickTimeSlots({
                     : { kind: "change", token: mode.token }
                 }
               >
-                {stylist.instagramHandle && (
-                  <p className="m-0 text-small">
-                    {t.pickTime.nothingFits}{" "}
-                    <a href={instagramDm(stylist.instagramHandle)}>
-                      {t.common.messageOnInstagram(stylist.displayName)}
-                    </a>
-                  </p>
-                )}
+                {contact}
               </TimeGrid>
             </div>
           </ViewTransition>

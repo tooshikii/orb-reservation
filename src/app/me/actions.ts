@@ -12,8 +12,10 @@ import { runOptimistic } from "@/server/action";
 import { BookingError } from "@/server/booking/errors";
 import { publicPagesChanged } from "@/server/booking/public-cache";
 import {
+  acceptBooking,
   cancelBookingAsStylist,
   createStylistBooking,
+  declineBooking,
   moveBookingAsStylist,
   stylistDaySlots,
 } from "@/server/booking/stylist-bookings";
@@ -137,9 +139,8 @@ export async function saveServiceAction(
     price: str(f, "price") ?? "",
     priceFrom: f.get("priceFrom") === "on",
     durationMin: str(f, "durationMin") ?? "",
-    hasGap: f.get("hasGap") === "on",
-    gapStartMin: str(f, "gapStartMin") ?? "",
-    gapLengthMin: str(f, "gapLengthMin") ?? "",
+    longService: f.get("longService") === "on",
+    openingMin: str(f, "openingMin") ?? "",
     hidden: f.get("hidden") === "on",
   };
   const parsed = serviceSchema.safeParse(raw);
@@ -346,4 +347,25 @@ export async function cancelBookingAction(f: FormData) {
     redirect(`${path}?error=${err.code}`);
   }
   redirect(`${path}?done=cancelled`);
+}
+
+/** S1 "Waiting for you": accept or decline a pending booking. The client hears by email. */
+export async function answerPendingAction(f: FormData) {
+  const { stylist } = await requireStylist();
+  const id = str(f, "bookingId") ?? "";
+  const yes = str(f, "answer") === "accept";
+  try {
+    const deps = await getDeps();
+    const b = yes
+      ? await acceptBooking(deps, stylist.id, id)
+      : await declineBooking(deps, stylist.id, id);
+    syncCalendarLater(deps, b.id);
+    emailLater(deps, b.id, { type: yes ? "approved" : "declined" });
+  } catch (err) {
+    if (!(err instanceof BookingError)) throw err;
+    revalidatePath("/me", "layout");
+    redirect(`/me?error=${err.code}`);
+  }
+  revalidatePath("/me", "layout");
+  redirect("/me");
 }

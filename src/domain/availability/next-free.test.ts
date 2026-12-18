@@ -12,6 +12,38 @@ describe("nextFree: earliest start that passes every rule", () => {
       date: "2027-03-02",
       start: at("2027-03-02", "10:00"),
       label: "10:00",
+      kind: "instant",
+    });
+  });
+
+  it("prefers a later instant time over an earlier needs_approval one", () => {
+    const soft = {
+      start: at("2027-03-02", "10:00"),
+      end: at("2027-03-02", "19:00"),
+      kind: "soft" as const,
+    };
+    expect(nextFree(input({ bookingBlocks: [soft] }))).toMatchObject({
+      date: "2027-03-03",
+      label: "10:00",
+      kind: "instant",
+    });
+  });
+
+  it("falls back to the earliest needs_approval time", () => {
+    const soft = {
+      start: at("2027-03-02", "10:00"),
+      end: at("2027-03-02", "19:00"),
+      kind: "soft" as const,
+    };
+    const onlyTuesday = input({
+      bookingBlocks: [soft],
+      workingHours: [{ weekday: 2, startTime: "10:00", endTime: "19:00" }],
+      rules: { HORIZON_WEEKS: 1 },
+    });
+    expect(nextFree(onlyTuesday)).toMatchObject({
+      date: "2027-03-02",
+      label: "10:00",
+      kind: "needs_approval",
     });
   });
 
@@ -25,7 +57,11 @@ describe("nextFree: earliest start that passes every rule", () => {
       input({
         service: services.cut,
         bookingBlocks: [
-          { start: at("2027-03-02", "10:00"), end: at("2027-03-02", "19:00") },
+          {
+            start: at("2027-03-02", "10:00"),
+            end: at("2027-03-02", "19:00"),
+            kind: "hard",
+          },
         ],
         timeOff: [
           {

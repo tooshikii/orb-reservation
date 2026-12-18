@@ -13,7 +13,6 @@ import {
   removeClosedDate,
   saveSalon,
   sendInviteEmail,
-  setBookingApproval,
 } from "./admin";
 
 const { db, close } = createDb(
@@ -121,10 +120,5 @@ describe("salon (A1)", () => {
     ]);
     await removeClosedDate(db, "2027-12-24");
     expect((await getSalonSettings(db)).closedDates).toEqual(["2027-12-25"]);
-  });
-
-  it("toggles booking approval (OQ-01)", async () => {
-    await setBookingApproval(db, true);
-    expect((await getSalonSettings(db)).bookingApproval).toBe(true);
   });
 });

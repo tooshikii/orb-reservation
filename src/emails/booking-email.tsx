@@ -1,4 +1,4 @@
-/** Client emails: confirmation (C5), request sent, changed, cancelled, reminder. One layout. */
+/** Client emails: confirmation (C5), request sent / approved / declined / expired, changed, cancelled, reminder. One layout. */
 import { Link, Text } from "@react-email/components";
 import { t } from "@/messages/en";
 import {
@@ -17,7 +17,17 @@ export type BookingEmailKind =
   | "requested"
   | "changed"
   | "cancelled"
-  | "reminder";
+  | "reminder"
+  | "approved"
+  | "declined"
+  | "expired";
+
+/** Kinds where the time is gone: struck time, "book another" instead of change/cancel. */
+const ENDED: ReadonlySet<BookingEmailKind> = new Set([
+  "cancelled",
+  "declined",
+  "expired",
+]);
 
 export type BookingEmailProps = {
   kind: BookingEmailKind;
@@ -45,7 +55,7 @@ export type BookingEmailProps = {
 export function BookingEmail(p: BookingEmailProps) {
   const e = t.email;
   const headline = e.headline[p.kind](p.clientName, p.stylistTitle);
-  const cancelled = p.kind === "cancelled";
+  const cancelled = ENDED.has(p.kind);
   return (
     <Layout
       preview={`${p.when} · ${p.what}`}
@@ -76,7 +86,13 @@ export function BookingEmail(p: BookingEmailProps) {
       <Space />
       {cancelled ? (
         <>
-          <Text style={text}>{e.cancelledBody}</Text>
+          <Text style={text}>
+            {p.kind === "declined"
+              ? e.declinedBody(p.stylistName)
+              : p.kind === "expired"
+                ? e.expiredBody(p.stylistName)
+                : e.cancelledBody}
+          </Text>
           <Space />
           <PrimaryButton href={p.stylistPageUrl}>{e.bookAnother}</PrimaryButton>
         </>

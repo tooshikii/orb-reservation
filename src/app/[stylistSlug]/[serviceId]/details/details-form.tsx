@@ -16,6 +16,7 @@ import { BACK } from "@/components/ui/page-transition";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { TwoWaySwitch } from "@/components/ui/two-way-switch";
 import { failureMessage } from "@/lib/action-result";
+import { ASK, withQuery } from "@/lib/links";
 import { t } from "@/messages/en";
 import { type BookState, bookAction } from "../../../actions/booking";
 
@@ -28,9 +29,14 @@ type Props = {
   ig?: string;
   /** C2 for the same day, for the slot-taken box. */
   timesHref: string;
+  /** C2 marked this time "needs OK": trial asks for an email (no Instagram). */
+  needsApproval?: boolean;
 };
 
-/** C3 form: name, Instagram/Email switch, reminder (email only), optional note, privacy link, Book. */
+/**
+ * C3 form: name, Instagram/Email switch, reminder (email only), optional note, privacy link, Book.
+ * A time that needs approval asks for Email only (trial). "Slot changed" goes back to C2 with a toast.
+ */
 export function DetailsForm({
   slug,
   serviceId,
@@ -39,6 +45,7 @@ export function DetailsForm({
   prefilledHandle,
   ig,
   timesHref,
+  needsApproval = false,
 }: Props) {
   const router = useRouter();
   const [state, action, pending] = useActionState<BookState, FormData>(
@@ -46,7 +53,10 @@ export function DetailsForm({
     {},
   );
   const [leaving, startLeaving] = useTransition();
-  const [contact, setContact] = useState<"instagram" | "email">("instagram");
+  const [chosenContact, setContact] = useState<"instagram" | "email">(
+    "instagram",
+  );
+  const contact = needsApproval ? "email" : chosenContact;
   const box = useRef<HTMLDivElement>(null);
   const r = state.result;
   const failed = r && !r.ok ? r : null;
@@ -67,7 +77,9 @@ export function DetailsForm({
         router.push(r.data.href, { transitionTypes: ["nav-forward"] }),
       );
     if (r && !r.ok && r.code === "conflict") box.current?.focus();
-  }, [r, router]);
+    if (r && !r.ok && r.messageKey === "slot_changed")
+      router.push(withQuery(timesHref, { err: "changed" }));
+  }, [r, router, timesHref]);
 
   return (
     <form
@@ -78,6 +90,7 @@ export function DetailsForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="serviceId" value={serviceId} />
       <input type="hidden" name="t" value={startsAt} />
+      {needsApproval && <input type="hidden" name="k" value={ASK} />}
       {ig && <input type="hidden" name="ig" value={ig} />}
 
       {taken && (
@@ -108,16 +121,24 @@ export function DetailsForm({
         />
 
         <div className="flex flex-col gap-1.5">
-          <TwoWaySwitch
-            name="contact"
-            legend={t.details.reachYou(stylistName)}
-            value={contact}
-            onChange={setContact}
-            options={[
-              { value: "instagram", label: t.details.instagram },
-              { value: "email", label: t.details.email },
-            ]}
-          />
+          {needsApproval ? (
+            <>
+              <input type="hidden" name="contact" value="email" />
+              <p className="m-0 label">{t.details.reachYou(stylistName)}</p>
+              <p className="m-0">{t.details.approvalNeedsEmail(stylistName)}</p>
+            </>
+          ) : (
+            <TwoWaySwitch
+              name="contact"
+              legend={t.details.reachYou(stylistName)}
+              value={contact}
+              onChange={setContact}
+              options={[
+                { value: "instagram", label: t.details.instagram },
+                { value: "email", label: t.details.email },
+              ]}
+            />
+          )}
           {contact === "instagram" ? (
             prefilledHandle ? (
               <>

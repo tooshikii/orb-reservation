@@ -99,4 +99,35 @@ describe("calendar-sync job against Google (MSW)", () => {
       "confirmed",
     );
   });
+
+  it("start moved in Google sets calendar_moved; titles never requested", async () => {
+    google.state.events.clear();
+    google.state.listUrls = [];
+    google.state.validRefreshTokens = new Set(["rt"]);
+    const gcal = new GoogleCalendar({
+      clientId: "cid",
+      clientSecret: "secret",
+      stylist: async () => ({ calendarId: "primary", refreshToken: "rt" }),
+      onAuthError: async () => {},
+    });
+    const gdeps = { db, calendar: gcal, now: NOW };
+    await runCalendarSync(gdeps);
+    const [ev] = [...google.state.events.values()];
+    const start = new Date(ev.start.dateTime ?? "");
+    const end = new Date(ev.end.dateTime ?? "");
+    ev.start = {
+      dateTime: new Date(start.getTime() + 30 * 60_000).toISOString(),
+    };
+    ev.end = { dateTime: new Date(end.getTime() + 30 * 60_000).toISOString() };
+    const res = await runCalendarSync(gdeps);
+    expect(res.moved).toBe(1);
+    const id = ev.extendedProperties?.private?.orbBookingId ?? "";
+    const [b] = await db.select().from(s.booking).where(eq(s.booking.id, id));
+    expect(b.calendarMoved).toBe(true);
+    expect(b.startsAt).toEqual(start);
+    for (const u of google.state.listUrls)
+      expect(new URL(u).searchParams.get("fields")).not.toMatch(
+        /summary|description/,
+      );
+  });
 });

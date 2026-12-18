@@ -27,9 +27,8 @@ async function NewService() {
           price: "",
           priceFrom: false,
           durationMin: "60",
-          hasGap: false,
-          gapStartMin: "",
-          gapLengthMin: "",
+          longService: false,
+          openingMin: "",
           hidden: false,
         }}
       />

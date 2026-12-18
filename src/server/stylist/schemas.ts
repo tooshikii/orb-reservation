@@ -3,6 +3,7 @@
  * Error messages are message keys; the UI maps them.
  */
 import { z } from "zod";
+import { openingFits } from "@/domain/availability/busy-parts";
 import { addDays, wallToUtc } from "@/domain/time";
 import { email, instagramHandle } from "@/server/booking/schemas";
 
@@ -36,9 +37,8 @@ export const serviceSchema = z
       .int("duration")
       .min(5, "duration")
       .max(600, "duration"),
-    hasGap: bool,
-    gapStartMin: z.unknown().optional(),
-    gapLengthMin: z.unknown().optional(),
+    longService: bool,
+    openingMin: z.unknown().optional(),
     hidden: bool,
   })
   .transform((v, ctx) => {
@@ -48,22 +48,22 @@ export const serviceSchema = z
       priceCents: v.price,
       priceFrom: v.priceFrom,
       durationMin: v.durationMin,
-      gapStartMin: null as number | null,
-      gapLengthMin: null as number | null,
+      longService: v.longService,
+      openingMin: null as number | null,
       hidden: v.hidden,
     };
-    if (!v.hasGap) return out;
-    const start = minutes.min(1).safeParse(v.gapStartMin);
-    const length = minutes.min(1).safeParse(v.gapLengthMin);
-    if (!start.success) {
-      ctx.addIssue({ code: "custom", path: ["gapStartMin"], message: "gap" });
+    if (!v.longService) return out;
+    // Long service: 15 min ≤ opening ≤ total − 15 min (owner-meeting-rules §1).
+    const opening = minutes.safeParse(v.openingMin);
+    if (!opening.success || !openingFits(opening.data, v.durationMin)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["openingMin"],
+        message: "opening",
+      });
       return z.NEVER;
     }
-    if (!length.success || start.data + length.data >= v.durationMin) {
-      ctx.addIssue({ code: "custom", path: ["gapLengthMin"], message: "gap" });
-      return z.NEVER;
-    }
-    return { ...out, gapStartMin: start.data, gapLengthMin: length.data };
+    return { ...out, openingMin: opening.data };
   });
 export type ServiceInput = z.output<typeof serviceSchema>;
 

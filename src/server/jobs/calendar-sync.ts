@@ -1,8 +1,9 @@
 /**
- * `calendar-sync` job (integrations.md "Timed jobs"): retries `gcal_sync` pending/failed and
- * re-creates app events deleted in the stylist's calendar. Idempotent.
+ * `calendar-sync` job (integrations.md "Timed jobs", ADR 0004): retries `gcal_sync` pending/failed,
+ * re-creates app events deleted in the stylist's calendar, and stores each event's Google times
+ * (length changes; a moved start sets `calendar_moved`). Idempotent.
  */
-import { and, eq, gt, inArray, max, ne } from "drizzle-orm";
+import { and, eq, gt, inArray, max, ne, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import * as s from "@/db/schema";
 import { CalendarNotConnectedError, type CalendarPort } from "@/ports/calendar";
@@ -33,12 +34,15 @@ export async function runCalendarSync(deps: Deps) {
     if (outcome === "failed") failed++;
   }
 
-  const recreated = await recreateMissing(deps, usable);
-  return { synced, failed, recreated };
+  const { recreated, moved, resized } = await reconcile(deps, usable);
+  return { synced, failed, recreated, moved, resized };
 }
 
-/** Upcoming synced bookings whose event is gone from the calendar get written again. */
-async function recreateMissing(
+/**
+ * Upcoming synced bookings against their events: a missing event is written again; Google times are
+ * stored. An end-only change is a length change (stored, nothing else); a start change flags `calendar_moved`.
+ */
+async function reconcile(
   { db, calendar, now }: Deps,
   usable: ReturnType<typeof ne>,
 ) {
@@ -55,28 +59,58 @@ async function recreateMissing(
     .groupBy(s.booking.stylistId);
 
   let recreated = 0;
+  let moved = 0;
+  let resized = 0;
   for (const st of stylists) {
     if (!st.until) continue;
-    let inCalendar: Set<string>;
+    let inCalendar: Map<string, { start: Date; end: Date }>;
     try {
-      inCalendar = new Set(await calendar.listBookingIds(st.id, now, st.until));
+      const events = await calendar.listAppEvents(st.id, now, st.until);
+      inCalendar = new Map(events.map((e) => [e.bookingId, e]));
     } catch (err) {
       if (!(err instanceof CalendarNotConnectedError))
         console.error(`calendar list failed for stylist ${st.id}`, err);
       continue;
     }
     const rows = await db
-      .select({ id: s.booking.id })
+      .select({
+        id: s.booking.id,
+        startsAt: s.booking.startsAt,
+        calendarStartsAt: s.booking.calendarStartsAt,
+        calendarEndsAt: s.booking.calendarEndsAt,
+        calendarMoved: s.booking.calendarMoved,
+      })
       .from(s.booking)
       .where(and(upcoming, eq(s.booking.stylistId, st.id)));
-    for (const { id } of rows) {
-      if (inCalendar.has(id)) continue;
+    for (const b of rows) {
+      const ev = inCalendar.get(b.id);
+      if (!ev) {
+        await db
+          .update(s.booking)
+          .set({ gcalSync: "pending" })
+          .where(eq(s.booking.id, b.id));
+        if ((await syncBooking({ db, calendar }, b.id)) === "ok") recreated++;
+        continue;
+      }
+      const isMoved = ev.start.getTime() !== b.startsAt.getTime();
+      const same =
+        b.calendarStartsAt?.getTime() === ev.start.getTime() &&
+        b.calendarEndsAt?.getTime() === ev.end.getTime() &&
+        b.calendarMoved === isMoved;
+      if (same) continue;
+      if (isMoved && !b.calendarMoved) moved++;
+      else if (b.calendarEndsAt?.getTime() !== ev.end.getTime()) resized++;
       await db
         .update(s.booking)
-        .set({ gcalSync: "pending" })
-        .where(eq(s.booking.id, id));
-      if ((await syncBooking({ db, calendar }, id)) === "ok") recreated++;
+        .set({
+          calendarStartsAt: ev.start,
+          calendarEndsAt: ev.end,
+          calendarMoved: isMoved,
+          // Not a booking change: keep updated_at (email versions, sync race guard).
+          updatedAt: sql`${s.booking.updatedAt}`,
+        })
+        .where(eq(s.booking.id, b.id));
     }
   }
-  return recreated;
+  return { recreated, moved, resized };
 }

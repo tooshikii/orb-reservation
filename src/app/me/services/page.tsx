@@ -35,7 +35,8 @@ async function Services() {
           priceCents: x.priceCents,
           priceFrom: x.priceFrom,
           durationMin: x.durationMin,
-          gapLengthMin: x.gapLengthMin,
+          longService: x.longService,
+          openingMin: x.openingMin,
           hidden: x.hidden,
         }))}
       />

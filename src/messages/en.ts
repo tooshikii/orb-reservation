@@ -26,7 +26,8 @@ export const en = {
     dismiss: "Dismiss",
     tryAgain: "Try again",
     payAtSalon: "pay at the salon",
-    messageOnInstagram: (name: string) => `Message ${name} on Instagram`,
+    /** Instagram DM link where nothing fits or after the cut-off (decided 2026-12-16). */
+    contactStylist: (name: string) => `Contact ${name}`,
   },
   pending: {
     booking: "Booking…",
@@ -34,6 +35,7 @@ export const en = {
     cancelling: "Cancelling…",
     adding: "Adding…",
     sending: "Sending…",
+    answering: "Saving…",
   },
   optimistic: {
     saving: "Saving…",
@@ -80,6 +82,11 @@ export const en = {
     changeTitle: "Pick a new time",
     pickDate: "Pick a date ›",
     nextFree: "Next free",
+    /** "Next free" when only a time that needs approval is left. */
+    nextAsk: "Next (needs OK)",
+    ask: "ask",
+    askLegend: (name: string, hours: number) =>
+      `Marked times need ${name}'s OK. You'll hear back within ${hours} h.`,
     freeOn: (day: string) => `Free on ${day}`,
     off: "off",
     full: "full",
@@ -88,6 +95,7 @@ export const en = {
     next: "Next →",
     move: "Move →",
     taken: "That time was just taken. Please pick another.",
+    changed: "That time just changed. Here are the times now.",
   },
   pickDate: {
     title: "Pick a date",
@@ -109,6 +117,8 @@ export const en = {
     yourInstagram: "Your Instagram",
     yourEmail: "Your email",
     bookingAs: (handle: string) => `Booking as @${handle}`,
+    approvalNeedsEmail: (name: string) =>
+      `This time needs ${name}'s OK, so we need a way to reach you.`,
     emailHint:
       "Pick Email to get a confirmation and an optional reminder the day before.",
     reminder: "Remind me the day before",
@@ -191,6 +201,10 @@ export const en = {
     not_found: "We couldn't find that booking.",
     not_offered: "That time isn't free any more. Please pick another.",
     slot_taken: "That time was just taken. Please pick another.",
+    slot_changed: "That time just changed. Times reloaded; please pick again.",
+    email_required:
+      "This time needs your stylist's OK, so we need your email to reach you.",
+    not_pending: "This booking isn't waiting for an answer any more.",
     past_cutoff:
       "Less than 24 h to go. Please message your stylist on Instagram.",
     already_cancelled: "This booking is already cancelled.",
@@ -261,6 +275,18 @@ export const en = {
       `${client} · ${service} · ${when}`,
     dm: "DM",
     open: "Open",
+    waitingTitle: "Waiting for you",
+    waitingHint: "These times overlap a long service. Say yes or no.",
+    waitingRow: (service: string, client: string, when: string) =>
+      `${service} · ${client} · ${when}`,
+    waitingUntil: (when: string) => `Ends on its own ${when}`,
+    accept: "Accept",
+    decline: "Decline",
+    movedTitle: "Moved in Google",
+    movedRow: (client: string, service: string, when: string) =>
+      `${client} · ${service} · ${when}`,
+    movedHint: (client: string, googleWhen: string) =>
+      `Moved in Google to ${googleWhen}. Tell ${client} or move it here.`,
     admin: "Admin",
     signOut: "Sign out",
     saved: "Saved.",
@@ -284,7 +310,7 @@ export const en = {
       lead: "The order here is the order on your booking page.",
       add: "+ Add a service",
       hidden: "hidden",
-      gap: (min: number) => `break ${min} min`,
+      long: (opening: number) => `long · ${opening} min blocked`,
       up: (name: string) => `Move ${name} up`,
       down: (name: string) => `Move ${name} down`,
       show: (name: string) => `Show ${name} to clients`,
@@ -298,13 +324,12 @@ export const en = {
       price: "Price (€)",
       priceFrom: 'Price is a "from" price',
       duration: "Total time (minutes)",
-      hasGap: "There's a break in the middle",
-      gapStart: "Break starts after (minutes)",
-      gapLength: "Break length (minutes)",
-      withClient: "with client",
-      break: "break",
-      gapExample: (start: number, length: number) =>
-        `Example: start at 10:00, break from ${clock(start)} to ${clock(start + length)}. Another client can be booked in the break.`,
+      longService: "Long service",
+      opening: "Blocked opening (minutes)",
+      blocked: "blocked",
+      open: "open",
+      longExample: (opening: number, total: number) =>
+        `Example: start at 10:00, blocked until ${clock(opening)}, open until ${clock(total)}. Bookings in the open part need your OK.`,
       hidden: "Hide from clients for now",
       save: "Save",
       errors: {
@@ -312,7 +337,8 @@ export const en = {
         description: "Up to 500 characters.",
         price: "Please add a price in euros, like 60 or 12.50.",
         duration: "Please add the total time in minutes (5 to 600).",
-        gap: "The break must start after the start and end before the end.",
+        opening:
+          "The opening must be at least 15 minutes and end at least 15 minutes before the end.",
         generic: "Something went wrong. Please try again.",
       },
     },
@@ -426,7 +452,6 @@ export const en = {
     },
   },
   admin: {
-    approvalItem: "booking approval",
     label: "Admin",
     title: "Run the trial",
     stylists: "Stylists",
@@ -469,11 +494,6 @@ export const en = {
       `Reminder email ${r.REMINDER_HOURS_BEFORE} h before, if ticked`,
       `Start times every ${r.SLOT_STEP_MINUTES} minutes`,
     ],
-    approval: "Stylists approve each booking",
-    approvalOff: "Off: bookings are instant.",
-    approvalOn: "On: new online bookings wait for the stylist.",
-    turnOn: "Turn on",
-    turnOff: "Turn off",
     myHome: "My stylist home ›",
     errors: {
       name: "Please add a name.",
@@ -499,6 +519,12 @@ export const en = {
       changed: (service: string, when: string) => `Moved: ${service}, ${when}`,
       cancelled: (service: string, when: string) =>
         `Cancelled: ${service}, ${when}`,
+      approved: (service: string, when: string) =>
+        `Confirmed: ${service}, ${when}`,
+      declined: (service: string, when: string) =>
+        `Not possible: ${service}, ${when}`,
+      expired: (service: string, when: string) =>
+        `Request ended: ${service}, ${when}`,
       /** `day` is "Today", "Tomorrow" or "Tue 15 Dec". */
       reminder: (day: string, service: string, time: string) =>
         `${day}: ${service} at ${time}`,
@@ -516,6 +542,12 @@ export const en = {
         `Hi ${client}, your booking with ${stylist} is cancelled.`,
       reminder: (client: string, stylist: string) =>
         `Hi ${client}, see you soon with ${stylist}.`,
+      approved: (client: string, stylist: string) =>
+        `Hi ${client}, ${stylist} said yes. You're booked.`,
+      declined: (client: string, stylist: string) =>
+        `Hi ${client}, ${stylist} can't take this time.`,
+      expired: (client: string, stylist: string) =>
+        `Hi ${client}, your request to ${stylist} ran out.`,
     },
     confirmsWithin: (stylist: string, hours: number) =>
       `${stylist} confirms within ${hours} h.`,
@@ -526,6 +558,10 @@ export const en = {
     cutoff: (hours: number, stylist: string) =>
       `Free to change or cancel until ${hours} h before. After that, message ${stylist} on Instagram.`,
     cancelledBody: "The time is free again.",
+    declinedBody: (stylist: string) =>
+      `Sorry, ${stylist} can't fit you in then. Pick another time.`,
+    expiredBody: (stylist: string) =>
+      `${stylist} couldn't answer in time, so the request ended. Pick another time.`,
     bookAnother: "Book another time",
     footer: "You get this because you booked.",
     privacyNotice: "Privacy notice",
@@ -588,3 +624,10 @@ export const en = {
 
 export type Messages = typeof en;
 export const t = en;
+
+/** Error copy for a `?error=` / `?err=` code, or null if unknown. */
+export function errorText(code: string | undefined): string | null {
+  return code && code in en.errors
+    ? en.errors[code as keyof typeof en.errors]
+    : null;
+}

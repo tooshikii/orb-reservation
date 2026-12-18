@@ -137,9 +137,20 @@ describe("sendBookingEmails", () => {
     ).toEqual({ client: "sent", stylist: "none" });
   });
 
-  it("approval on: client gets request sent", async () => {
-    await db.update(s.salon).set({ bookingApproval: true });
-    const b = await book(byEmail);
+  it("a time that needs approval: client gets request sent", async () => {
+    await createOnlineBooking(deps, {
+      slug: "sei",
+      serviceId: seeded.services.bleach.id,
+      startsAt: tue("10:00"),
+      details: { contact: "instagram", name: "Bea", instagramHandle: "bea" },
+    });
+    const b = await createOnlineBooking(deps, {
+      slug: "sei",
+      serviceId: seeded.services.cut.id,
+      startsAt: tue("11:30"),
+      details: byEmail,
+    });
+    expect(b.status).toBe("pending");
     await sendBookingEmails(deps, b.id, { type: "booked" });
     expect(email.to("lena@example.com")[0].subject).toMatch(/^Request sent/);
     expect(email.to("sei@orb.test")[0].subject).toMatch(/^New request/);

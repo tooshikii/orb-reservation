@@ -5,7 +5,7 @@
  */
 import { and, eq } from "drizzle-orm";
 import * as s from "@/db/schema";
-import { busyParts } from "@/domain/availability/busy-parts";
+import { busyParts, endOf } from "@/domain/availability/busy-parts";
 import {
   newManageCode,
   normalizeManageCode,
@@ -20,6 +20,7 @@ import {
   guardRace,
   insertBlocks,
   loadDays,
+  MOVED_IN_APP,
   PRIVACY_NOTICE_VERSION,
   upsertClient,
 } from "./bookings";
@@ -84,7 +85,7 @@ export async function createStylistBooking(
           priceCents: service.priceCents,
           priceFrom: service.priceFrom,
           startsAt: input.startsAt,
-          endsAt: parts[parts.length - 1].end,
+          endsAt: endOf(parts),
           status: "confirmed",
           source: "stylist",
           // Any email on file gets later booking emails; the tick only sends the confirmation.
@@ -143,7 +144,7 @@ async function openOwn(
   return row;
 }
 
-/** S-08: move any own booking. Returns the old start too. */
+/** S-08: move any own booking. Keeps its status (a pending one stays pending); never needs approval. */
 export async function moveBookingAsStylist(
   deps: BookingDeps,
   stylistId: string,
@@ -167,9 +168,8 @@ export async function moveBookingAsStylist(
         .update(s.booking)
         .set({
           startsAt: args.startsAt,
-          endsAt: parts[parts.length - 1].end,
-          gcalSync: "pending",
-          reminderSentAt: null,
+          endsAt: endOf(parts),
+          ...MOVED_IN_APP,
         })
         .where(eq(s.booking.id, booking.id))
         .returning();
@@ -200,4 +200,61 @@ export async function cancelBookingAsStylist(
       .returning();
     return cancelled;
   });
+}
+
+/** S1 "Waiting for you": accept a pending booking. The client is told by `approved`. */
+export async function acceptBooking(
+  deps: BookingDeps,
+  stylistId: string,
+  bookingId: string,
+) {
+  const { booking } = await openOwn(deps, stylistId, bookingId);
+  if (booking.status !== "pending") throw new BookingError("not_pending");
+  const [accepted] = await deps.db
+    .update(s.booking)
+    .set({ status: "confirmed", pendingExpiresAt: null, gcalSync: "pending" })
+    .where(and(eq(s.booking.id, bookingId), eq(s.booking.status, "pending")))
+    .returning();
+  if (!accepted) throw new BookingError("not_pending");
+  return accepted;
+}
+
+/**
+ * Ends a pending booking: `declined` by the stylist, or `expired` by the job. Frees its time.
+ * Null if it was no longer pending (accepted or cancelled meanwhile).
+ */
+export async function endPending(
+  db: BookingDeps["db"],
+  bookingId: string,
+  reason: "declined" | "expired",
+) {
+  return db.transaction(async (tx) => {
+    const [ended] = await tx
+      .update(s.booking)
+      .set({
+        status: "cancelled",
+        cancelReason: reason,
+        pendingExpiresAt: null,
+        gcalSync: "pending",
+      })
+      .where(and(eq(s.booking.id, bookingId), eq(s.booking.status, "pending")))
+      .returning();
+    if (!ended) return null;
+    await tx
+      .delete(s.bookingBlock)
+      .where(eq(s.bookingBlock.bookingId, bookingId));
+    return ended;
+  });
+}
+
+/** S1 "Waiting for you": decline a pending booking. */
+export async function declineBooking(
+  deps: BookingDeps,
+  stylistId: string,
+  bookingId: string,
+) {
+  await openOwn(deps, stylistId, bookingId);
+  const declined = await endPending(deps.db, bookingId, "declined");
+  if (!declined) throw new BookingError("not_pending");
+  return declined;
 }

@@ -14,7 +14,7 @@ Decisions made while building. Specs live in `docs/handoff/` (read-only).
 
 Defaults where availability.md leaves room. Change here if the handoff says otherwise.
 
-- Horizon is exact: `t < now + 8 weeks`. Days past it are left out of the result, as are days before today.
+- Horizon is exact: `t < now + 12 weeks` (was 8; owner-meeting-rules). Days past it are left out of the result, as are days before today.
 - Grid starts at each working range *after* time off is applied (off 10:00–10:15 → first slot 10:15).
 - Extra hours that touch or overlap weekly hours merge into one range.
 - Salon closed dates beat extra hours.
@@ -26,7 +26,7 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
 ## Data model
 
 - `user.role` is one value; an `admin` with a `stylist` row is both.
-- Gap must end before the service ends (`gap_start + gap_length < duration`): with client / break / with client.
+- ~~Gap must end before the service ends~~ Replaced by long services (owner-meeting-rules, below).
 - `booking.service_name` and `price_cents` copied at booking time.
 - Seed uses dates relative to `now` (tests pass a fixed `now`).
 
@@ -40,7 +40,7 @@ Defaults where availability.md leaves room. Change here if the handoff says othe
   `cancel_reason` still says who cancelled.
 - Every booking write sets `gcal_sync = pending`; the action then syncs the calendar (step 4).
 - C4 "Details sent to" and C7 "We've emailed you a copy" are true since step 5 (sent after the response; a failed send is only logged).
-- When Google free/busy fails, C2 shows slots without it rather than failing the page.
+- When the Google event list fails, C2 shows slots without it rather than failing the page.
 - Sizes not in the tokens, taken from the mockups: day chip weekday 12px, field text 18px, logo 86×32, C1 photo 330px.
 
 ## C4 ticket (2026-12-10)
@@ -127,13 +127,13 @@ workflow needs them) GitHub environments; never in code, notes or commits.
   `email.bounced` sets `booking.email_bounced_at` (not in the data-model handoff) on the client's upcoming,
   not-cancelled bookings, matched by address. Other events are ignored. S1 shows the flag in step 6.
   Webhook URL must be registered in the Resend dashboard per environment.
-- Not built: approved / declined emails and `expire-pending` job (approval path, OQ-01).
+- ~~Not built: approved / declined emails and `expire-pending` job~~ Built with owner-meeting-rules.
 - `.ics` text now escapes `;` (was a no-op replace).
 - CI runs Mailpit as a service (SMTP int test, Playwright).
 
 ### Open issues (step 5 review, do later)
 
-1. **Approval emails.** Approved / declined emails and `/api/jobs/expire-pending` not built (OQ-01 approval path).
+1. ~~**Approval emails.**~~ Done (owner-meeting-rules).
 2. **No email retry.** Booking emails sent once in `after()`; provider down = email lost (logged). Needs an outbox (X-01).
 3. **Reminder subject.** Ours: "Today" / "Tomorrow" / "{date}". Spec says "Tomorrow:". Ask spec owner.
 4. **Reminder right after booking.** Booking made < 24 h ahead gets reminder at next run, minutes after confirmation.
@@ -179,9 +179,7 @@ Routes: `/me` S1, `/me/services` S2, `/me/services/new|{id}` S3, `/me/hours` S4,
   own email adds a stylist row to the admin. Slug: lower-case letters, digits, `-`; not a route name
   (`RESERVED_SLUGS`). Sends an invite email (sender "ORB+", key `invite:{email}`, so it goes once per address).
 - A1 closed days: date list with add/remove, kept sorted and unique in SQL. Rules shown from `bookingRules`.
-- A1 approval switch (OQ-01) is built, but the approval path is not: no S1 Accept/Decline, no approved/declined
-  emails, no `expire-pending` job. Turning it on makes online bookings `pending` with nobody to accept them.
-  Keep it off until that is built (open issue 1 below).
+- ~~A1 approval switch (OQ-01)~~ Removed: approval is per booking now (owner-meeting-rules).
 - Not built (no spec screen): editing display name, Instagram handle or photo (OQ-06); deleting stylists.
 - E2E: Next 16 keeps the previous route mounted but hidden, so strict locators can match twice; tests use
   `filter({ visible: true })` or exact labels after client navigation.
@@ -211,3 +209,46 @@ Routes: `/me` S1, `/me/services` S2, `/me/services/new|{id}` S3, `/me/hours` S4,
   so it pairs if C4 ever renders in the first frame.
 - Browser back/forward does not animate (Next skips popstate), per HANDOFF.
 - `pnpm lint` fails on stray `.claude/worktrees/*/biome.json` (old worktrees); `biome check src e2e` is clean.
+
+## Owner meeting rules (2026-12-17, `docs/handoff/owner-meeting-rules/`)
+
+ADRs: `docs/adr/0003-hard-soft-blocks.md` (blocks, partial constraint, stylist lock),
+`docs/adr/0004-google-owns-event-length.md` (event list, Google length, moved starts). Terms in `GLOSSARY.md`.
+
+Decided while grilling (not in the handoff, or different from it):
+- Rule 6 is wider than availability.md: a new soft part over *any* hard time (Busy Google events too, not only
+  other bookings) needs approval. A Busy personal event marks the stylist as away.
+- Busy Google events: Free (transparent), declined and cancelled ones are ignored (as the handoff says; the
+  owner tells stylists). App events count whatever their transparency (old ones were written transparent).
+- Client change (C6 → change) offers only `instant` times. Moving a pending booking there confirms it.
+- Stylist move (S-08) keeps the status (a pending booking stays pending) and never needs approval.
+- A re-push keeps the length set in Google while the app time is unchanged; an app move resets it (ADR 0004).
+- App events whose booking is cancelled are ignored; an unknown `orbBookingId` counts as hard.
+
+Small deviations:
+- `booking.contact` (enum `instagram`/`email`, migration 0005) is kept instead of a new `contact_channel` text
+  column. Add `whatsapp` to the enum at rollout.
+- No WhatsApp: no adapter, env vars, phone field or `whatsapp_*` columns (trial is email only, 2026-12-17).
+  The client CHECK is unchanged (email or handle).
+- `ClientMessagePort` lives in `src/server/messages/client-messages.ts` (it needs `BookingView`), not `src/ports/`.
+- `CalendarPort.getBusy` returns `{ start, end, bookingId? }`, not `kind`: the adapter can't know a booking's
+  opening, so the server splits app events (`calendarBlocks`, pure, in `src/domain/availability/`).
+- `listBookingIds` became `listAppEvents` (times too), used by `calendar-sync` for length / moved starts.
+- The handoff says S1 accept/decline was built behind the old flag. It wasn't: S1 "Waiting for you", the
+  approved / declined / expired emails and `/api/jobs/expire-pending` (15 min cron) are new here.
+- Migration: `opening_min` is clamped into 15..duration−15; a gap service under 30 min stays normal.
+  Gap columns drop in a second migration (0008) so drizzle-kit doesn't ask about renames.
+- `service_opening` CHECK spells `opening_min IS NOT NULL`: a NULL opening on a long service passed otherwise.
+- Time off over a long service's open part now warns (S5): the client is still in the chair.
+- C3 learns "needs approval" from `?k=ask` on the URL (C3 stays cache-only); the server re-checks on submit
+  and returns `slot_changed` if it differs. C3 then goes back to C2 with a toast.
+- Seed bleach + tone is 3 h with a 60 min opening (testing.md).
+- `calendar-sync` writes Google times with `updated_at` unchanged, so email versions and the sync race guard
+  don't see it as a booking change.
+- e2e O5 approval-switch test removed with the switch.
+- Fresh re-check on submit (C3 passes the kind C2 showed): a time that books differently, or is gone for a
+  reason other than another booking (Busy Google event, hours, time off), returns `slot_changed` → C2 with
+  the toast. A time another booking took stays the A6 conflict box on C3 (loading-and-optimistic; keeps
+  typed values), whether found before or inside the lock. Narrower than owner-meeting-rules §2 "or gone".
+- S1 Accept / Decline errors (e.g. already expired) redirect to `/me?error=<code>` and show the copy.
+- `k=ask` is the one value for "needs approval" on the C2 → C3 link and in the C3 form (`ASK`, `src/lib/links.ts`).

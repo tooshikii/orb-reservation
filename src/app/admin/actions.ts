@@ -12,7 +12,6 @@ import {
   removeClosedDate,
   saveSalon,
   sendInviteEmail,
-  setBookingApproval,
 } from "@/server/admin/admin";
 import { publicPagesChanged } from "@/server/booking/public-cache";
 import { getDeps } from "@/server/deps";
@@ -121,14 +120,6 @@ export async function removeClosedDateAction(date: string) {
   return adminWrite("removeClosedDate", async (db) => {
     const d = closedDateSchema.safeParse(date);
     if (d.success) await removeClosedDate(db, d.data);
-    return null;
-  });
-}
-
-/** OPEN OQ-01 switch. */
-export async function setApprovalAction(on: boolean) {
-  return adminWrite("setApproval", async (db) => {
-    await setBookingApproval(db, on);
     return null;
   });
 }

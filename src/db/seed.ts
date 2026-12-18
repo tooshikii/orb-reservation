@@ -4,7 +4,7 @@
  * CLI: `pnpm db:seed` (src/db/seed-cli.ts).
  */
 import { sql } from "drizzle-orm";
-import { busyParts } from "@/domain/availability/busy-parts";
+import { busyParts, endOf } from "@/domain/availability/busy-parts";
 import { newManageCode } from "@/domain/booking/manage-code";
 import { addDays, dateIn, isoWeekday, wallToUtc } from "@/domain/time";
 import type { Db } from "./client";
@@ -100,9 +100,9 @@ export async function seed(
         name: "Bleach + tone",
         priceCents: 18000,
         priceFrom: true,
-        durationMin: 150,
-        gapStartMin: 60,
-        gapLengthMin: 45,
+        durationMin: 180,
+        longService: true,
+        openingMin: 60,
         sortOrder: 3,
       },
     ])
@@ -180,7 +180,7 @@ export async function seed(
           priceCents: b.service.priceCents,
           priceFrom: b.service.priceFrom,
           startsAt,
-          endsAt: parts[parts.length - 1].end,
+          endsAt: endOf(parts),
           status: "confirmed",
           source: "online",
           contact: b.client.email ? "email" : "instagram",
@@ -190,10 +190,11 @@ export async function seed(
         })
         .returning();
       await tx.insert(s.bookingBlock).values(
-        parts.map((during) => ({
+        parts.map(({ kind, ...during }) => ({
           bookingId: row.id,
           stylistId: sei.id,
           during,
+          kind,
         })),
       );
       await tx

@@ -40,6 +40,10 @@ const view = (
     note: null,
     manageToken: "k7m2qx9prt",
     pendingExpiresAt: null,
+    needsApproval: false,
+    calendarStartsAt: null,
+    calendarEndsAt: null,
+    calendarMoved: false,
     gcalEventId: null,
     gcalSync: "ok",
     privacyNoticeVersion: "v",
@@ -59,6 +63,7 @@ const view = (
     googleCalendarId: null,
     googleRefreshToken: null,
     calendarStatus: "none",
+    priority: null,
     createdAt: NOW,
     updatedAt: NOW,
   },
@@ -147,6 +152,28 @@ describe("clientEmail", () => {
     );
     expect(m.subject).toMatch(/^Request sent: Cut/);
     expect(m.text).toContain("Sei confirms within 24 h.");
+  });
+
+  it("approved is a confirmation with the .ics; no stylist notice", async () => {
+    const m = await rendered(
+      clientEmail(view(), clientKindFor(view(), { type: "approved" }), ctx),
+    );
+    expect(m.subject).toMatch(/^Confirmed: Cut/);
+    expect(m.attachments).toHaveLength(1);
+    expect(stylistNotice(view(), { type: "approved" }, ctx)).toBeNull();
+  });
+
+  it("declined and expired strike the time and link to book another", async () => {
+    for (const type of ["declined", "expired"] as const) {
+      const v = view({ booking: { status: "cancelled", cancelReason: type } });
+      const m = await rendered(clientEmail(v, clientKindFor(v, { type }), ctx));
+      expect(m.subject).toMatch(
+        type === "declined" ? /^Not possible: Cut/ : /^Request ended: Cut/,
+      );
+      expect(m.html).toContain('href="https://orb.test/sei"');
+      expect(m.attachments ?? []).toHaveLength(0);
+      expect(stylistNotice(v, { type }, ctx)).toBeNull();
+    }
   });
 
   it("cancelled links back to the stylist page", async () => {

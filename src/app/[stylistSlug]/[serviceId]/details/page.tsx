@@ -7,13 +7,16 @@ import { RouteLoader } from "@/components/ui/route-loader";
 import { SummaryCard } from "@/components/ui/summary-card";
 import { dateIn } from "@/domain/time";
 import { dayTime, price } from "@/lib/format";
-import { one, qs } from "@/lib/links";
+import { ASK, one, qs } from "@/lib/links";
 import { t } from "@/messages/en";
 import { cachedStylistService } from "@/server/booking/public-cache";
 import { instagramHandle } from "@/server/booking/schemas";
 import { DetailsForm } from "./details-form";
 
-/** C3 details. `?t=` is the chosen start (UTC ISO); `?ig=` pre-fills the handle. All from cache + URL. */
+/**
+ * C3 details. `?t=` is the chosen start (UTC ISO); `?k=ask` marks a time that needs approval;
+ * `?ig=` pre-fills the handle. All from cache + URL; the server re-checks both on submit.
+ */
 export default function DetailsRoute(
   props: PageProps<"/[stylistSlug]/[serviceId]/details">,
 ) {
@@ -62,6 +65,7 @@ async function DetailsPage({
         prefilledHandle={handle?.success ? handle.data : undefined}
         ig={ig}
         timesHref={timesHref}
+        needsApproval={one(sp.k) === ASK}
       />
     </Page>
   );

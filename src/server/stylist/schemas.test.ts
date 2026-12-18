@@ -14,46 +14,46 @@ const service = {
   price: "60",
   priceFrom: false,
   durationMin: "60",
-  hasGap: false,
+  longService: false,
   hidden: false,
 };
 
 describe("serviceSchema (S3)", () => {
-  it("turns euros into cents and drops the gap when off", () => {
+  it("turns euros into cents and drops the opening when not long", () => {
     const r = serviceSchema.parse({
       ...service,
       price: "12,50",
-      gapStartMin: "10",
+      openingMin: "30",
     });
     expect(r).toMatchObject({
       name: "Cut",
       priceCents: 1250,
       durationMin: 60,
-      gapStartMin: null,
-      gapLengthMin: null,
+      longService: false,
+      openingMin: null,
     });
   });
 
-  it("keeps a gap that sits inside the total time", () => {
+  it("keeps the opening of a long service", () => {
     const r = serviceSchema.parse({
       ...service,
-      durationMin: "150",
-      hasGap: true,
-      gapStartMin: "60",
-      gapLengthMin: "45",
+      durationMin: "180",
+      longService: true,
+      openingMin: "60",
     });
-    expect(r).toMatchObject({ gapStartMin: 60, gapLengthMin: 45 });
+    expect(r).toMatchObject({ longService: true, openingMin: 60 });
   });
 
-  it("refuses a gap that reaches the end", () => {
-    const r = serviceSchema.safeParse({
-      ...service,
-      hasGap: true,
-      gapStartMin: "30",
-      gapLengthMin: "30",
-    });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0].path).toEqual(["gapLengthMin"]);
+  it("refuses an opening under 15 min or within 15 min of the end", () => {
+    for (const openingMin of ["10", "50", ""]) {
+      const r = serviceSchema.safeParse({
+        ...service,
+        longService: true,
+        openingMin,
+      });
+      expect(r.success).toBe(false);
+      expect(r.error?.issues[0].path).toEqual(["openingMin"]);
+    }
   });
 
   it("refuses a missing name, bad price or zero time", () => {

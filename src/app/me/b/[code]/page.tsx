@@ -8,7 +8,7 @@ import { Toast } from "@/components/ui/toast";
 import { dateIn } from "@/domain/time";
 import { dayTime, price, time } from "@/lib/format";
 import { instagramDm, managePath, one } from "@/lib/links";
-import { t } from "@/messages/en";
+import { errorText, t } from "@/messages/en";
 import { getStylistBooking } from "@/server/booking/stylist-bookings";
 import { getDeps } from "@/server/deps";
 import { requireStylist } from "@/server/stylist/access";
@@ -38,11 +38,7 @@ async function StylistBooking({
   const c = t.me.booking;
   const path = `/me${managePath(b.manageToken)}`;
   const done = one(sp.done);
-  const errorKey = one(sp.error);
-  const error =
-    errorKey && errorKey in t.errors
-      ? t.errors[errorKey as keyof typeof t.errors]
-      : null;
+  const error = errorText(one(sp.error));
   const when = dayTime(b.startsAt);
   const contact = [
     client.instagramHandle && `@${client.instagramHandle}`,

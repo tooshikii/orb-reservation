@@ -34,16 +34,33 @@ export type BookingChange = (
   | { type: "booked" }
   | { type: "changed"; previousStartsAt: Date }
   | { type: "cancelled" }
+  /** Approval results: the client hears; the stylist (or the job) made it, so no stylist notice. */
+  | { type: "approved" }
+  | { type: "declined" }
+  | { type: "expired" }
 ) & {
   /** `stylist`: the stylist made the change (S6, S-08), so they get no notice. */
   by?: "client" | "stylist";
 };
 
 /** A change as emails see it: a booked pending booking is a request. */
-type ChangeKind = "booked" | "requested" | "changed" | "cancelled";
+type ChangeKind =
+  | "booked"
+  | "requested"
+  | "changed"
+  | "cancelled"
+  | "approved"
+  | "declined"
+  | "expired";
+
+/** Kinds the stylist gets a notice for. */
+const NOTICE_KINDS = ["booked", "requested", "changed", "cancelled"] as const;
+type NoticeKind = (typeof NOTICE_KINDS)[number];
+const isNoticeKind = (k: ChangeKind): k is NoticeKind =>
+  (NOTICE_KINDS as readonly ChangeKind[]).includes(k);
 
 /** Every email type in an idempotency key. */
-export type EmailType = BookingEmailKind | `stylist-${ChangeKind}`;
+export type EmailType = BookingEmailKind | `stylist-${NoticeKind}`;
 
 export type EmailCtx = { appUrl: string; now: Date };
 export const emailCtx = (now: Date): EmailCtx => ({ appUrl: appUrl(), now });
@@ -65,6 +82,9 @@ const CLIENT_KIND: Record<ChangeKind, BookingEmailKind> = {
   requested: "requested",
   changed: "changed",
   cancelled: "cancelled",
+  approved: "approved",
+  declined: "declined",
+  expired: "expired",
 };
 
 /** Which client email a change sends. */
@@ -96,7 +116,8 @@ export function clientEmail(
   if (b.contact !== "email" && !(kind === "reminder" && b.reminder))
     return null;
   const manageUrl = `${appUrl}${managePath(b.manageToken)}`;
-  const withIcs = kind === "confirmation" || kind === "changed";
+  const withIcs =
+    kind === "confirmation" || kind === "changed" || kind === "approved";
   return {
     to: client.email,
     fromName: copy.fromName(stylist.displayName),
@@ -174,6 +195,7 @@ export function stylistNotice(
   if (!stylistEmail) return null;
   const notice = copy.stylist;
   const kind = changeKind(v, change);
+  if (!isNoticeKind(kind)) return null;
   const at = dayTime(b.startsAt);
   const line =
     change.type === "changed"
@@ -183,7 +205,7 @@ export function stylistNotice(
           dayTime(change.previousStartsAt),
           at,
         )
-      : notice.line[kind === "requested" ? "requested" : change.type](
+      : notice.line[kind === "changed" ? "booked" : kind](
           b.serviceName,
           client.name,
           at,

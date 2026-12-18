@@ -1,10 +1,55 @@
-import type { Interval } from "@/domain/availability/types";
+import { wallToUtc } from "@/domain/time";
 import { CalendarAuthError, CalendarNotConnectedError } from "./errors";
-import type { CalendarBooking, CalendarPort } from "./port";
+import type {
+  AppEvent,
+  BusyEvent,
+  CalendarBooking,
+  CalendarPort,
+} from "./port";
 
 const API = "https://www.googleapis.com/calendar/v3";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const BUSY_TTL_MS = 5 * 60_000;
+
+/** Never titles or descriptions (integrations.md). */
+const BUSY_FIELDS =
+  "items(id,start,end,status,transparency,attendees(self,responseStatus),extendedProperties/private/orbBookingId),nextPageToken";
+const APP_FIELDS =
+  "items(status,start,end,extendedProperties/private/orbBookingId),nextPageToken";
+
+type GoogleTime = { dateTime?: string; date?: string };
+type GoogleEvent = {
+  status?: string;
+  transparency?: string;
+  start?: GoogleTime;
+  end?: GoogleTime;
+  attendees?: { self?: boolean; responseStatus?: string }[];
+  extendedProperties?: { private?: { orbBookingId?: string } };
+};
+
+/** All-day events carry a date: they run from Berlin midnight to Berlin midnight. */
+const toDate = (t: GoogleTime | undefined): Date | null =>
+  t?.dateTime
+    ? new Date(t.dateTime)
+    : t?.date
+      ? wallToUtc(t.date, "00:00")
+      : null;
+
+/** An event's start, end and app booking id; null without times. */
+function times(e: GoogleEvent) {
+  const start = toDate(e.start);
+  const end = toDate(e.end);
+  if (!start || !end) return null;
+  return { start, end, bookingId: e.extendedProperties?.private?.orbBookingId };
+}
+
+/** Free, cancelled and declined events don't block. App events always count, whatever their transparency. */
+function blocks(e: GoogleEvent): boolean {
+  if (e.status === "cancelled") return false;
+  if (e.extendedProperties?.private?.orbBookingId) return true;
+  if (e.transparency === "transparent") return false;
+  return !e.attendees?.some((a) => a.self && a.responseStatus === "declined");
+}
 
 /** What the adapter needs per stylist. `refreshToken` is plain text here. */
 export type GoogleStylist = { calendarId: string; refreshToken: string };
@@ -27,34 +72,39 @@ export function googleEventId(bookingId: string): string {
 /** Google Calendar REST adapter. Spec: architecture/integrations.md. */
 export class GoogleCalendar implements CalendarPort {
   private tokens = new Map<string, { token: string; expiresAt: number }>();
-  private busy = new Map<string, { at: number; value: Interval[] }>();
+  private busy = new Map<string, { at: number; value: BusyEvent[] }>();
   private now: () => number;
 
   constructor(private opts: GoogleCalendarOptions) {
     this.now = opts.now ?? Date.now;
   }
 
-  async getBusy(stylistId: string, from: Date, to: Date) {
+  async getBusy(
+    stylistId: string,
+    from: Date,
+    to: Date,
+    opts: { fresh?: boolean } = {},
+  ) {
     const st = await this.opts.stylist(stylistId);
     if (!st) return [];
     const key = `${stylistId}|${from.toISOString()}|${to.toISOString()}`;
     const hit = this.busy.get(key);
-    if (hit && this.now() - hit.at <= BUSY_TTL_MS) return hit.value;
+    if (!opts.fresh && hit && this.now() - hit.at <= BUSY_TTL_MS)
+      return hit.value;
 
-    const res = await this.call(stylistId, st, "POST", "/freeBusy", {
-      timeMin: from.toISOString(),
-      timeMax: to.toISOString(),
-      items: [{ id: st.calendarId }],
-    });
-    const cal = (await res.json()).calendars?.[st.calendarId];
-    if (!cal || cal.errors?.length)
-      throw new Error(`freeBusy failed: ${JSON.stringify(cal?.errors)}`);
-    const value: Interval[] = cal.busy.map(
-      (b: { start: string; end: string }) => ({
-        start: new Date(b.start),
-        end: new Date(b.end),
-      }),
-    );
+    const value: BusyEvent[] = [];
+    for (const e of await this.listEvents(
+      stylistId,
+      st,
+      from,
+      to,
+      BUSY_FIELDS,
+    )) {
+      const t = times(e);
+      if (!t || !blocks(e)) continue;
+      const { start, end, bookingId } = t;
+      value.push(bookingId ? { start, end, bookingId } : { start, end });
+    }
     this.busy.set(key, { at: this.now(), value });
     return value;
   }
@@ -69,7 +119,8 @@ export class GoogleCalendar implements CalendarPort {
       description: booking.description,
       start: { dateTime: booking.startsAt.toISOString() },
       end: { dateTime: booking.endsAt.toISOString() },
-      transparency: "transparent",
+      // Opaque: colleagues see the stylist as busy. The app knows its own events by orbBookingId.
+      transparency: "opaque",
       extendedProperties: { private: { orbBookingId: booking.id } },
     };
     const path = `/calendars/${enc(st.calendarId)}/events`;
@@ -104,9 +155,35 @@ export class GoogleCalendar implements CalendarPort {
     );
   }
 
-  async listBookingIds(stylistId: string, from: Date, to: Date) {
+  async listAppEvents(stylistId: string, from: Date, to: Date) {
     const st = await this.connected(stylistId);
-    const ids: string[] = [];
+    const out: AppEvent[] = [];
+    for (const e of await this.listEvents(
+      stylistId,
+      st,
+      from,
+      to,
+      APP_FIELDS,
+    )) {
+      const t = times(e);
+      if (t?.bookingId && e.status !== "cancelled")
+        out.push({ bookingId: t.bookingId, start: t.start, end: t.end });
+    }
+    return out;
+  }
+
+  /**
+   * `events.list` over the range, all pages. There is no "has property" filter in the API
+   * (a bare `privateExtendedProperty` name is a 400), so callers filter client-side.
+   */
+  private async listEvents(
+    stylistId: string,
+    st: GoogleStylist,
+    from: Date,
+    to: Date,
+    fields: string,
+  ): Promise<GoogleEvent[]> {
+    const items: GoogleEvent[] = [];
     let pageToken: string | undefined;
     do {
       const q = new URLSearchParams({
@@ -114,9 +191,7 @@ export class GoogleCalendar implements CalendarPort {
         timeMax: to.toISOString(),
         singleEvents: "true",
         maxResults: "2500",
-        // No "has property" filter exists in the API; filter client-side below.
-        fields:
-          "items(status,extendedProperties/private/orbBookingId),nextPageToken",
+        fields,
       });
       if (pageToken) q.set("pageToken", pageToken);
       const res = await this.call(
@@ -126,13 +201,10 @@ export class GoogleCalendar implements CalendarPort {
         `/calendars/${enc(st.calendarId)}/events?${q}`,
       );
       const page = await res.json();
-      for (const e of page.items ?? []) {
-        const id = e.extendedProperties?.private?.orbBookingId;
-        if (id && e.status !== "cancelled") ids.push(id);
-      }
+      items.push(...(page.items ?? []));
       pageToken = page.nextPageToken;
     } while (pageToken);
-    return ids;
+    return items;
   }
 
   private async connected(stylistId: string) {

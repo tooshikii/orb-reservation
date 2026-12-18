@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ViewTransition } from "react";
+import { type ReactNode, ViewTransition } from "react";
 import {
   NavPending,
   PendingLink,
@@ -19,6 +19,8 @@ type Props = {
   nextFreeHref: string | null;
   dayHref: (d: IsoDate) => string;
   monthHref: (m: string) => string;
+  /** Under the grid ("Contact {stylist}"). */
+  children?: ReactNode;
 };
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -42,6 +44,7 @@ export function MonthPicker({
   nextFreeHref,
   dayHref,
   monthHref,
+  children,
 }: Props) {
   const first = `${month}-01`;
   const status = new Map(days.map((d) => [d.date, d.status]));
@@ -155,6 +158,7 @@ export function MonthPicker({
               })}
             </div>
             <p className="m-0 text-label text-muted">{t.pickDate.legend}</p>
+            {children}
           </div>
         </ViewTransition>
       </PendingRegion>
