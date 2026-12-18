@@ -113,6 +113,46 @@ describe("GoogleCalendar events", () => {
     await expect(adapter().upsertEvent(booking)).rejects.toThrow(/503/);
     expect(onAuthError).not.toHaveBeenCalled();
   });
+
+  it("puts Google's error body in the message, without the token", async () => {
+    google.state.failWith = 400;
+    const err = await adapter()
+      .upsertEvent(booking)
+      .catch((e: Error) => e);
+    expect(String(err)).toContain("fake failure");
+    expect(String(err)).not.toMatch(/Bearer|at-\d/);
+  });
+});
+
+describe("GoogleCalendar listBookingIds", () => {
+  const foreign = (id: string, status: "confirmed" | "cancelled") =>
+    google.state.events.set(`primary/${id}`, {
+      id,
+      calendarId: "primary",
+      status,
+      summary: "Dentist",
+      description: "",
+      start: { dateTime: at("12:00").toISOString() },
+      end: { dateTime: at("13:00").toISOString() },
+    });
+
+  it("returns only live app events (no bare property filter: Google 400s)", async () => {
+    const cal = adapter();
+    const id = await cal.upsertEvent(booking);
+    await cal.upsertEvent({
+      ...booking,
+      id: "bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+    });
+    const gone = google.state.events.get(
+      `primary/${googleEventId("bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee")}`,
+    );
+    if (gone) gone.status = "cancelled";
+    foreign("dentist1", "confirmed");
+    expect(await cal.listBookingIds(STYLIST, at("00:00"), at("23:59"))).toEqual(
+      [booking.id],
+    );
+    expect(id).toBeTruthy();
+  });
 });
 
 describe("GoogleCalendar getBusy", () => {

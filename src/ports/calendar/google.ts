@@ -112,9 +112,11 @@ export class GoogleCalendar implements CalendarPort {
       const q = new URLSearchParams({
         timeMin: from.toISOString(),
         timeMax: to.toISOString(),
-        privateExtendedProperty: "orbBookingId",
         singleEvents: "true",
         maxResults: "2500",
+        // No "has property" filter exists in the API; filter client-side below.
+        fields:
+          "items(status,extendedProperties/private/orbBookingId),nextPageToken",
       });
       if (pageToken) q.set("pageToken", pageToken);
       const res = await this.call(
@@ -164,7 +166,10 @@ export class GoogleCalendar implements CalendarPort {
         await this.opts.onAuthError(stylistId);
         throw new CalendarAuthError(stylistId);
       }
-      throw new Error(`Google ${method} ${path.split("?")[0]}: ${res.status}`);
+      const detail = (await res.text().catch(() => "")).slice(0, 500);
+      throw new Error(
+        `Google ${method} ${path.split("?")[0]}: ${res.status}${detail ? ` ${detail}` : ""}`,
+      );
     }
     throw new Error("unreachable");
   }
