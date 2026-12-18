@@ -45,18 +45,22 @@ export const booking = {
 };
 
 const raw: [stylist: string, service: string, alt: string][] = [
-  ["sei", "Bleach + tone", "Bleached short crop with pink tone"],
-  ["lou", "Colour", "Glossy copper colour on shoulder-length hair"],
-  ["taiga", "Cut", "Textured mullet cut"],
-  ["sei", "Cut + colour", "Choppy bob with blue tips"],
-  ["constance", "Bleach + colour", "Platinum roots melting into lilac ends"],
-  ["lou", "Cut", "Long layers with curtain bangs"],
-  ["taiga", "Colour", "Acid green streaks on dark hair"],
-  ["sei", "Bleach + tone", "Icy blonde buzz cut"],
-  ["constance", "Cut", "Blunt micro fringe"],
-  ["lou", "Bleach + colour", "Bubblegum pink waves"],
-  ["taiga", "Cut + colour", "Shaggy cut with orange panels"],
-  ["sei", "Cut", "Soft pixie cut"],
+  [
+    "sei",
+    "Bleach + tone",
+    "Bleached curls with a red and blue diamond pattern",
+  ],
+  ["lou", "Colour", "Long straight brunette hair with blonde streaks"],
+  ["taiga", "Cut", "Sleek black bob with a long side fringe"],
+  ["sei", "Cut + colour", "Black layered cut with a teal-dyed top"],
+  ["constance", "Bleach + colour", "Short textured crop, pushed back"],
+  ["lou", "Cut", "Ginger buzz cut with a shaved swirl design"],
+  ["taiga", "Colour", "Platinum top fading into dark ends"],
+  ["sei", "Bleach + tone", "Bleached spiky top with long cornrow braids"],
+  ["constance", "Cut", "Auburn shag with a curtain fringe"],
+  ["lou", "Bleach + colour", "Chin-length curly brown shag"],
+  ["taiga", "Cut + colour", "Long black layers with a heavy fringe"],
+  ["sei", "Cut", "Ginger crop with a shaved tribal pattern"],
 ];
 
 /** Order here = deck order. Works with 8 to 20 looks. */
