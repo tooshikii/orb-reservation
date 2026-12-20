@@ -35,7 +35,7 @@ jobs:
       CALENDAR_DRIVER: fake
       EMAIL_DRIVER: recording
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -89,7 +89,7 @@ jobs:
       EMAIL_DRIVER: recording
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
