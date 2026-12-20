@@ -3,6 +3,8 @@ name: CI
 
 on:
   pull_request:
+    # labeled/unlabeled: re-run the migrations check when contract-ok changes.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -62,5 +64,80 @@ jobs:
           name: playwright-traces
           path: test-results/
 
+  # Migration PRs: flag, lint, schema in step, upgrade test. docs/handoff/release-migrations/HANDOFF.md C.
+  migrations:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: orb
+          POSTGRES_PASSWORD: orb
+          POSTGRES_DB: orb_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U orb"
+          --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://orb:orb@localhost:5432/orb_test
+      TEST_DATABASE_URL: postgres://orb:orb@localhost:5432/orb_test
+      CALENDAR_DRIVER: fake
+      EMAIL_DRIVER: recording
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check migrations
+        id: check
+        run: pnpm db:check-migrations "$BASE_SHA"
+        env:
+          PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+
+      - name: Label db-migration
+        if: always() && steps.check.outputs.touched == 'true'
+        run: |
+          gh label create db-migration --color 1d76db --description "Changes drizzle/" 2>/dev/null || true
+          gh pr edit "${{ github.event.pull_request.number }}" --add-label db-migration
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+      - name: Schema and migrations in step
+        run: |
+          pnpm db:generate
+          git diff --exit-code -- drizzle src/db/schema.ts
+          untracked="$(git ls-files --others --exclude-standard -- drizzle)"
+          if [ -n "$untracked" ]; then echo "Run pnpm db:generate and commit: $untracked"; exit 1; fi
+
+      # Upgrade test: base migrations + demo seed, then this PR's migrations on that data.
+      - name: "Upgrade test: base migrate + seed"
+        if: steps.check.outputs.touched == 'true'
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base"
+          pnpm install --frozen-lockfile
+          pnpm db:migrate
+          pnpm db:seed
+      - name: "Upgrade test: PR migrate"
+        if: steps.check.outputs.touched == 'true'
+        run: pnpm db:migrate
+      - name: "Upgrade test: booking and block tests on the upgraded DB"
+        if: steps.check.outputs.touched == 'true'
+        run: pnpm exec vitest run --project integration src/db/booking-block.int.test.ts src/server/booking/
+        env:
+          TEST_DB_KEEP: "1"
+
   # TODO: preview deploy + Playwright smoke against it once a Vercel project exists.
-  # TODO on main: migrate prod DB as its own step, deploy, smoke test live site.
+  # Production migrate, deploy and smoke test: see .github/workflows/release.yml.
