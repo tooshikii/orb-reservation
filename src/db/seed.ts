@@ -26,6 +26,12 @@ export function seedWeekOff(today: string) {
   return { start, end: addDays(start, 7) };
 }
 
+/** Days the demo bookings land on: the next Wednesday after tomorrow, and the Thursday after it. */
+export function seedBookingDays(today: string) {
+  const wed = nextWeekday(addDays(today, 1), 3);
+  return { wed, thu: addDays(wed, 1) };
+}
+
 export type SeedOptions = {
   now?: Date;
   /** `staging` seeds only salon, users, Sei, services and hours: nothing the calendar or reminder jobs would act on. */
@@ -139,8 +145,7 @@ export async function seed(
     ])
     .returning();
 
-  const wed = nextWeekday(addDays(today, 1), 3);
-  const thu = addDays(wed, 1);
+  const { wed, thu } = seedBookingDays(today);
   const bookings = [
     {
       service: cut,
