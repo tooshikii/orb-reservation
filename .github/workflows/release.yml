@@ -30,7 +30,7 @@ jobs:
       # The held deployment, not the production domain (that still serves the old version).
       DEPLOY_URL: ${{ github.event.client_payload.url || 'https://orb-reservation.vercel.app' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
 
