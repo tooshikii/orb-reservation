@@ -14,9 +14,8 @@ All checks run in GitHub Actions, not the host's build system, so the pipeline s
 
 ## On merge to `main`
 
-1. Apply DB migrations to production as their own step, before the new app goes live.
-2. Deploy.
-3. Smoke test on the live site: a booking page loads, free slots show.
+Built per `docs/handoff/release-migrations/HANDOFF.md` (2026-12-18): Vercel builds and holds the deployment;
+the release job backs up, migrates, smoke-tests the held deployment; only then does Vercel promote it.
 
 ## Environments
 

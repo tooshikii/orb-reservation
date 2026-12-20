@@ -2,6 +2,7 @@
 
 Newest first. Format: date · decision · affects.
 
+- 2026-12-18 · Migrations run automatically in the release workflow (`release.yml`) after Vercel's build is ready and before it promotes (Deployment Checks), with an encrypted `pg_dump` first. Replaces "run by hand from the laptop" (staging-prep). Destructive schema changes ship one release later (expand/contract, `contract-ok` label). · CI/CD, `docs/handoff/release-migrations/`, CLAUDE.md
 - 2026-12-17 · Trial is email only: no WhatsApp until rollout (was OQ-13). Bookings that need approval require email. Do not build the WhatsApp adapter yet; keep `ClientMessagePort` so it can be added at rollout. · C3, integrations, privacy notice
 - 2026-12-16 · Special cases (e.g. a booking running past closing time) are out of scope for the client site. Where nothing fits, C2 and C6 show a "Contact {stylist}" link (Instagram DM). · design C2/C6, stories C-03/C-07
 - 2026-12-16 · Any-stylist booking (after the trial, with the full site): walk the salon's stylist priority list and assign the first stylist who is free for the chosen time. Not built in the trial. · stories C-02 (later), data model (`stylist.priority`)
