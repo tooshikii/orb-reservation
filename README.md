@@ -1,6 +1,7 @@
 # ORB+ booking
 
 Booking app for the ORB+ salon, Berlin. Specs: `docs/handoff/README.md`.
+Releasing and migrations in production: `docs/release.md`.
 
 ## Local setup
 
@@ -21,3 +22,5 @@ pnpm dev
 | `pnpm test:e2e` | Playwright at 390px; resets + seeds the `DATABASE_URL` DB (port `E2E_PORT`, default 3210) |
 | `pnpm db:generate` | New migration from `src/db/schema.ts` |
 | `pnpm db:migrate` / `pnpm db:seed` | Apply migrations / reset and seed (Sei) |
+| `pnpm db:pending` | List migrations not yet applied to `DATABASE_URL` |
+| `pnpm db:check-migrations <base>` | PR migration check: edited or destructive migrations |
