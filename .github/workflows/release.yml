@@ -68,7 +68,7 @@ jobs:
       - name: Upload backup
         id: upload
         if: steps.pending.outputs.count != '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.backup.outputs.name }}
           path: ${{ runner.temp }}/${{ steps.backup.outputs.name }}.dump.age
