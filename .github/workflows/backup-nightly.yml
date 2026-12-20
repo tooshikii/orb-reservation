@@ -1,0 +1,43 @@
+# Nightly encrypted backup of production (Supabase Free has none). Restore: docs/release.md.
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backup
+        id: backup
+        run: |
+          name="db-backup-nightly-$(date -u +%Y%m%dT%H%M)"
+          scripts/backup.sh "$RUNNER_TEMP/$name.dump.age"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.backup.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.backup.outputs.name }}.dump.age
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Open failure issue
+        if: failure()
+        run: |
+          scripts/failure-issue.sh "Nightly backup failed" backup-failed \
+            "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
