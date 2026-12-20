@@ -24,6 +24,7 @@ Technical specs for building the ORB+ booking app. Read-only for the build.
 | owner-meeting-rules/ (long services, approval per booking, Google length, email contact, 12 weeks) | built | 2026-12-17 |
 | error-handling-monitoring/ (timeouts, error pages, submit_key, Sentry, health check, job heartbeats; fits ADR 0002) | ready | 2026-12-15 |
 | teaser/ (home page `/`: big hopping Orb+ logotype from loader F, "Something fun is coming.", tap jump + cheeky lines) | ready | 2026-12-15 |
+| release-migrations/ (migrations run in a release job before Vercel promotes; backup, PR migration checks, expand/contract rule) | ready | 2026-12-18 |
 
 ## Latest changes to build (2026-12-10)
 
