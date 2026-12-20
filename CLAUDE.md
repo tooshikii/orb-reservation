@@ -26,3 +26,12 @@ Scaffold the app with the stack in `docs/handoff/architecture/overview.md`, then
   and keep it easy to change (config flag, seed data, adapter). `grep -rn "OPEN OQ-" docs/handoff` lists them all.
 - Do not build anything a handoff lists under "Do not build in the trial".
 - Mockups in `docs/handoff/design/mockups/` are visual reference, not production code. Styles come from tokens.
+- Schema changes are **expand/contract**. A migration ships with code only if the **previous** release still works on
+  the new schema: new tables, nullable or defaulted columns, indexes, constraints existing rows pass, data backfills.
+  Why: Vercel keeps serving the previous release on the new schema until the smoke test passes, and Drizzle selects
+  columns by name, so a dropped column breaks it at once.
+  - Drops, renames and type changes are the **contract** step: a later PR labelled `contract-ok`, merged once the code
+    that stopped using them is live. Rename = add new column, backfill, switch code; drop the old one in the contract PR.
+  - When a feature needs a contract step, open that PR as a draft at once, titled `Contract: <what>`, and name it in
+    the first PR's description.
+  - Migrations on `main` are immutable: change the schema with a new migration.
