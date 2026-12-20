@@ -1,0 +1,116 @@
+# Production release per docs/handoff/release-migrations/HANDOFF.md. How to operate it: docs/release.md.
+# Vercel builds and holds the deployment, then dispatches here. Backup, migrate, smoke test.
+# Vercel Deployment Checks promote only once the "release" status passes.
+name: Release
+
+on:
+  repository_dispatch:
+    types: [vercel.deployment.ready]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to release (full SHA). Smoke tests the production domain.
+        required: true
+
+jobs:
+  release:
+    if: github.event_name == 'workflow_dispatch' || github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: release-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+      statuses: write
+      actions: read # the status action reads this job's steps to report the result
+    env:
+      SHA: ${{ github.event.client_payload.git.sha || inputs.sha }}
+      # The held deployment, not the production domain (that still serves the old version).
+      DEPLOY_URL: ${{ github.event.client_payload.url || 'https://orb-reservation.vercel.app' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      # Sets "pending" now and the result at job end (post step), on the deployed commit.
+      - name: Report to Vercel
+        if: github.event_name == 'repository_dispatch'
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: "Vercel - orb-reservation: release"
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Pending migrations
+        id: pending
+        run: pnpm db:pending
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+
+      - name: Backup
+        id: backup
+        if: steps.pending.outputs.count != '0'
+        run: |
+          name="db-backup-${SHA::7}-$(date -u +%Y%m%dT%H%M)"
+          scripts/backup.sh "$RUNNER_TEMP/$name.dump.age"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+
+      - name: Upload backup
+        id: upload
+        if: steps.pending.outputs.count != '0'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.backup.outputs.name }}
+          path: ${{ runner.temp }}/${{ steps.backup.outputs.name }}.dump.age
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Migrate
+        id: migrate
+        if: steps.pending.outputs.count != '0'
+        run: pnpm db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATE_DATABASE_URL }}
+
+      - name: Smoke test
+        id: smoke
+        run: scripts/smoke.sh "$DEPLOY_URL"
+        env:
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Release ${SHA::7}"
+            echo "- Pending: ${{ steps.pending.outputs.tags || 'none' }}"
+            echo "- Backup: ${{ steps.backup.outputs.name || 'none' }} (${{ steps.upload.outcome }})"
+            echo "- Migrate: ${{ steps.migrate.outcome }}"
+            echo "- Smoke: ${{ steps.smoke.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open failure issue
+        if: failure()
+        run: |
+          failed=""
+          for s in "pending:${{ steps.pending.outcome }}" "backup:${{ steps.backup.outcome }}" \
+                   "upload backup:${{ steps.upload.outcome }}" "migrate:${{ steps.migrate.outcome }}" \
+                   "smoke test:${{ steps.smoke.outcome }}"; do
+            [ "${s##*:}" = failure ] && failed="${s%:*}"
+          done
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          scripts/failure-issue.sh "Release failed: ${SHA::7}" release-failed \
+            "Failed step: ${failed:-setup}. Run: $run_url"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
