@@ -7,8 +7,7 @@ export const toTone = (v: string | null | undefined): Tone =>
   v === "calm" ? "calm" : "playful";
 
 const looksWord = (n: number) => (n === 1 ? "look" : "looks");
-const introHint = (n: number) =>
-  `${n} looks · about a minute · you can stop anytime`;
+const introHint = (n: number) => `${n} looks · about a minute`;
 
 export const copy = {
   playful: {
@@ -22,8 +21,9 @@ export const copy = {
       "Right if you're into it. Left if it's not you. No wrong answers.",
     introHint,
     introButton: "Start swiping",
-    noButton: "✕  Nah",
-    yesButton: "Into it  ✓",
+    /** Action labels; shown in caps, read as words. */
+    noLabel: "Nah",
+    yesLabel: "Into it",
     yesStamp: "INTO IT",
     noStamp: "NAH",
     swipeHint: "Swipe or tap. Only the looks you're into are kept.",
@@ -46,8 +46,8 @@ export const copy = {
     introBody: "Save the looks you like, skip the rest.",
     introHint,
     introButton: "Start",
-    noButton: "Skip",
-    yesButton: "Save look",
+    noLabel: "Skip",
+    yesLabel: "Save",
     yesStamp: "Saved",
     noStamp: "Skipped",
     swipeHint: "Swipe or tap. Only saved looks are kept.",
@@ -79,5 +79,6 @@ export const shared = {
   introPlaceholder: "[3 stacked look photos]",
   lookPlaceholder: (id: string) => `[${id} · 4:5 photo, hair in focus]`,
   cardLabel: (s: string, service: string) => `Look by ${s}: ${service}`,
+  stop: "Stop and see results",
   title: "Vibes check (showcase)",
 };

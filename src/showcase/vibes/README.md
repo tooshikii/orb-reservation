@@ -1,6 +1,6 @@
 # Vibes-check showcase
 
-Spec: `docs/handoff/vibes-check-showcase/HANDOFF.md`. Branch `showcase/vibes-check` only. Never merge to `main`.
+Spec: `docs/handoff/vibes-check-showcase/HANDOFF.md` + `HANDOFF-round2.md` (motion, full-screen deck). Branch `showcase/vibes-check` only. Never merge to `main`.
 
 Routes: `/showcase/vibes` (standalone link) and `/showcase/vibes/booked` (after a fake booking). Both 404 when
 `VERCEL_ENV=production`. No DB, no auth, nothing saved.

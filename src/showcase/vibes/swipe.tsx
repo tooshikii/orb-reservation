@@ -2,6 +2,7 @@
 
 import {
   type PointerEvent,
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,24 +12,34 @@ import {
 import { type ShowcaseLook, stylists } from "./content";
 import type { Copy, Tone } from "./copy";
 import { shared } from "./copy";
-import { LookPhoto, StylistTag } from "./look-parts";
+import { LookPhoto, Stamps, StylistTag } from "./look-parts";
 
-const DECIDE_PX = 100;
-const DECIDE_VELOCITY = 0.5; // px/ms
-const FLY_PX = 520;
-const FLY_MS = 260;
-const SPRING_MS = 180;
+/** Swipe physics and timings (HANDOFF-round2.md §2). */
+export const SWIPE = {
+  decidePx: 100,
+  decideVelocity: 0.5, // px/ms
+  flickMinPx: 30,
+  flyPx: 560,
+  flyDeg: 20,
+  flyMs: 260,
+  nextAtMs: 250,
+  riseMs: 260,
+  springMs: 180,
+} as const;
 
 const tilt = (tone: Tone, reduced: boolean, dx: number) =>
   tone === "calm" || reduced ? 0 : dx / 18;
 const stampOpacity = (v: number) => Math.max(0, Math.min(1, v / 90));
 
-type Ghost = { look: ShowcaseLook; yes: boolean; dx: number; key: number };
+type Flying = { yes: boolean };
+
+/** Safe-area-aware offset: `calc(px + env(safe-area-inset-side))`. */
+const safe = (px: number, side: "top" | "bottom" | "left" | "right") =>
+  `calc(${px}px + env(safe-area-inset-${side}))`;
 
 /**
- * V2: progress, deck, two buttons, hint. Drag, buttons and arrow keys decide.
- * A decision advances the deck at once; the old card flies out as a ghost on top,
- * so buttons stay usable mid-animation and a card is never decided twice.
+ * V2: full-screen deck over everything. Drag, the round buttons and arrow keys decide.
+ * The front card flies out; the deck advances at 250 ms. Decisions mid-flight are ignored.
  */
 export function SwipeScreen({
   looks,
@@ -36,27 +47,48 @@ export function SwipeScreen({
   tone,
   c,
   reduced,
+  toneSwitch,
   onDecide,
+  onStop,
 }: {
   looks: readonly ShowcaseLook[];
   index: number;
   tone: Tone;
   c: Copy;
   reduced: boolean;
+  toneSwitch: ReactNode;
   onDecide: (yes: boolean) => void;
+  onStop: () => void;
 }) {
-  const [ghosts, setGhosts] = useState<Ghost[]>([]);
-  const seq = useRef(0);
+  const [flying, setFlying] = useState<Flying | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  // Lock page scroll while the deck covers it.
+  useEffect(() => {
+    const { style } = document.body;
+    const prev = style.overflow;
+    style.overflow = "hidden";
+    return () => {
+      style.overflow = prev;
+    };
+  }, []);
 
   const decide = useCallback(
-    (yes: boolean, dx = 0) => {
-      const look = looks[index];
-      if (!look) return;
-      if (!reduced)
-        setGhosts((g) => [...g, { look, yes, dx, key: seq.current++ }]);
-      onDecide(yes);
+    (yes: boolean) => {
+      if (flying || !looks[index]) return;
+      if (reduced) {
+        onDecide(yes);
+        return;
+      }
+      setFlying({ yes });
+      timer.current = setTimeout(() => {
+        setFlying(null);
+        onDecide(yes);
+      }, SWIPE.nextAtMs);
     },
-    [looks, index, reduced, onDecide],
+    [flying, looks, index, reduced, onDecide],
   );
 
   useEffect(() => {
@@ -68,154 +100,163 @@ export function SwipeScreen({
     return () => document.removeEventListener("keydown", onKey);
   }, [decide]);
 
-  const top = looks[index];
-  const under = looks[index + 1];
-  const preload = looks[index + 2];
+  // Front, next, and one more to preload (2 ahead). Painted back to front.
+  const cards = looks.slice(index, index + 3);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3.5">
-      <div aria-hidden className="flex gap-1">
-        {looks.map((l, i) => (
-          <i
-            key={l.id}
-            data-done={i < index || undefined}
-            className={`h-1 flex-1 rounded-sm ${i < index ? "bg-ink" : "bg-wall"}`}
-          />
-        ))}
-      </div>
+    <section
+      aria-label={c.headerLabel}
+      className="fixed inset-0 z-20 overscroll-none bg-ink"
+    >
+      <div className="relative mx-auto h-full max-w-[430px]">
+        <div
+          aria-live="polite"
+          className="absolute"
+          style={{
+            top: safe(8, "top"),
+            bottom: safe(8, "bottom"),
+            left: safe(8, "left"),
+            right: safe(8, "right"),
+          }}
+        >
+          {cards
+            .map((look, d) => (
+              <DeckCard
+                key={look.id}
+                look={look}
+                depth={d}
+                tone={tone}
+                c={c}
+                reduced={reduced}
+                flying={d === 0 ? flying : null}
+                rising={d === 1 && flying !== null}
+                priority={index === 0 && d === 0}
+                onDecide={decide}
+              />
+            ))
+            .reverse()}
+        </div>
 
-      <div aria-live="polite" className="relative min-h-[360px] flex-1">
-        {preload && (
-          <div aria-hidden className="absolute inset-0 opacity-0">
-            <Card look={preload} tone={tone} c={c} />
+        <div
+          aria-hidden
+          className="absolute z-[22] flex gap-1"
+          style={{
+            top: safe(16, "top"),
+            left: safe(18, "left"),
+            right: safe(18, "right"),
+          }}
+        >
+          {looks.map((l, i) => (
+            <i
+              key={l.id}
+              data-done={i < index || undefined}
+              className={`h-[3px] flex-1 rounded-sm ${i < index ? "bg-paper" : "bg-paper/40"}`}
+            />
+          ))}
+        </div>
+
+        <div
+          className="absolute z-[22] flex items-center justify-between"
+          style={{
+            top: safe(28, "top"),
+            left: safe(14, "left"),
+            right: safe(14, "right"),
+          }}
+        >
+          <div className="flex items-center gap-2 rounded-pill bg-ink/55 py-1 pr-1 pl-3 text-[12px] text-paper tracking-[0.12em] backdrop-blur-[6px]">
+            <span aria-hidden>DEMO</span>
+            {toneSwitch}
           </div>
-        )}
-        {under && (
-          <div
-            aria-hidden
-            className="absolute inset-0 translate-y-[10px] scale-[.96] transition-transform duration-200 ease-out"
+          <button
+            type="button"
+            aria-label={shared.stop}
+            onClick={onStop}
+            className="grid size-10 place-items-center rounded-full bg-ink/55 text-[18px] text-paper backdrop-blur-[6px]"
           >
-            <Card look={under} tone={tone} c={c} />
-          </div>
-        )}
-        {top && (
-          <TopCard
-            key={top.id}
-            look={top}
-            tone={tone}
-            c={c}
-            reduced={reduced}
-            priority={index === 0}
-            onDecide={decide}
-          />
-        )}
-        {ghosts.map((g) => (
-          <FlyOut
-            key={g.key}
-            ghost={g}
-            tone={tone}
-            c={c}
-            onDone={() =>
-              setGhosts((all) => all.filter((x) => x.key !== g.key))
-            }
-          />
-        ))}
-      </div>
+            <span aria-hidden>✕</span>
+          </button>
+        </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => decide(false)}
-          className="tap flex h-button items-center justify-center whitespace-pre rounded-pill line font-bold text-body hover:bg-surface"
+        <div
+          className="absolute inset-x-0 z-[22] flex justify-center gap-7"
+          style={{ bottom: safe(34, "bottom") }}
         >
-          {c.noButton}
-        </button>
-        <button
-          type="button"
-          onClick={() => decide(true)}
-          className={`tap flex h-button items-center justify-center whitespace-pre rounded-pill line font-bold text-body ${tone === "calm" ? "bg-accent text-ink" : "bg-ink text-paper hover:bg-muted"}`}
-        >
-          {c.yesButton}
-        </button>
+          <ActionButton label={c.noLabel} onClick={() => decide(false)}>
+            ✕
+          </ActionButton>
+          <ActionButton label={c.yesLabel} yes onClick={() => decide(true)}>
+            ✓
+          </ActionButton>
+        </div>
+        <p className="sr-only">{c.swipeHint}</p>
       </div>
-      <p className="m-0 text-center text-muted text-small">{c.swipeHint}</p>
     </section>
   );
 }
 
-/** Card face: photo, stamps, bottom gradient with service and stylist tag. */
-function Card({
-  look,
-  tone,
-  c,
-  priority,
-  stamps,
+/** 68 px round button with a caps label under it. */
+function ActionButton({
+  label,
+  yes = false,
+  onClick,
+  children,
 }: {
-  look: ShowcaseLook;
-  tone: Tone;
-  c: Copy;
-  priority?: boolean;
-  stamps?: {
-    yes?: React.Ref<HTMLDivElement>;
-    no?: React.Ref<HTMLDivElement>;
-    show?: "yes" | "no";
-  };
+  label: string;
+  yes?: boolean;
+  onClick: () => void;
+  children: ReactNode;
 }) {
-  const stylist = stylists[look.stylist];
-  const stamp =
-    tone === "calm"
-      ? "rounded-pill border-[1.5px] px-3.5 py-2 font-bold text-body"
-      : "rounded-[14px] border-[3px] px-3.5 py-1.5 font-display text-[26px]";
-  const turn = (deg: string) => (tone === "calm" ? "" : deg);
   return (
-    <div className="absolute inset-0 overflow-hidden rounded-card line bg-wall">
-      <LookPhoto
-        look={look}
-        label={shared.lookPlaceholder(look.id)}
-        priority={priority}
-      />
-      <div
-        ref={stamps?.yes}
-        style={{ opacity: stamps?.show === "yes" ? 1 : 0 }}
-        className={`pointer-events-none absolute top-[22px] left-[18px] border-ink bg-accent ${stamp} ${turn("-rotate-10")}`}
+    <span className="relative grid justify-items-center">
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className={`grid size-[68px] place-items-center rounded-full border-2 border-ink font-bold text-[28px] text-ink shadow-[0_6px_18px_rgb(0_0_0/0.35)] ${yes ? "bg-accent" : "bg-paper"}`}
       >
-        {c.yesStamp}
-      </div>
-      <div
-        ref={stamps?.no}
-        style={{ opacity: stamps?.show === "no" ? 1 : 0 }}
-        className={`pointer-events-none absolute top-[22px] right-[18px] border-ink bg-paper ${stamp} ${turn("rotate-10")}`}
+        <span aria-hidden>{children}</span>
+      </button>
+      <span
+        aria-hidden
+        className="absolute -bottom-[22px] whitespace-nowrap text-[12px] text-paper uppercase tracking-[0.1em]"
       >
-        {c.noStamp}
-      </div>
-      <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center gap-2 bg-[linear-gradient(transparent,rgb(242_242_239/0.92)_40%)] p-3.5">
-        <span className="w-full font-bold text-body">{look.service}</span>
-        <StylistTag stylist={stylist} />
-      </div>
-    </div>
+        {label}
+      </span>
+    </span>
   );
 }
 
-/** Draggable top card. Pointer events only; `touch-action: none` on the card alone. */
-function TopCard({
+/**
+ * One deck card. Depth 0 = front (draggable), 1 = next (scale .95, rises to 1 while the front flies),
+ * 2 = preload (invisible). Keyed by look, so a card keeps its photo as it moves up.
+ */
+function DeckCard({
   look,
+  depth,
   tone,
   c,
   reduced,
+  flying,
+  rising,
   priority,
   onDecide,
 }: {
   look: ShowcaseLook;
+  depth: number;
   tone: Tone;
   c: Copy;
   reduced: boolean;
+  flying: Flying | null;
+  rising: boolean;
   priority: boolean;
-  onDecide: (yes: boolean, dx: number) => void;
+  onDecide: (yes: boolean) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const yes = useRef<HTMLDivElement>(null);
   const no = useRef<HTMLDivElement>(null);
   const drag = useRef({ on: false, x0: 0, dx: 0, lastX: 0, lastT: 0, vx: 0 });
+  const front = depth === 0;
+  const calm = tone === "calm";
 
   const paint = (dx: number) => {
     if (el.current)
@@ -226,7 +267,20 @@ function TopCard({
     if (no.current) no.current.style.opacity = String(stampOpacity(-dx));
   };
 
+  // Fly out from wherever the drag left it.
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!flying || !node) return;
+    const sign = flying.yes ? 1 : -1;
+    node.style.transition = `transform ${SWIPE.flyMs}ms ease-out, opacity ${SWIPE.flyMs}ms ease-out`;
+    node.style.transform = `translateX(${sign * SWIPE.flyPx}px) rotate(${calm ? 0 : sign * SWIPE.flyDeg}deg)`;
+    if (calm) node.style.opacity = "0";
+    if (yes.current) yes.current.style.opacity = flying.yes ? "1" : "0";
+    if (no.current) no.current.style.opacity = flying.yes ? "0" : "1";
+  }, [flying, calm]);
+
   const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (!front || flying) return;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -259,93 +313,70 @@ function TopCard({
     if (!d.on) return;
     d.on = false;
     const vx = e.timeStamp - d.lastT > 100 ? 0 : d.vx;
+    const far = Math.abs(d.dx) > SWIPE.decidePx;
     const fast =
-      Math.abs(vx) > DECIDE_VELOCITY && Math.sign(vx) === Math.sign(d.dx);
-    if (!cancelled && d.dx !== 0 && (Math.abs(d.dx) > DECIDE_PX || fast)) {
-      onDecide(d.dx > 0, d.dx);
+      Math.abs(vx) > SWIPE.decideVelocity &&
+      Math.sign(vx) === Math.sign(d.dx) &&
+      Math.abs(d.dx) >= SWIPE.flickMinPx;
+    if (!cancelled && d.dx !== 0 && (far || fast)) {
+      onDecide(d.dx > 0);
       return;
     }
     e.currentTarget.style.transition = reduced
       ? "none"
-      : `transform ${SPRING_MS}ms ease-out`;
+      : `transform ${SWIPE.springMs}ms ease-out`;
     paint(0);
   };
+
+  const stylist = stylists[look.stylist];
+  // Depth 0's transform is owned by drag/fly code; React only styles the cards behind it.
+  const style =
+    depth === 0
+      ? undefined
+      : {
+          transform: rising ? "scale(1)" : "scale(.95)",
+          transition:
+            rising && !reduced
+              ? `transform ${SWIPE.riseMs}ms ease-out`
+              : undefined,
+          opacity: depth === 2 ? 0 : undefined,
+        };
 
   return (
     <div
       ref={el}
       role="img"
-      aria-label={shared.cardLabel(stylists[look.stylist].name, look.service)}
+      aria-label={shared.cardLabel(stylist.name, look.service)}
+      aria-hidden={front ? undefined : true}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={(e) => end(e, false)}
       onPointerCancel={(e) => end(e, true)}
-      className="absolute inset-0 cursor-grab touch-none select-none transition-transform duration-200 ease-out will-change-transform active:cursor-grabbing"
+      style={style}
+      className={`absolute inset-0 overflow-hidden rounded-[24px] line bg-wall select-none ${front ? "cursor-grab touch-none will-change-transform active:cursor-grabbing" : "pointer-events-none"}`}
     >
-      <Card
+      <LookPhoto
         look={look}
-        tone={tone}
-        c={c}
+        label={shared.lookPlaceholder(look.id)}
         priority={priority}
-        stamps={{ yes, no }}
       />
-    </div>
-  );
-}
-
-/** A decided card flying out: ±520px in 260ms (playful tilts ±18°, calm fades). */
-function FlyOut({
-  ghost,
-  tone,
-  c,
-  onDone,
-}: {
-  ghost: Ghost;
-  tone: Tone;
-  c: Copy;
-  onDone: () => void;
-}) {
-  const el = useRef<HTMLDivElement>(null);
-  const done = useRef(onDone);
-  done.current = onDone;
-
-  // Frozen at mount: a tone change mid-flight doesn't restart the fly-out.
-  const start = useRef({ ghost, tone });
-
-  useLayoutEffect(() => {
-    const { ghost, tone } = start.current;
-    const node = el.current;
-    const sign = ghost.yes ? 1 : -1;
-    const from = `translateX(${ghost.dx}px) rotate(${tilt(tone, false, ghost.dx)}deg)`;
-    const to = `translateX(${sign * FLY_PX}px) rotate(${tone === "calm" ? 0 : sign * 18}deg)`;
-    if (!node?.animate) {
-      done.current();
-      return;
-    }
-    const a = node.animate(
-      [
-        { transform: from, opacity: 1 },
-        { transform: to, opacity: tone === "calm" ? 0 : 1 },
-      ],
-      { duration: FLY_MS, easing: "ease-out", fill: "forwards" },
-    );
-    a.onfinish = () => done.current();
-    return () => a.cancel();
-  }, []);
-
-  return (
-    <div
-      ref={el}
-      aria-hidden
-      data-ghost
-      className="pointer-events-none absolute inset-0"
-    >
-      <Card
-        look={ghost.look}
-        tone={tone}
-        c={c}
-        stamps={{ show: ghost.yes ? "yes" : "no" }}
+      <div className="vibes-shade absolute inset-x-0 bottom-0 h-[46%]" />
+      <Stamps
+        calm={calm}
+        yesText={c.yesStamp}
+        noText={c.noStamp}
+        top={70}
+        yesRef={yes}
+        noRef={no}
       />
+      <div className="absolute inset-x-[18px] bottom-[112px] flex flex-col items-start gap-2.5 text-paper">
+        <span className="font-display text-[28px] leading-[1.05]">
+          {look.service}
+        </span>
+        <span className="text-ink">
+          <StylistTag stylist={stylist} />
+        </span>
+      </div>
     </div>
   );
 }

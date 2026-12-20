@@ -14,6 +14,7 @@ export type DeckAction =
   | { type: "intro" }
   | { type: "start" }
   | { type: "decide"; yes: boolean }
+  | { type: "stop" }
   | { type: "restart" }
   | { type: "entry" };
 
@@ -35,6 +36,8 @@ export function deckReducer(lookIds: readonly string[]) {
         return initialDeck("swipe");
       case "restart":
         return initialDeck("intro");
+      case "stop":
+        return s.screen === "swipe" ? { ...s, screen: "result" } : s;
       case "decide": {
         if (s.screen !== "swipe" || s.index >= lookIds.length) return s;
         const liked = a.yes ? [...s.liked, lookIds[s.index]] : s.liked;

@@ -39,6 +39,13 @@ describe("deck reducer", () => {
     expect(s).toEqual({ screen: "swipe", index: 0, liked: [] });
   });
 
+  it("stop ends the deck early and keeps likes", () => {
+    let s = reduce(initialDeck("swipe"), { type: "decide", yes: true });
+    s = reduce(s, { type: "stop" });
+    expect(s).toEqual({ screen: "result", index: 1, liked: ["a"] });
+    expect(reduce(initialDeck("intro"), { type: "stop" }).screen).toBe("intro");
+  });
+
   it("done returns to the entry", () => {
     expect(reduce(initialDeck("result"), { type: "entry" }).screen).toBe(
       "entry",

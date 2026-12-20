@@ -20,8 +20,10 @@ import { Title } from "@/components/ui/page";
 import { booking, host, type ShowcaseLook, stylists } from "./content";
 import { type Copy, copy, shared, type Tone, tones, toTone } from "./copy";
 import { deckReducer, initialDeck, majorityStylist } from "./deck";
-import { LookPhoto, Placeholder, StylistTag } from "./look-parts";
+import { Intro } from "./intro";
+import { LookPhoto, StylistTag } from "./look-parts";
 import { SwipeScreen } from "./swipe";
+import "./vibes.css";
 
 export type Variant = "link" | "booked";
 
@@ -81,13 +83,17 @@ export function VibesShowcase({
 
   const liked = looks.filter((l) => deck.liked.includes(l.id));
 
+  const swiping = deck.screen === "swipe";
+
   return (
     <div data-accent={host.accent} className="flex min-h-dvh flex-col">
-      <DemoBar tone={tone} onTone={chooseTone} />
-      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-3.5 px-page pt-3 pb-6">
-        <Header
-          right={deck.screen === "entry" ? shared.bookedLabel : c.headerLabel}
-        />
+      {!swiping && <DemoBar tone={tone} onTone={chooseTone} />}
+      <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col gap-3.5 px-page pt-3 pb-[max(24px,env(safe-area-inset-bottom))]">
+        {!swiping && (
+          <Header
+            right={deck.screen === "entry" ? shared.bookedLabel : c.headerLabel}
+          />
+        )}
         {deck.screen === "entry" && (
           <Entry
             looks={looks}
@@ -101,17 +107,20 @@ export function VibesShowcase({
             looks={looks}
             tone={tone}
             c={c}
+            reduced={reduced}
             onGo={() => dispatch({ type: "start" })}
           />
         )}
-        {deck.screen === "swipe" && (
+        {swiping && (
           <SwipeScreen
             looks={looks}
             index={deck.index}
             tone={tone}
             c={c}
             reduced={reduced}
+            toneSwitch={<ToneSwitch tone={tone} onTone={chooseTone} small />}
             onDecide={onDecide}
+            onStop={() => dispatch({ type: "stop" })}
           />
         )}
         {deck.screen === "result" && (
@@ -128,26 +137,41 @@ export function VibesShowcase({
   );
 }
 
-/** Ink bar: "DEMO · NOT SAVED" and the Playful | Calm switch (paper half = chosen). */
+/** Ink bar: "DEMO · NOT SAVED" and the tone switch. */
 function DemoBar({ tone, onTone }: { tone: Tone; onTone: (t: Tone) => void }) {
   return (
     <div className="flex items-center justify-between gap-2 bg-ink py-2 pr-3 pl-4 text-paper">
       <span className="label">{shared.demo}</span>
-      <fieldset className="m-0 flex overflow-hidden rounded-pill border-[1.5px] border-paper p-0">
-        <legend className="sr-only">{shared.toneGroup}</legend>
-        {tones.map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tone === t}
-            onClick={() => onTone(t)}
-            className={`tap min-h-8 px-3 text-label tracking-[0.06em] ${tone === t ? "bg-paper font-bold text-ink" : ""}`}
-          >
-            {shared.toneLabel[t]}
-          </button>
-        ))}
-      </fieldset>
+      <ToneSwitch tone={tone} onTone={onTone} />
     </div>
+  );
+}
+
+/** Playful | Calm switch (paper half = chosen). `small` for the swipe screen's glass pill. */
+function ToneSwitch({
+  tone,
+  onTone,
+  small = false,
+}: {
+  tone: Tone;
+  onTone: (t: Tone) => void;
+  small?: boolean;
+}) {
+  return (
+    <fieldset className="m-0 flex overflow-hidden rounded-pill border-[1.5px] border-paper p-0 text-paper">
+      <legend className="sr-only">{shared.toneGroup}</legend>
+      {tones.map((t) => (
+        <button
+          key={t}
+          type="button"
+          aria-pressed={tone === t}
+          onClick={() => onTone(t)}
+          className={`tap tracking-[0.06em] ${small ? "min-h-7 px-2.5 text-[12px]" : "min-h-8 px-3 text-label"} ${tone === t ? "bg-paper font-bold text-ink" : ""}`}
+        >
+          {shared.toneLabel[t]}
+        </button>
+      ))}
+    </fieldset>
   );
 }
 
@@ -199,57 +223,6 @@ function Entry({
         </PrimaryButton>
       </section>
     </>
-  );
-}
-
-/** V1: photo stack (or placeholder), title, body, hint, start. */
-function Intro({
-  looks,
-  tone,
-  c,
-  onGo,
-}: {
-  looks: ShowcaseLook[];
-  tone: Tone;
-  c: Copy;
-  onGo: () => void;
-}) {
-  const stack = looks.slice(0, 3);
-  const photos = stack.every((l) => l.src);
-  const place = [
-    tone === "calm"
-      ? "inset-x-8 top-0 bottom-8"
-      : "inset-x-8 top-0 bottom-8 rotate-4",
-    tone === "calm"
-      ? "inset-x-4 top-4 bottom-4"
-      : "inset-x-4 top-4 bottom-4 -rotate-3",
-    "inset-x-0 top-8 bottom-0",
-  ];
-  return (
-    <section className="flex flex-1 flex-col gap-3.5">
-      <div className="relative min-h-[240px] flex-1">
-        {photos ? (
-          stack.map((l, i) => (
-            <div
-              key={l.id}
-              className={`absolute overflow-hidden rounded-card line ${place[i]}`}
-            >
-              <LookPhoto look={l} priority={i === 2} />
-            </div>
-          ))
-        ) : (
-          <div className="absolute inset-0 overflow-hidden rounded-card line">
-            <Placeholder label={shared.introPlaceholder} />
-          </div>
-        )}
-      </div>
-      <Title>{c.introTitle}</Title>
-      <p className="m-0">{c.introBody}</p>
-      <p className="m-0 text-muted text-small">{c.introHint(looks.length)}</p>
-      <PrimaryButton type="button" onClick={onGo}>
-        {c.introButton}
-      </PrimaryButton>
-    </section>
   );
 }
 

@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vibes check showcase v2</title>
+<meta name="claude:search" content="Clickable phone mockup of a swipe-style vibes check for a hair salon. The intro plays a self-running swipe demo on a stack of hair photos, then a full-screen card deck lets you swipe looks left or right, ending in a grid of liked looks. A demo switch toggles playful and calm wording.">
+<!-- Vibes check showcase, round 2 (feedback 2026-12-20). Visual + motion reference, not production code.
+     URL params pin a state for screenshots:
+       ?screen=entry|intro|swipe|drag|result  &tone=playful|calm  &from=booked|link
+       &freeze=1  (intro: stop the auto demo mid-drag)  -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2F2EF;--surface:#FFFFFF;--ink:#0A0A0A;--muted:#55554F;--wall:#DCDCD8;
+  --ice:#8FD6E8;--acid:#D4FF3A;--bubble:#FF9AC8;--tangerine:#FFA24C;--lilac:#C3A8FF;--mint:#7FE0B0;
+  --accent:var(--ice);--line:1.5px solid var(--ink);
+  --display:'Unbounded','Arial Black',sans-serif;--body:'JetBrains Mono',ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#c9c9c4;font-family:var(--body);color:var(--ink)}
+button{font:inherit;color:inherit}
+.phone{width:390px;height:844px;margin:0 auto;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column}
+@media (max-width:500px){body{background:var(--paper)}.phone{width:100vw;height:100dvh}}
+.demo{flex:none;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 8px 16px;font-size:13px;letter-spacing:.12em}
+.tog{display:flex;border:1.5px solid var(--paper);border-radius:9999px;overflow:hidden}
+.tog button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;letter-spacing:.06em;color:var(--paper)}
+.tog button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
+.wrap{flex:1;display:flex;flex-direction:column;padding:12px 20px 24px;gap:14px;min-height:0}
+.hdr{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:var(--line);flex:none}
+.hdr img{width:86px;height:32px;object-fit:contain}
+.hdr span{font-size:13px;letter-spacing:.12em}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:30px;line-height:1.05}
+h2{margin:0;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1}
+p{margin:0;font-size:16px;line-height:1.5}
+.small{font-size:14px;line-height:1.45}.muted{color:var(--muted)}
+.lbl{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.primary{all:unset;box-sizing:border-box;cursor:pointer;flex:none;height:60px;border-radius:30px;background:var(--ink);color:var(--paper);font-family:var(--display);font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;width:100%}
+.secondary{all:unset;box-sizing:border-box;cursor:pointer;flex:none;min-height:52px;border:var(--line);border-radius:26px;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0 18px}
+.ph{background:var(--wall) center/cover no-repeat}
+.tag{display:inline-flex;align-items:center;height:30px;padding:0 12px;border:var(--line);border-radius:15px;font-size:13px;letter-spacing:.12em;font-weight:700;background:var(--c,var(--accent))}
+.screen{display:none;flex:1;flex-direction:column;gap:14px;min-height:0}
+.screen.on{display:flex}
+.spacer{flex:1}
+
+/* ---------- ENTRY (bottom of C4 booked) ---------- */
+.tick{background:var(--accent);border:var(--line);border-radius:28px;padding:14px 20px;display:flex;flex-direction:column;gap:4px}
+.note{background:var(--ink);color:var(--paper);border-radius:16px;padding:14px 18px;font-family:var(--display);font-weight:800;font-size:18px}
+.entry{border:var(--line);border-radius:28px;background:var(--surface);padding:18px;display:flex;flex-direction:column;gap:12px}
+.thumbs{display:flex;gap:6px}
+.thumbs div{width:56px;height:70px;border-radius:12px;border:var(--line)}
+.thumbs div:nth-child(2){transform:rotate(-4deg)}.thumbs div:nth-child(3){transform:rotate(3deg)}
+.calm .thumbs div{transform:none}
+
+/* ---------- INTRO: self-running swipe demo, text over the stack ---------- */
+.stage{position:relative;flex:1;min-height:0;margin:0 -4px}
+.stack{position:absolute;inset:6px 0 0 0}
+.scard{position:absolute;inset:0;border:var(--line);border-radius:28px;overflow:hidden;transform-origin:50% 90%;transition:transform 520ms cubic-bezier(.2,.8,.2,1),opacity 300ms}
+.scard[data-d="0"]{z-index:3}
+.scard[data-d="1"]{z-index:2;transform:rotate(-4deg) scale(.94) translateY(-10px)}
+.scard[data-d="2"]{z-index:1;transform:rotate(5deg) scale(.88) translateY(-20px)}
+.calm .scard[data-d="1"]{transform:scale(.95) translateY(-12px)}
+.calm .scard[data-d="2"]{transform:scale(.9) translateY(-24px)}
+.stamp{position:absolute;top:22px;padding:6px 14px;border:3px solid var(--ink);border-radius:14px;font-family:var(--display);font-weight:800;font-size:26px;opacity:0;pointer-events:none;z-index:2}
+.stamp.yes{left:18px;background:var(--accent);transform:rotate(-10deg)}
+.stamp.no{right:18px;background:var(--paper);transform:rotate(10deg)}
+.calm .stamp{transform:none;font-family:var(--body);font-size:16px;border-width:1.5px;padding:8px 14px;border-radius:9999px}
+.fade{position:absolute;left:-1px;right:-1px;bottom:-1px;z-index:5;padding:90px 22px 22px;border-radius:0 0 28px 28px;
+  background:linear-gradient(rgba(242,242,239,0),rgba(242,242,239,.92) 42%,var(--paper) 70%);display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.w{display:inline-block;opacity:0;transform:translateY(14px);animation:rise 520ms cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.hand{position:absolute;z-index:6;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:rgba(242,242,239,.7);left:50%;top:42%;margin-left:-22px;opacity:0;pointer-events:none}
+
+/* ---------- SWIPE: full screen, Tinder-like ---------- */
+.full{position:absolute;inset:0;z-index:20;background:var(--ink);display:none}
+.full.on{display:block}
+.deck{position:absolute;inset:8px}
+.look{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:var(--wall);touch-action:none;user-select:none;cursor:grab;will-change:transform;border:1.5px solid var(--ink)}
+.look .ph{position:absolute;inset:0}
+.look.under{transform:scale(.95)}
+.look .grad{position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(rgba(10,10,10,0),rgba(10,10,10,.85))}
+.look .meta{position:absolute;left:18px;right:18px;bottom:112px;color:var(--paper);display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.look .svc{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.05}
+.look .stamp{top:70px}
+.bars{position:absolute;top:16px;left:18px;right:18px;z-index:22;display:flex;gap:4px}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(242,242,239,.4)}
+.bars i.done{background:var(--paper)}
+.topbar{position:absolute;top:28px;left:14px;right:14px;z-index:22;display:flex;justify-content:space-between;align-items:center}
+.pill{display:flex;align-items:center;gap:8px;background:rgba(10,10,10,.55);color:var(--paper);border-radius:9999px;padding:4px 4px 4px 12px;font-size:12px;letter-spacing:.12em;backdrop-filter:blur(6px)}
+.pill .tog button{padding:4px 10px;font-size:12px}
+.x{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;background:rgba(10,10,10,.55);color:var(--paper);display:grid;place-items:center;font-size:18px;backdrop-filter:blur(6px)}
+.acts{position:absolute;left:0;right:0;bottom:34px;z-index:22;display:flex;justify-content:center;gap:28px}
+.acts button{all:unset;cursor:pointer;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:700;border:2px solid var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.acts .no{background:var(--paper)}
+.acts .yes{background:var(--accent)}
+.acts .lab{position:absolute;bottom:-22px;font-size:12px;letter-spacing:.1em;color:var(--paper);white-space:nowrap}
+.acts span.b{position:relative;display:grid;justify-items:center}
+
+/* ---------- RESULT ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.grid div{aspect-ratio:4/5;border-radius:14px;border:var(--line);position:relative}
+.grid .tag{position:absolute;left:6px;bottom:6px;height:22px;padding:0 7px;font-size:10px}
+.pin{background:var(--accent);border:var(--line);border-radius:20px;padding:14px 16px}
+@media (prefers-reduced-motion:reduce){.w{animation:none;opacity:1;transform:none}.scard,.look{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="demo" id="demo"><span>DEMO · NOT SAVED</span>
+    <div class="tog" role="group" aria-label="Wording"><button data-tone="playful">Playful</button><button data-tone="calm">Calm</button></div>
+  </div>
+  <div class="wrap">
+    <div class="hdr"><img src="../../orb-globes.png" alt="Orb+"><span id="hdrLabel"></span></div>
+
+    <section class="screen" id="s-entry">
+      <div class="tick"><span class="lbl">With +SEI · Tue 12 Jan · 10:30</span><b>orbplus.berlin/b/k7m2q-x9prt</b></div>
+      <div class="note">↑ Screenshot this ticket.</div>
+      <div class="entry">
+        <div class="thumbs" id="thumbs"></div>
+        <h2 data-t="entryTitle"></h2>
+        <p class="small" data-t="entryBody"></p>
+        <button class="primary" data-go="intro"><span data-t="entryCta"></span><span>→</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="s-intro">
+      <div class="stage" id="stage">
+        <div class="stack" id="stack"></div>
+        <div class="hand" id="hand"></div>
+        <div class="fade" id="introText"><h1 id="introTitle"></h1><p id="introBody"></p><p class="small muted" data-t="introHint"></p></div>
+      </div>
+      <button class="primary" id="startBtn"><span data-t="introCta"></span><span>→</span></button>
+    </section>
+
+    <section class="screen" id="s-result">
+      <h1 data-t="resultTitle"></h1>
+      <p id="resultCount"></p>
+      <div class="grid" id="likedGrid"></div>
+      <div class="pin" id="resultBooked"><p class="small" data-t="pinnedBody"></p></div>
+      <p class="small" id="matchLine"></p>
+      <div class="spacer"></div>
+      <button class="primary" id="resultCta"><span id="resultCtaText"></span><span>→</span></button>
+      <button class="secondary" data-go="restart" data-t="again"></button>
+    </section>
+  </div>
+
+  <!-- full-screen swipe -->
+  <div class="full" id="s-swipe">
+    <div class="deck" id="deck" aria-live="polite"></div>
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <div class="topbar">
+      <div class="pill">DEMO<div class="tog" role="group" aria-label="Wording"><button data-tone="playful">Playful</button><button data-tone="calm">Calm</button></div></div>
+      <button class="x" id="closeBtn" aria-label="Stop and see results">✕</button>
+    </div>
+    <div class="acts">
+      <span class="b"><button class="no" id="btnNo" aria-label="">✕</button><span class="lab" data-t="noBtn"></span></span>
+      <span class="b"><button class="yes" id="btnYes" aria-label="">✓</button><span class="lab" data-t="yesBtn"></span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const STYL={sei:{name:'SEI',c:'var(--ice)'},lou:{name:'LOU',c:'var(--bubble)'},taiga:{name:'TAIGA',c:'var(--acid)'},constance:{name:'CONSTANCE',c:'var(--lilac)'}};
+const LOOKS=[['sei','Bleach + tone'],['lou','Colour'],['taiga','Cut'],['sei','Cut + colour'],['constance','Bleach + colour'],['lou','Cut'],
+ ['taiga','Colour'],['sei','Bleach + tone'],['constance','Cut'],['lou','Bleach + colour'],['taiga','Cut + colour'],['sei','Cut']]
+ .map(([s,svc],i)=>({id:'look-'+String(i+1).padStart(2,'0'),stylist:s,service:svc,src:'../photos/look-'+String(i+1).padStart(2,'0')+'.jpg'}));
+const COPY={
+ playful:{entryTitle:'Wanna vibes check?',entryBody:"Swipe some ORB looks. Sei sees what you're into before you come in.",entryCta:"Let's go",
+  introTitle:'Vibes check.',introBody:"Right if you're into it. Left if it's not you. No wrong answers.",introHint:'12 looks · about a minute',introCta:'Start swiping',
+  noBtn:'NAH',yesBtn:'INTO IT',yesStamp:'INTO IT',noStamp:'NAH',resultTitle:'Your vibe.',count:n=>`You're into ${n} look${n==1?'':'s'}.`,
+  pinnedBody:'📌 Pinned to your booking. Sei sees them before Tue 12 Jan.',match:s=>`Mostly +${s} looks. Go say hi.`,ctaBooked:'Done',again:'Swipe again',hdr:'VIBES CHECK'},
+ calm:{entryTitle:'Show us your style',entryBody:'Pick a few looks you like. Sei sees them before your visit.',entryCta:'Pick looks',
+  introTitle:'Your style.',introBody:'Save the looks you like, skip the rest.',introHint:'12 looks · about a minute',introCta:'Start',
+  noBtn:'SKIP',yesBtn:'SAVE',yesStamp:'Saved',noStamp:'Skipped',resultTitle:'Your picks.',count:n=>`You saved ${n} look${n==1?'':'s'}.`,
+  pinnedBody:'Added to your booking. Sei sees them before Tue 12 Jan.',match:s=>`Most of your picks are by ${cap(s)}.`,ctaBooked:'Done',again:'Start over',hdr:'YOUR STYLE'}};
+function cap(s){return s[0]+s.slice(1).toLowerCase()}
+const q=new URLSearchParams(location.search);
+let tone=q.get('tone')==='calm'?'calm':'playful';
+const from=q.get('from')==='link'?'link':'booked';
+const freeze=q.get('freeze')==='1';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let idx=0,liked=[],current='entry';
+const $=s=>document.querySelector(s);
+const C=()=>COPY[tone];
+
+/* words rise in one after another */
+function words(el,text,start){el.innerHTML=text.split(' ').map((w,i)=>`<span class="w" style="animation-delay:${start+i*70}ms">${w}</span>`).join(' ');}
+
+function applyTone(){
+  $('#phone').classList.toggle('calm',tone==='calm');
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=C()[el.dataset.t];if(typeof v==='string')el.textContent=v;});
+  document.querySelectorAll('.tog button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tone===tone));
+  $('#btnNo').setAttribute('aria-label',C().noBtn);$('#btnYes').setAttribute('aria-label',C().yesBtn);
+  document.querySelectorAll('.stamp.yes').forEach(e=>e.textContent=C().yesStamp);
+  document.querySelectorAll('.stamp.no').forEach(e=>e.textContent=C().noStamp);
+  $('#hdrLabel').textContent=current==='entry'?'BOOKED ✓':C().hdr;
+  if(current==='intro')introText();
+  if(current==='result')renderResult();
+}
+function show(s){
+  current=s;
+  document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id==='s-'+s));
+  $('#s-swipe').classList.toggle('on',s==='swipe');
+  $('#hdrLabel').textContent=s==='entry'?'BOOKED ✓':C().hdr;
+  stopDemo();
+  if(s==='intro'){buildStack();introText();startDemo();}
+  if(s==='swipe')renderDeck();
+  if(s==='result')renderResult();
+}
+
+/* ---------- intro stack + auto demo ---------- */
+let order=[0,2,4],demoT=null,dir=1;
+function cardHTML(l){return `<div class="ph" style="position:absolute;inset:0;background-image:url(${l.src})"></div><div class="stamp yes">${C().yesStamp}</div><div class="stamp no">${C().noStamp}</div>`}
+function buildStack(){
+  $('#stack').innerHTML=order.map((n,d)=>`<div class="scard" data-d="${d}">${cardHTML(LOOKS[n])}</div>`).join('');
+}
+function introText(){words($('#introTitle'),C().introTitle,250);words($('#introBody'),C().introBody,500);}
+function setDepth(){[...$('#stack').children].forEach(c=>{const d=+c.dataset.d;c.style.transform='';c.style.opacity='';})}
+function demoStep(){
+  const top=$('#stack .scard[data-d="0"]');if(!top)return;
+  const calm=tone==='calm',hand=$('#hand');
+  // 1. finger lands, card drags a little
+  hand.style.transition='none';hand.style.opacity='1';hand.style.transform='translateX(0)';
+  top.style.transition='transform 700ms cubic-bezier(.3,.6,.3,1)';
+  requestAnimationFrame(()=>{
+    hand.style.transition='transform 700ms cubic-bezier(.3,.6,.3,1),opacity 300ms 700ms';
+    hand.style.transform=`translateX(${dir*110}px)`;
+    top.style.transform=`translateX(${dir*110}px) rotate(${calm?0:dir*7}deg)`;
+    top.querySelector(dir>0?'.stamp.yes':'.stamp.no').style.cssText+=';transition:opacity 500ms 200ms;opacity:1';
+  });
+  if(freeze)return;
+  // 2. fly out
+  setTimeout(()=>{hand.style.opacity='0';top.style.transition='transform 280ms ease-in,opacity 280ms';
+    top.style.transform=`translateX(${dir*520}px) rotate(${calm?0:dir*20}deg)`;if(calm)top.style.opacity='0';},900);
+  // 3. next card rises, used card goes to the back
+  setTimeout(()=>{order.push(order.shift());order[2]=(order[1]+2)%LOOKS.length;buildStack();dir=-dir;},1250);
+}
+function startDemo(){if(reduce)return;setTimeout(demoStep,1300);if(!freeze)demoT=setInterval(demoStep,3000);}
+function stopDemo(){clearInterval(demoT);demoT=null;}
+$('#stage').addEventListener('pointerdown',stopDemo);
+
+/* ---------- full-screen deck ---------- */
+function lookEl(l,under){
+  const st=STYL[l.stylist],d=document.createElement('div');
+  d.className='look'+(under?' under':'');d.setAttribute('role','img');d.setAttribute('aria-label',`Look by ${cap(st.name)}: ${l.service}`);
+  d.innerHTML=`<div class="ph" style="background-image:url(${l.src})"></div><div class="grad"></div>
+   <div class="stamp yes">${C().yesStamp}</div><div class="stamp no">${C().noStamp}</div>
+   <div class="meta"><span class="svc">${l.service}</span><span class="tag" style="--c:${st.c};color:var(--ink)">+${st.name}</span></div>`;
+  return d;
+}
+function renderDeck(){
+  const deck=$('#deck');deck.innerHTML='';
+  $('#bars').innerHTML=LOOKS.map((_,i)=>`<i class="${i<idx?'done':''}"></i>`).join('');
+  if(idx>=LOOKS.length){show('result');return;}
+  if(LOOKS[idx+1])deck.appendChild(lookEl(LOOKS[idx+1],true));
+  const top=lookEl(LOOKS[idx]);deck.appendChild(top);drag(top);
+  if(LOOKS[idx+2]){const im=new Image();im.src=LOOKS[idx+2].src;}
+}
+let busy=false;
+function decide(yes,el){
+  el=el||$('#deck .look:last-child');if(!el||busy)return;busy=true;
+  if(yes)liked.push(LOOKS[idx]);
+  const calm=tone==='calm';
+  el.querySelector(yes?'.stamp.yes':'.stamp.no').style.opacity=1;
+  const next=$('#deck .look.under');if(next){next.style.transition='transform 260ms ease-out';next.style.transform='scale(1)';}
+  if(reduce){idx++;busy=false;renderDeck();return;}
+  el.style.transition='transform 260ms ease-out, opacity 260ms';
+  el.style.transform=`translateX(${(yes?1:-1)*560}px) rotate(${calm?0:(yes?20:-20)}deg)`;if(calm)el.style.opacity=0;
+  setTimeout(()=>{idx++;busy=false;renderDeck();},250);
+}
+function drag(el){
+  let sx=0,dx=0,t0=0,on=false;const y=el.querySelector('.stamp.yes'),n=el.querySelector('.stamp.no');
+  el.addEventListener('pointerdown',e=>{on=true;sx=e.clientX;t0=performance.now();el.setPointerCapture(e.pointerId);el.style.transition='none';});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-sx;
+    el.style.transform=`translateX(${dx}px) rotate(${tone==='calm'?0:dx/18}deg)`;
+    y.style.opacity=Math.max(0,Math.min(1,dx/90));n.style.opacity=Math.max(0,Math.min(1,-dx/90));});
+  const end=()=>{if(!on)return;on=false;const v=Math.abs(dx)/(performance.now()-t0);
+    if(Math.abs(dx)>100||(v>.5&&Math.abs(dx)>30))decide(dx>0,el);
+    else{el.style.transition='transform 180ms ease-out';el.style.transform='';y.style.opacity=0;n.style.opacity=0;}dx=0;};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+
+/* ---------- result ---------- */
+function topStylist(){const c={};liked.forEach(l=>c[l.stylist]=(c[l.stylist]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'sei';}
+function renderResult(){
+  $('#resultCount').textContent=C().count(liked.length);
+  $('#likedGrid').innerHTML=liked.slice(0,6).map(l=>`<div class="ph" style="background-image:url(${l.src})"><span class="tag" style="--c:${STYL[l.stylist].c}">+${STYL[l.stylist].name}</span></div>`).join('');
+  const s=STYL[topStylist()].name;
+  $('#resultBooked').style.display=from==='booked'?'block':'none';
+  $('#matchLine').textContent=from==='link'&&liked.length?C().match(s):'';
+  $('#resultCtaText').textContent=from==='booked'?C().ctaBooked:`Book with ${cap(s)}`;
+  $('#resultCta').style.display=(from==='link'&&!liked.length)?'none':'flex';
+  $('#resultCta').onclick=()=>{if(from==='booked')show('entry');else $('#matchLine').textContent=`Demo: this opens ${cap(s)}'s booking page.`;};
+}
+
+$('#thumbs').innerHTML=[0,2,4].map(n=>`<div class="ph" style="background-image:url(${LOOKS[n].src})"></div>`).join('');
+document.querySelectorAll('.tog button').forEach(b=>b.onclick=()=>{tone=b.dataset.tone;applyTone();if(current==='swipe')renderDeck();if(current==='intro')buildStack();});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go==='restart'){idx=0;liked=[];show('intro');}else show(g.dataset.go);});
+$('#startBtn').onclick=()=>show('swipe');
+$('#btnYes').onclick=()=>decide(true);$('#btnNo').onclick=()=>decide(false);
+$('#closeBtn').onclick=()=>show('result');
+document.addEventListener('keydown',e=>{if(current!=='swipe')return;if(e.key==='ArrowRight')decide(true);if(e.key==='ArrowLeft')decide(false);});
+
+applyTone();
+const screen=q.get('screen')||(from==='link'?'intro':'entry');
+if(screen==='result'){liked=[LOOKS[0],LOOKS[2],LOOKS[3],LOOKS[7],LOOKS[11]];idx=LOOKS.length;}
+if(screen==='swipe'||screen==='drag'){idx=3;liked=[LOOKS[0],LOOKS[2]];}
+show(screen==='drag'?'swipe':screen);
+if(screen==='drag'){const el=$('#deck .look:last-child');el.style.transform=`translateX(120px) rotate(${tone==='calm'?0:7}deg)`;el.querySelector('.stamp.yes').style.opacity=1;}
+}
+</script>
+</body>
+</html>

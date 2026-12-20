@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { shared } from "./copy";
 
@@ -13,3 +13,6 @@ export const showcaseMetadata: Metadata = {
   title: shared.title,
   robots: { index: false, follow: false },
 };
+
+/** Edge to edge, so the full-screen deck can read `env(safe-area-inset-*)`. */
+export const showcaseViewport: Viewport = { viewportFit: "cover" };
