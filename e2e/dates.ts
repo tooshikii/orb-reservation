@@ -1,10 +1,20 @@
-import { seedWeekOff } from "../src/db/seed";
+import { seedBookingDays, seedWeekOff } from "../src/db/seed";
 import { addDays, dateIn, isoWeekday } from "../src/domain/time";
 
-/** Tue–Sat and outside the seeded week off. */
+/**
+ * Tue–Sat, outside the seeded week off, and not a seeded booking day.
+ * Seeded bookings make some times need approval, which changes the form (email only).
+ */
 function isWorkingDay(d: string): boolean {
-  const off = seedWeekOff(dateIn(new Date()));
-  return ![1, 7].includes(isoWeekday(d)) && (d < off.start || d >= off.end);
+  const today = dateIn(new Date());
+  const off = seedWeekOff(today);
+  const { wed, thu } = seedBookingDays(today);
+  return (
+    ![1, 7].includes(isoWeekday(d)) &&
+    (d < off.start || d >= off.end) &&
+    d !== wed &&
+    d !== thu
+  );
 }
 
 /** First working day on or after `d`. */
@@ -15,7 +25,7 @@ function workingDayFrom(d: string): string {
 
 /**
  * First Tue–Sat at least `minDays` ahead (Berlin), as YYYY-MM-DD.
- * Skips the seeded week off, so a date never lands where nothing is free.
+ * Skips the seeded week off and booking days, so every time on it is free and instant.
  */
 export function workingDayAhead(minDays: number): string {
   return workingDayFrom(addDays(dateIn(new Date()), minDays));
