@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vibes check showcase (clickable mockup)</title>
+<!-- Clickable visual reference for the vibes-check showcase. Not production code.
+     Colours/sizes are Orb+ Flash tokens (docs/handoff/design/tokens.json) written as CSS vars for inspection.
+     URL params pin a state for screenshots:
+       ?screen=entry|intro|swipe|drag|result   (default: entry)
+       &tone=playful|calm                       (default: playful)
+       &from=booked|link                        (default: booked; "link" = standalone page, no booking)
+       &bar=0                                   hide the demo bar
+     [bracketed] text and grey cards = placeholders. Photos come later (4:5 JPG). -->
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2F2EF;--surface:#FFFFFF;--ink:#0A0A0A;--muted:#55554F;--wall:#DCDCD8;
+  --ice:#8FD6E8;--acid:#D4FF3A;--bubble:#FF9AC8;--tangerine:#FFA24C;--lilac:#C3A8FF;--mint:#7FE0B0;
+  --accent:var(--ice); /* the booked stylist's accent (Sei = ice in the example) */
+  --line:1.5px solid var(--ink);
+  --display:'Unbounded','Arial Black',sans-serif;--body:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#c9c9c4;font-family:var(--body);color:var(--ink)}
+a{color:var(--ink);text-underline-offset:4px}
+button{font:inherit;color:inherit}
+.phone{width:390px;height:844px;margin:0 auto;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column}
+/* Demo bar: showcase only. Plain words for the owner. */
+.demo{flex:none;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 8px 16px;font-size:13px;letter-spacing:.12em}
+.demo .tog{display:flex;border:1.5px solid var(--paper);border-radius:9999px;overflow:hidden}
+.demo .tog button{all:unset;cursor:pointer;padding:6px 12px;min-height:20px;font-size:13px;letter-spacing:.06em}
+.demo .tog button[aria-pressed=true]{background:var(--paper);color:var(--ink);font-weight:700}
+.wrap{flex:1;display:flex;flex-direction:column;padding:12px 20px 24px;gap:14px;min-height:0}
+.hdr{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:var(--line);flex:none}
+.hdr img{width:86px;height:32px;object-fit:contain}
+.hdr span{font-size:13px;letter-spacing:.12em}
+.lbl{font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+h1{margin:0;font-family:var(--display);font-weight:800;font-size:28px;line-height:1.05}
+h2{margin:0;font-family:var(--display);font-weight:800;font-size:22px;line-height:1.1}
+p{margin:0;font-size:16px;line-height:1.5}
+.small{font-size:14px;line-height:1.45}
+.muted{color:var(--muted)}
+.primary{all:unset;box-sizing:border-box;cursor:pointer;height:60px;border-radius:30px;background:var(--ink);color:var(--paper);font-family:var(--display);font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;width:100%}
+.secondary{all:unset;box-sizing:border-box;cursor:pointer;min-height:52px;border:var(--line);border-radius:26px;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0 18px;gap:8px}
+.card{background:var(--accent);border:var(--line);border-radius:28px;padding:20px}
+.photo{background:var(--wall);position:relative;overflow:hidden}
+.photo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 14px,rgba(10,10,10,.05) 14px 15px)}
+.photo .ph{position:absolute;left:14px;top:14px;font-size:13px;letter-spacing:.06em;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;height:32px;padding:0 12px;border:var(--line);border-radius:16px;font-size:13px;letter-spacing:.12em;font-weight:700;background:var(--paper)}
+.tag.acc{background:var(--c,var(--accent))}
+/* --- entry (bottom of C4 booked) --- */
+.ticket-tail{border:var(--line);border-top:none;border-radius:0 0 28px 28px;background:var(--accent);padding:14px 20px 18px;margin-top:-14px}
+.note{background:var(--ink);color:var(--paper);border-radius:16px;padding:14px 18px}
+.note b{font-family:var(--display);font-weight:800;font-size:18px}
+.vibes-entry{border:var(--line);border-radius:28px;background:var(--surface);padding:18px;display:flex;flex-direction:column;gap:12px}
+.thumbs{display:flex;gap:6px}
+.thumbs .photo{width:56px;height:70px;border-radius:12px;border:var(--line)}
+.thumbs .photo:nth-child(2){transform:rotate(-4deg)}.thumbs .photo:nth-child(3){transform:rotate(3deg)}
+.calm .thumbs .photo{transform:none!important}
+/* --- swipe --- */
+.deck{position:relative;flex:1;min-height:0}
+.look{position:absolute;inset:0;border:var(--line);border-radius:28px;overflow:hidden;background:var(--wall);touch-action:none;user-select:none;cursor:grab;will-change:transform}
+.look .photo{position:absolute;inset:0}
+.look .meta{position:absolute;left:0;right:0;bottom:0;padding:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:linear-gradient(transparent,rgba(242,242,239,.92) 40%)}
+.look .svc{font-weight:700;font-size:16px;width:100%}
+.look.under{transform:scale(.96) translateY(10px)}
+.stamp{position:absolute;top:22px;padding:6px 14px;border:3px solid var(--ink);border-radius:14px;font-family:var(--display);font-weight:800;font-size:26px;opacity:0;pointer-events:none}
+.stamp.yes{left:18px;background:var(--accent);transform:rotate(-10deg)}
+.stamp.no{right:18px;background:var(--paper);transform:rotate(10deg)}
+.calm .stamp{transform:none;font-family:var(--body);font-size:16px;border-width:1.5px;padding:8px 14px;border-radius:9999px}
+.calm .stamp.yes::after{content:""}
+.acts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts button{all:unset;box-sizing:border-box;cursor:pointer;height:60px;border:var(--line);border-radius:30px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700}
+.acts .yes{background:var(--ink);color:var(--paper)}
+.calm .acts .yes{background:var(--accent);color:var(--ink)}
+.progress{display:flex;gap:4px}
+.progress i{flex:1;height:4px;border-radius:2px;background:var(--wall)}
+.progress i.done{background:var(--ink)}
+/* --- result --- */
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.grid .photo{aspect-ratio:4/5;border-radius:14px;border:var(--line)}
+.grid .photo .tag{position:absolute;left:6px;bottom:6px;height:24px;padding:0 8px;font-size:11px}
+.pinned{display:flex;gap:10px;align-items:flex-start}
+.screen{display:none;flex:1;flex-direction:column;gap:14px;min-height:0}
+.screen.on{display:flex}
+.spacer{flex:1}
+@media (prefers-reduced-motion:reduce){.look{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="demo" id="demo">
+    <span>DEMO · NOT SAVED</span>
+    <div class="tog" role="group" aria-label="Wording">
+      <button data-tone="playful" aria-pressed="true">Playful</button>
+      <button data-tone="calm" aria-pressed="false">Calm</button>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="hdr"><img src="../orb-globes.png" alt="Orb+"><span id="hdrLabel">BOOKED ✓</span></div>
+
+    <!-- ENTRY: bottom of C4 "booked" (from=booked). Standalone link starts at intro. -->
+    <section class="screen" id="s-entry">
+      <div class="card" style="border-radius:28px 28px 0 0;border-bottom:1.5px dashed var(--ink);padding:14px 20px">
+        <div class="lbl">With +SEI · Tue 15 Dec · 10:30</div>
+      </div>
+      <div class="ticket-tail"><span class="lbl">Change / cancel</span><br><b>orbplus.berlin/b/k7m2q-x9prt</b></div>
+      <div class="note"><b>↑ Screenshot this ticket.</b></div>
+      <div class="vibes-entry">
+        <div class="thumbs"><div class="photo"></div><div class="photo"></div><div class="photo"></div></div>
+        <h2 data-t="entryTitle"></h2>
+        <p class="small" data-t="entryBody"></p>
+        <button class="primary" data-go="intro"><span data-t="entryCta"></span><span>→</span></button>
+      </div>
+    </section>
+
+    <!-- INTRO -->
+    <section class="screen" id="s-intro">
+      <div class="photo" style="flex:1;border:var(--line);border-radius:28px;min-height:0">
+        <span class="ph">[3 stacked look photos]</span>
+      </div>
+      <h1 data-t="introTitle"></h1>
+      <p data-t="introBody"></p>
+      <p class="small muted" data-t="introHint"></p>
+      <button class="primary" data-go="swipe"><span data-t="introCta"></span><span>→</span></button>
+    </section>
+
+    <!-- SWIPE -->
+    <section class="screen" id="s-swipe">
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <div class="deck" id="deck" aria-live="polite"></div>
+      <div class="acts">
+        <button class="no" id="btnNo"><span data-t="noBtn"></span></button>
+        <button class="yes" id="btnYes"><span data-t="yesBtn"></span></button>
+      </div>
+      <p class="small muted" style="text-align:center" data-t="swipeHint"></p>
+    </section>
+
+    <!-- RESULT -->
+    <section class="screen" id="s-result">
+      <h1 data-t="resultTitle"></h1>
+      <p id="resultCount"></p>
+      <div class="grid" id="likedGrid"></div>
+      <div class="card pinned" id="resultBooked"><span style="font-size:22px">📌</span><p class="small" data-t="pinnedBody"></p></div>
+      <div id="resultLink" style="display:flex;flex-direction:column;gap:10px">
+        <p class="small" id="matchLine"></p>
+      </div>
+      <div class="spacer"></div>
+      <button class="primary" id="resultCta"><span id="resultCtaText"></span><span>→</span></button>
+      <button class="secondary" data-go="restart" data-t="again"></button>
+    </section>
+  </div>
+</div>
+
+<script>
+// ---- example content (placeholders). Real photos: public/vibes-showcase/*.jpg ----
+const STYL = {sei:{name:'SEI',c:'var(--ice)'},lou:{name:'LOU',c:'var(--bubble)'},taiga:{name:'TAIGA',c:'var(--acid)'},constance:{name:'CONSTANCE',c:'var(--lilac)'}};
+const LOOKS = [
+  ['sei','Bleach + tone'],['lou','Colour'],['taiga','Cut'],['sei','Cut + colour'],['constance','Bleach + colour'],
+  ['lou','Cut'],['taiga','Colour'],['sei','Bleach + tone'],['constance','Cut'],['lou','Bleach + colour'],['taiga','Cut + colour'],['sei','Cut']
+].map(([s,svc],i)=>({id:'look-'+(i+1),stylist:s,service:svc}));
+
+const COPY = {
+  playful:{
+    entryTitle:'Wanna vibes check?', entryBody:'Swipe some ORB looks. Sei sees what you\'re into before you come in.', entryCta:"Let's go",
+    introTitle:'Vibes check.', introBody:'Right if you\'re into it. Left if it\'s not you. No wrong answers.', introHint:'12 looks · about a minute · you can stop anytime', introCta:'Start swiping',
+    noBtn:'✕  Nah', yesBtn:'Into it  ✓', yesStamp:'INTO IT', noStamp:'NAH', swipeHint:'Swipe or tap. Only the looks you\'re into are kept.',
+    resultTitle:'Your vibe.', count:n=>`You're into ${n} look${n==1?'':'s'}.`, pinnedBody:'Pinned to your booking. Sei sees them before Tue 15 Dec.',
+    match:s=>`Mostly +${s} looks. Go say hi.`, ctaBooked:'Done', ctaLink:s=>`Book with ${s[0]+s.slice(1).toLowerCase()}`, again:'Swipe again', hdr:'VIBES CHECK'
+  },
+  calm:{
+    entryTitle:'Show us your style', entryBody:'Pick a few looks you like. Sei sees them before your visit.', entryCta:'Pick looks',
+    introTitle:'Your style.', introBody:'Save the looks you like, skip the rest.', introHint:'12 looks · about a minute · you can stop anytime', introCta:'Start',
+    noBtn:'Skip', yesBtn:'Save look', yesStamp:'Saved', noStamp:'Skipped', swipeHint:'Swipe or tap. Only saved looks are kept.',
+    resultTitle:'Your picks.', count:n=>`You saved ${n} look${n==1?'':'s'}.`, pinnedBody:'Added to your booking. Sei sees them before Tue 15 Dec.',
+    match:s=>`Most of your picks are by ${s[0]+s.slice(1).toLowerCase()}.`, ctaBooked:'Done', ctaLink:s=>`Book with ${s[0]+s.slice(1).toLowerCase()}`, again:'Start over', hdr:'YOUR STYLE'
+  }
+};
+
+const q = new URLSearchParams(location.search);
+let tone = q.get('tone')==='calm'?'calm':'playful';
+const from = q.get('from')==='link'?'link':'booked';
+if(q.get('bar')==='0') document.getElementById('demo').style.display='none';
+let idx=0, liked=[];
+const $=s=>document.querySelector(s);
+
+function applyTone(){
+  document.getElementById('phone').classList.toggle('calm',tone==='calm');
+  document.querySelectorAll('[data-t]').forEach(el=>{const v=COPY[tone][el.dataset.t]; if(typeof v==='string') el.textContent=v;});
+  document.querySelectorAll('.demo button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tone===tone));
+  document.querySelectorAll('.stamp.yes').forEach(e=>e.textContent=COPY[tone].yesStamp);
+  document.querySelectorAll('.stamp.no').forEach(e=>e.textContent=COPY[tone].noStamp);
+  if($('#s-result').classList.contains('on')) renderResult();
+  setHdr(current);
+}
+let current='entry';
+function setHdr(s){ $('#hdrLabel').textContent = s==='entry'?'BOOKED ✓':COPY[tone].hdr; }
+function show(s){
+  current=s; document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id==='s-'+s)); setHdr(s);
+  if(s==='swipe') renderDeck(); if(s==='result') renderResult();
+}
+function lookEl(l,under){
+  const st=STYL[l.stylist];
+  const d=document.createElement('div'); d.className='look'+(under?' under':''); d.setAttribute('role','img');
+  d.setAttribute('aria-label',`Look by ${st.name}: ${l.service}`);
+  d.innerHTML=`<div class="photo"><span class="ph">[${l.id} · 4:5 photo, hair in focus]</span></div>
+    <div class="stamp yes">${COPY[tone].yesStamp}</div><div class="stamp no">${COPY[tone].noStamp}</div>
+    <div class="meta"><span class="svc">${l.service}</span><span class="tag acc" style="--c:${st.c}">+${st.name}</span></div>`;
+  return d;
+}
+function renderDeck(){
+  const deck=$('#deck'); deck.innerHTML='';
+  $('#progress').innerHTML=LOOKS.map((_,i)=>`<i class="${i<idx?'done':''}"></i>`).join('');
+  if(idx>=LOOKS.length){show('result');return;}
+  if(LOOKS[idx+1]) deck.appendChild(lookEl(LOOKS[idx+1],true));
+  const top=lookEl(LOOKS[idx]); deck.appendChild(top); drag(top);
+}
+function decide(yes,el){
+  el=el||$('#deck .look:last-child'); if(!el) return;
+  if(yes) liked.push(LOOKS[idx]);
+  const calm=tone==='calm', dx=(yes?1:-1)*520;
+  el.style.transition='transform 260ms ease-out, opacity 260ms';
+  el.style.transform=`translateX(${dx}px) rotate(${calm?0:(yes?18:-18)}deg)`; el.style.opacity=calm?0:1;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){idx++;renderDeck();return;}
+  setTimeout(()=>{idx++;renderDeck();},240);
+}
+function drag(el){
+  let sx=0,dx=0,on=false;
+  const yes=el.querySelector('.stamp.yes'), no=el.querySelector('.stamp.no');
+  el.addEventListener('pointerdown',e=>{on=true;sx=e.clientX;el.setPointerCapture(e.pointerId);el.style.transition='none';});
+  el.addEventListener('pointermove',e=>{if(!on)return;dx=e.clientX-sx;
+    const r=tone==='calm'?0:dx/18; el.style.transform=`translateX(${dx}px) rotate(${r}deg)`;
+    yes.style.opacity=Math.max(0,Math.min(1,dx/90)); no.style.opacity=Math.max(0,Math.min(1,-dx/90));});
+  const end=()=>{if(!on)return;on=false;
+    if(Math.abs(dx)>100) decide(dx>0,el);
+    else{el.style.transition='transform 180ms ease-out';el.style.transform='';yes.style.opacity=0;no.style.opacity=0;}
+    dx=0;};
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+}
+function topStylist(){const c={};liked.forEach(l=>c[l.stylist]=(c[l.stylist]||0)+1);
+  return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||'sei';}
+function renderResult(){
+  const C=COPY[tone]; $('#resultCount').textContent=C.count(liked.length);
+  $('#likedGrid').innerHTML=liked.slice(0,6).map(l=>`<div class="photo"><span class="tag acc" style="--c:${STYL[l.stylist].c}">+${STYL[l.stylist].name}</span></div>`).join('');
+  const s=STYL[topStylist()].name;
+  $('#resultBooked').style.display=from==='booked'?'flex':'none';
+  $('#resultLink').style.display=from==='link'?'flex':'none';
+  $('#matchLine').textContent=liked.length?C.match(s):'';
+  $('#resultCtaText').textContent=from==='booked'?C.ctaBooked:C.ctaLink(s);
+  $('#resultCta').style.display=(from==='link'&&!liked.length)?'none':'flex';
+  $('#resultCta').onclick=()=>{ if(from==='booked') show('entry'); else alert('Showcase: this opens /'+topStylist()+' (the normal booking page).'); };
+}
+document.querySelectorAll('.demo button').forEach(b=>b.onclick=()=>{tone=b.dataset.tone;applyTone();});
+document.addEventListener('click',e=>{const g=e.target.closest('[data-go]'); if(!g) return;
+  if(g.dataset.go==='restart'){idx=0;liked=[];show('intro');} else show(g.dataset.go);});
+$('#btnYes').onclick=()=>decide(true); $('#btnNo').onclick=()=>decide(false);
+document.addEventListener('keydown',e=>{if(current!=='swipe')return; if(e.key==='ArrowRight')decide(true); if(e.key==='ArrowLeft')decide(false);});
+
+// pinned states for screenshots
+applyTone();
+const screen=q.get('screen')||(from==='link'?'intro':'entry');
+if(screen==='result'){ liked=[LOOKS[0],LOOKS[2],LOOKS[3],LOOKS[7],LOOKS[11]]; idx=LOOKS.length; }
+if(screen==='swipe'||screen==='drag'){ idx=3; liked=[LOOKS[0],LOOKS[2]]; }
+show(screen==='drag'?'swipe':screen);
+if(screen==='drag'){ const el=$('#deck .look:last-child'); const r=tone==='calm'?0:7;
+  el.style.transform=`translateX(120px) rotate(${r}deg)`; el.querySelector('.stamp.yes').style.opacity=1; }
+</script>
+</body>
+</html>
